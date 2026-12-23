@@ -1,0 +1,11 @@
+<Project>
+    <PropertyGroup>
+        <Authors>Impostor</Authors>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <RepositoryUrl>https://github.com/Impostor/Impostor.Hazel</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+
+        <VersionPrefix>1.0.1</VersionPrefix>
+        <VersionSuffix>ehr-client-lifecycle.1</VersionSuffix>
+    </PropertyGroup>
+</Project>

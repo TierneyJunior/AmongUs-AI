@@ -1,0 +1,4653 @@
+{
+  "assignment_bypass_evidence": [
+    {
+      "gitBlob": "ed9385873acd29659eafc2229cc5d2a4d6b189e3",
+      "lines": [
+        827,
+        855
+      ],
+      "meaning": "Random assignment checks compatibility; configured AlwaysSpawnTogether later calls SetSubRole directly.",
+      "path": "Patches/OnGameStartedPatch.cs"
+    },
+    {
+      "lines": [
+        207,
+        350
+      ],
+      "meaning": "Direct SetSubRole appends and applies explicit transition effects without CheckAddonConflict.",
+      "path": "Modules/GameState.cs"
+    }
+  ],
+  "assignment_evidence": [
+    {
+      "lines": [
+        1911,
+        2037
+      ],
+      "path": "Modules/CustomRolesHelper.cs",
+      "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/CustomRolesHelper.cs#L1911-L2037"
+    },
+    {
+      "lines": [
+        827,
+        855
+      ],
+      "path": "Patches/OnGameStartedPatch.cs",
+      "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/OnGameStartedPatch.cs#L827-L855"
+    },
+    {
+      "lines": [
+        207,
+        242
+      ],
+      "path": "Modules/GameState.cs",
+      "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameState.cs#L207-L242"
+    },
+    {
+      "lines": [
+        175,
+        190
+      ],
+      "path": "Roles/Standard/Addons/Common/Reroll.cs",
+      "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Reroll.cs#L175-L190"
+    }
+  ],
+  "audit_mapping_sha256": "111d6a334d5fd4fc74900d774d750e9576d409897c87602f7c40c24335bd4ea7",
+  "counts": {
+    "conditional_shared_win": 1,
+    "conditional_win": 2,
+    "conditional_win_and_team_effect": 1,
+    "dynamic_addon_change": 1,
+    "dynamic_main_role_change": 1,
+    "replacement": 2,
+    "retain_objective_basis_change_candidate": 6,
+    "retain_objective_candidate": 55,
+    "retain_objective_count_change_candidate": 1,
+    "unresolved_not_promoted": 34
+  },
+  "entries": [
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            1377,
+            1395
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1377-L1395"
+        }
+      ],
+      "identifier": "Absorber",
+      "implementation_git_blob": "2f25ef3d3bc3ff08cbaaed0b1d2934ad03d0d3f5",
+      "implementation_path": "Roles/Standard/Addons/Common/Absorber.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Absorber.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Absorber.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Reporting a body transfers up to one remaining ability use from the body to the reporter.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "No hidden ability-use read permitted by this audit; report success and own resulting resources need allowed evidence."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Aide",
+      "implementation_git_blob": "afd21da5e71631c7cc7ed6373b13e7d4c286b2a8",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Aide.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Aide.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Aide.cs#L1-L11"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Allergic",
+      "implementation_git_blob": "47749ac2ec7e2aa5ad7b3a8c770976b4cfa7a30e",
+      "implementation_path": "Roles/Standard/Addons/Common/Allergic.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          111
+        ],
+        "path": "Roles/Standard/Addons/Common/Allergic.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Allergic.cs#L1-L111"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Anchor",
+      "implementation_git_blob": "06ee034aaf7ec78d8401dac320a32b0787306165",
+      "implementation_path": "Roles/Standard/Addons/Common/Anchor.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Anchor.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Anchor.cs#L1-L11"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            171,
+            188
+          ],
+          "path": "Modules/Utils.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/Utils.cs#L171-L188"
+        }
+      ],
+      "identifier": "AntiTP",
+      "implementation_git_blob": "75f08355edfc56f5139bd9ec009124f154370c93",
+      "implementation_path": "Roles/Standard/Addons/Common/AntiTP.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/AntiTP.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/AntiTP.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Ordinary teleport helper rejects the holder unless its caller deliberately uses noCheckState.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Not universal teleport immunity; forced paths exist."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            197,
+            210
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L197-L210"
+        },
+        {
+          "lines": [
+            1866,
+            1886
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L1866-L1886"
+        }
+      ],
+      "identifier": "Antidote",
+      "implementation_git_blob": "3082fd55e8f36ed6db7b16ce92d27683a1d4f74f",
+      "implementation_path": "Roles/Standard/Addons/Common/Antidote.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          21
+        ],
+        "path": "Roles/Standard/Addons/Common/Antidote.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Antidote.cs#L1-L21"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Target adds a killer-side count used to reduce kill cooldown; Focused exempts the killer.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "AntidoteCDOpt and AntidoteCDReset are options; excludes Diseased."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Asthmatic",
+      "implementation_git_blob": "4b04f5df000f92114d203c5e3afaf0d2d2e446af",
+      "implementation_path": "Roles/Standard/Addons/Common/Asthmatic.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          191
+        ],
+        "path": "Roles/Standard/Addons/Common/Asthmatic.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Asthmatic.cs#L1-L191"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            2209,
+            2218
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2209-L2218"
+        }
+      ],
+      "identifier": "Autopsy",
+      "implementation_git_blob": "c464998f0949dcc86e9ab20595394d3567a1a35d",
+      "implementation_path": "Roles/Standard/Addons/Common/Autopsy.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          13
+        ],
+        "path": "Roles/Standard/Addons/Common/Autopsy.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Autopsy.cs#L1-L13"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Allows the displayed death-reason predicate for a dead target.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Use only actually rendered permitted information; no new hidden-role reads."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            752,
+            757
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L752-L757"
+        },
+        {
+          "lines": [
+            590,
+            610
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L590-L610"
+        }
+      ],
+      "identifier": "Avenger",
+      "implementation_git_blob": "d64eb6f70b3a8becf4197735790b887d7938d668",
+      "implementation_path": "Roles/Standard/Addons/Common/Avenger.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Avenger.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Avenger.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Death chooses another living player for revenge death, except Pestilence; exile handling also has a revenge branch.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Random collateral death can change which team wins; it does not give the holder a new win predicate."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            759,
+            794
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L759-L794"
+        }
+      ],
+      "identifier": "Bait",
+      "implementation_git_blob": "4a6949392086790b276495fe01c3b6ba8c0fd6ea",
+      "implementation_path": "Roles/Standard/Addons/Common/Bait.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          30
+        ],
+        "path": "Roles/Standard/Addons/Common/Bait.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Bait.cs#L1-L30"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Death schedules a killer self-report with delay and special-killer/Focused/Oblivious checks.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Delay options and ReportBaitAtAllCost alter behavior; incompatible with Beartrap/Disregarded and specified main roles."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "BananaMan",
+      "implementation_git_blob": "43f6eb2d48ff83d1f155dd6885ee77f7d8d4cc43",
+      "implementation_path": "Roles/Standard/Addons/Common/BananaMan.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          16
+        ],
+        "path": "Roles/Standard/Addons/Common/BananaMan.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/BananaMan.cs#L1-L16"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            695,
+            699
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L695-L699"
+        },
+        {
+          "lines": [
+            1889,
+            1907
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L1889-L1907"
+        }
+      ],
+      "identifier": "Beartrap",
+      "implementation_git_blob": "9311b05d644502e3e6a27d069748315f43a30a4f",
+      "implementation_path": "Roles/Standard/Addons/Common/Beartrap.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          17
+        ],
+        "path": "Roles/Standard/Addons/Common/Beartrap.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Beartrap.cs#L1-L17"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "A killer is frozen and prevented from reporting until the configured delay, unless Focused.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Old speed/report state restoration and overlapping effects are not certified; incompatible with Bait."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            561,
+            567
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L561-L567"
+        },
+        {
+          "lines": [
+            701,
+            706
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L701-L706"
+        }
+      ],
+      "identifier": "Bewilder",
+      "implementation_git_blob": "ab228052d69fdf7376204228056115f63f9f80b7",
+      "implementation_path": "Roles/Standard/Addons/Common/Bewilder.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          17
+        ],
+        "path": "Roles/Standard/Addons/Common/Bewilder.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Bewilder.cs#L1-L17"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Sets holder vision and can set the vision of its killer; Focused suppresses the transferred effect.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Lights and option values matter; incompatible with Torch/Sunglasses."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            19,
+            55
+          ],
+          "path": "Roles/Standard/Addons/Common/Blessed.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Blessed.cs#L19-L55"
+        },
+        {
+          "lines": [
+            433,
+            450
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L433-L450"
+        }
+      ],
+      "identifier": "Blessed",
+      "implementation_git_blob": "1165a0698ff4afb2767e5241efed45011011cde8",
+      "implementation_path": "Roles/Standard/Addons/Common/Blessed.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          68
+        ],
+        "path": "Roles/Standard/Addons/Common/Blessed.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Blessed.cs#L1-L68"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "After-meeting shield activates only with enough living players and expires or is canceled; murder protection checks its active set.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Do not treat static addon presence as active invulnerability."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Blind",
+      "implementation_git_blob": "659846703620c4b7f2c9e301a0aa6dfcc5828eea",
+      "implementation_path": "Roles/Standard/Addons/Common/Blind.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Blind.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Blind.cs#L1-L11"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            83,
+            111
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L83-L111"
+        }
+      ],
+      "identifier": "Blocked",
+      "implementation_git_blob": "bf5bb405cc47392e97ce331922f2517567bd91f0",
+      "implementation_path": "Roles/Standard/Addons/Common/Blocked.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Blocked.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Blocked.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Rejects vent movement when requested vent differs from the closest vent.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Other vent gates still apply; no active vent capability is granted."
+      ]
+    },
+    {
+      "classification": "replacement",
+      "effect_sources": [
+        {
+          "lines": [
+            330,
+            338
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L330-L338"
+        },
+        {
+          "lines": [
+            2329,
+            2332
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2329-L2332"
+        },
+        {
+          "lines": [
+            414,
+            426
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L414-L426"
+        }
+      ],
+      "identifier": "Bloodlust",
+      "implementation_git_blob": "8ea99ce8bf601e7192d3142368ae6e2f5fcffd45",
+      "implementation_path": "Roles/Standard/Addons/Crewmate/Bloodlust.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          27
+        ],
+        "path": "Roles/Standard/Addons/Crewmate/Bloodlust.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Crewmate/Bloodlust.cs#L1-L27"
+      },
+      "objective_effect": "not_ordinary_retain",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Overrides custom role type/count to neutral Bloodlust and adds a dedicated final winner check.",
+      "tactical_or_lifecycle_limits": [
+        "Keep out of generic retain allowlist. No unproved precedence or winner inference."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            350,
+            360
+          ],
+          "path": "Modules/Utils.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/Utils.cs#L350-L360"
+        }
+      ],
+      "identifier": "Bluetooth",
+      "implementation_git_blob": "f1ae693c923a14f8e8d7bb4978f0cf0dde90315f",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Bluetooth.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Bluetooth.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Bluetooth.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Receives a kill flash when a target classified as impostor dies.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Effect rendering is evidence; hidden target classification is not available to the bot."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Busy",
+      "implementation_git_blob": "6153b71b1ea58111130c3cd3da7e48288ebc0ce6",
+      "implementation_path": "Roles/Standard/Addons/Common/Busy.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          19
+        ],
+        "path": "Roles/Standard/Addons/Common/Busy.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Busy.cs#L1-L19"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Circumvent",
+      "implementation_git_blob": "69cc73da7215228f4fb12de162e49d3148198ff4",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Circumvent.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          109
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Circumvent.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Circumvent.cs#L1-L109"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            12,
+            26
+          ],
+          "path": "Roles/Standard/Addons/Common/Clumsy.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Clumsy.cs#L12-L26"
+        },
+        {
+          "lines": [
+            1786,
+            1800
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1786-L1800"
+        }
+      ],
+      "identifier": "Clumsy",
+      "implementation_git_blob": "a141d4efcf715c5f53e33c263c00f5cb0a2ec795",
+      "implementation_path": "Roles/Standard/Addons/Common/Clumsy.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          28
+        ],
+        "path": "Roles/Standard/Addons/Common/Clumsy.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Clumsy.cs#L1-L28"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Random movement-triggered trip temporarily sets minimum speed and later restores saved speed.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Overlapping speed effects and restoration remain unverified."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            18,
+            103
+          ],
+          "path": "Roles/Standard/Addons/Common/Committed.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Committed.cs#L18-L103"
+        },
+        {
+          "lines": [
+            248,
+            248
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L248-L248"
+        },
+        {
+          "lines": [
+            1883,
+            1884
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L1883-L1884"
+        }
+      ],
+      "identifier": "Committed",
+      "implementation_git_blob": "ee15f95605b4853625d7caad130633b51c7fd823",
+      "implementation_path": "Roles/Standard/Addons/Common/Committed.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          104
+        ],
+        "path": "Roles/Standard/Addons/Common/Committed.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Committed.cs#L1-L104"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Matching an assigned player's vote reduces kill cooldown, optionally permanently and optionally ignoring skips.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Assigned target must be observed through allowed UI; vote alignment is a reward, not a win condition."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Compelled",
+      "implementation_git_blob": "f2ee27d6435f4db9d563dfc3f52ee85d90f57e91",
+      "implementation_path": "Roles/Standard/Addons/Common/Compelled.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Compelled.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Compelled.cs#L1-L11"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            485,
+            496
+          ],
+          "path": "Modules/GameState.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameState.cs#L485-L496"
+        },
+        {
+          "lines": [
+            2222,
+            2235
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L2222-L2235"
+        }
+      ],
+      "identifier": "Composter",
+      "implementation_git_blob": "dbece014c427cc9ad0202e0979d96273f7367de4",
+      "implementation_path": "Roles/Standard/Addons/Common/Composter.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          17
+        ],
+        "path": "Roles/Standard/Addons/Common/Composter.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Composter.cs#L1-L17"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Multiplies ability-use gain on individual task completion and the extra gain when tasks are finished.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "No generic task priority or use-count inference; own role may change task utility."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            1998,
+            2035
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L1998-L2035"
+        }
+      ],
+      "identifier": "Concealer",
+      "implementation_git_blob": "7ba2243bd7472cce42ce558b58a1ae894b85e059",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Concealer.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Concealer.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Concealer.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Makes a killed target use the anonymous-body path.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Display/body identity effects are not permission to infer hidden identities."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            580,
+            584
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L580-L584"
+        }
+      ],
+      "identifier": "Constricted",
+      "implementation_git_blob": "bb305ce1f4d7da7a0cfdf84a7cecd9b0f63bcf22",
+      "implementation_path": "Roles/Standard/Addons/Common/Constricted.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Constricted.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Constricted.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Sets kill distance to the short setting.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Mutually exclusive with Reach; actual action readiness and targeting remain separately gated."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Damocles",
+      "implementation_git_blob": "d0e91e7f3aff20b91e4afa2359293b8f5e596e57",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Damocles.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          180
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Damocles.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Damocles.cs#L1-L180"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Deadlined",
+      "implementation_git_blob": "4c68a413544d7f8d7de6330d2881090e6617c8d5",
+      "implementation_path": "Roles/Standard/Addons/Common/Deadlined.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          85
+        ],
+        "path": "Roles/Standard/Addons/Common/Deadlined.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Deadlined.cs#L1-L85"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "conditional_win",
+      "effect_sources": [
+        {
+          "lines": [
+            147,
+            152
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L147-L152"
+        }
+      ],
+      "identifier": "DeadlyQuota",
+      "implementation_git_blob": "87fb0172f7e691569b38ccb77a078c63a4088510",
+      "implementation_path": "Roles/Standard/Addons/Impostor/DeadlyQuota.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          14
+        ],
+        "path": "Roles/Standard/Addons/Impostor/DeadlyQuota.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/DeadlyQuota.cs#L1-L14"
+      },
+      "objective_effect": "not_ordinary_retain",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Impostor win eligibility requires credited kills at least DQNumOfKillsNeeded.",
+      "tactical_or_lifecycle_limits": [
+        "Keep out of generic retain allowlist. No unproved precedence or winner inference."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            11,
+            50
+          ],
+          "path": "Roles/Standard/Addons/Common/Disco.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Disco.cs#L11-L50"
+        },
+        {
+          "lines": [
+            1794,
+            1794
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1794-L1794"
+        }
+      ],
+      "identifier": "Disco",
+      "implementation_git_blob": "374453204146b6ba9bf89b1898389dd5102f25b0",
+      "implementation_path": "Roles/Standard/Addons/Common/Disco.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          52
+        ],
+        "path": "Roles/Standard/Addons/Common/Disco.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Disco.cs#L1-L52"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Periodically changes cosmetic color outside vent/ladder/shift/camouflage states.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Color is not persistent actor identity."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            197,
+            210
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L197-L210"
+        },
+        {
+          "lines": [
+            1868,
+            1872
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L1868-L1872"
+        }
+      ],
+      "identifier": "Diseased",
+      "implementation_git_blob": "ebb2a238508bd83f59c1eab2f4b017b4f9e10491",
+      "implementation_path": "Roles/Standard/Addons/Common/Diseased.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          21
+        ],
+        "path": "Roles/Standard/Addons/Common/Diseased.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Diseased.cs#L1-L21"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Target adds killer-side count used to increase kill cooldown; Focused exempts the killer.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "DiseasedCDOpt and DiseasedCDReset are options; excludes Antidote."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            1174,
+            1178
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1174-L1178"
+        }
+      ],
+      "identifier": "Disregarded",
+      "implementation_git_blob": "573b232fca83335e4dc0ce4f63f96b29eda3937f",
+      "implementation_path": "Roles/Standard/Addons/Common/Disregarded.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          13
+        ],
+        "path": "Roles/Standard/Addons/Common/Disregarded.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Disregarded.cs#L1-L13"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Report path rejects reporting the holder's dead body.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Mutually exclusive with Bait; report failure is not target identity evidence."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Dizzy",
+      "implementation_git_blob": "91941f3b9c5f24b94f971910eb31f6c7b642efd7",
+      "implementation_path": "Roles/Standard/Addons/Common/Dizzy.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Dizzy.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Dizzy.cs#L1-L11"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            15,
+            60
+          ],
+          "path": "Roles/Standard/Addons/Common/DoubleShot.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/DoubleShot.cs#L15-L60"
+        },
+        {
+          "lines": [
+            449,
+            455
+          ],
+          "path": "Modules/GuessManager.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GuessManager.cs#L449-L455"
+        }
+      ],
+      "identifier": "DoubleShot",
+      "implementation_git_blob": "6e1b61cbccfd674b2562542cdaecc603153d895a",
+      "implementation_path": "Roles/Standard/Addons/Common/DoubleShot.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          62
+        ],
+        "path": "Roles/Standard/Addons/Common/DoubleShot.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/DoubleShot.cs#L1-L62"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Allows a configured number of failed guesses to be absorbed before normal misguess handling.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Requires actual guessing capability and remaining uses; source assignment exclusions are extensive."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            19,
+            37
+          ],
+          "path": "Roles/Standard/Addons/Common/Dynamo.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Dynamo.cs#L19-L37"
+        },
+        {
+          "lines": [
+            67,
+            104
+          ],
+          "path": "Roles/Standard/Addons/Common/Dynamo.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Dynamo.cs#L67-L104"
+        },
+        {
+          "lines": [
+            1790,
+            1790
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1790-L1790"
+        }
+      ],
+      "identifier": "Dynamo",
+      "implementation_git_blob": "76ab9fb3bbca72f53d5414df9a88d0bc7d1dc22c",
+      "implementation_path": "Roles/Standard/Addons/Common/Dynamo.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          104
+        ],
+        "path": "Roles/Standard/Addons/Common/Dynamo.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Dynamo.cs#L1-L104"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Movement raises speed toward maximum; stopping resets it to minimum, with optional charge display.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "No movement competency claim; incompatible with Spurt and specified mains."
+      ]
+    },
+    {
+      "classification": "conditional_win_and_team_effect",
+      "effect_sources": [
+        {
+          "lines": [
+            278,
+            299
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L278-L299"
+        },
+        {
+          "lines": [
+            1662,
+            1670
+          ],
+          "path": "Modules/CustomRolesHelper.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/CustomRolesHelper.cs#L1662-L1670"
+        }
+      ],
+      "identifier": "Egoist",
+      "implementation_git_blob": "86e0a274992da4bd6bfffee2b31651b849d96c00",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Egoist.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          14
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Egoist.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Egoist.cs#L1-L14"
+      },
+      "objective_effect": "not_ordinary_retain",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "May be removed from impostor winners or win alone; conversion classification also depends on an option.",
+      "tactical_or_lifecycle_limits": [
+        "Keep out of generic retain allowlist. No unproved precedence or winner inference."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            775,
+            812
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L775-L812"
+        },
+        {
+          "lines": [
+            839,
+            855
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L839-L855"
+        }
+      ],
+      "identifier": "Energetic",
+      "implementation_git_blob": "2bb4d771a37100b03971434ab51e6484030383d0",
+      "implementation_path": "Roles/Standard/Addons/Common/Energetic.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Energetic.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Energetic.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Alters applicable ability/kill cooldown, detective suspect limit, or fallback movement speed based on actual role basis.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Use actual live basis/options; never grant capabilities from addon name alone."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Entombed",
+      "implementation_git_blob": "c19c86beb591318780d744f6f94f4c3c8c586af1",
+      "implementation_path": "Roles/Standard/Addons/Common/Entombed.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          84
+        ],
+        "path": "Roles/Standard/Addons/Common/Entombed.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Entombed.cs#L1-L84"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_basis_change_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            563,
+            574
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L563-L574"
+        },
+        {
+          "lines": [
+            2329,
+            2332
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2329-L2332"
+        },
+        {
+          "lines": [
+            2348,
+            2359
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2348-L2359"
+        },
+        {
+          "lines": [
+            621,
+            625
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L621-L625"
+        }
+      ],
+      "identifier": "Examiner",
+      "implementation_git_blob": "2e4cde6484ba5fc3452a44eeb97d70ce77c8e022",
+      "implementation_path": "Roles/Standard/Addons/Crewmate/Examiner.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          17
+        ],
+        "path": "Roles/Standard/Addons/Crewmate/Examiner.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Crewmate/Examiner.cs#L1-L17"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Changes eligible vanilla basis to Detective; options configure the basis ability while main-role win classification is retained.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Candidate concerns objective retention only. Actual basis ordering, input availability, cooldown, own target and use-limit evidence require independent contracts."
+      ]
+    },
+    {
+      "classification": "retain_objective_basis_change_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            563,
+            574
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L563-L574"
+        },
+        {
+          "lines": [
+            2329,
+            2332
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2329-L2332"
+        },
+        {
+          "lines": [
+            2348,
+            2359
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2348-L2359"
+        },
+        {
+          "lines": [
+            608,
+            614
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L608-L614"
+        }
+      ],
+      "identifier": "Finder",
+      "implementation_git_blob": "7389355bef3a3f24e0256180e7cf67340c4148b7",
+      "implementation_path": "Roles/Standard/Addons/Crewmate/Finder.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          26
+        ],
+        "path": "Roles/Standard/Addons/Crewmate/Finder.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Crewmate/Finder.cs#L1-L26"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Changes eligible vanilla basis to Tracker; options configure the basis ability while main-role win classification is retained.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Candidate concerns objective retention only. Actual basis ordering, input availability, cooldown, own target and use-limit evidence require independent contracts."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            523,
+            527
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L523-L527"
+        }
+      ],
+      "identifier": "Flash",
+      "implementation_git_blob": "151b827d122520244d34c6d528ca1425cdbbfe87",
+      "implementation_path": "Roles/Standard/Addons/Common/Flash.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          15
+        ],
+        "path": "Roles/Standard/Addons/Common/Flash.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Flash.cs#L1-L15"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Sets configured movement speed unless frozen, preserving inverted sign.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Mutually exclusive with Giant/Spurt and specified mains; does not prove navigation calibration."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            197,
+            210
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L197-L210"
+        },
+        {
+          "lines": [
+            767,
+            767
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L767-L767"
+        },
+        {
+          "lines": [
+            1889,
+            1892
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L1889-L1892"
+        },
+        {
+          "lines": [
+            701,
+            706
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L701-L706"
+        },
+        {
+          "lines": [
+            16,
+            18
+          ],
+          "path": "Roles/Standard/Addons/Common/Stained.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Stained.cs#L16-L18"
+        }
+      ],
+      "identifier": "Focused",
+      "implementation_git_blob": "65bf4196b27777465f75169e347abb554bfe0d39",
+      "implementation_path": "Roles/Standard/Addons/Common/Focused.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Focused.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Focused.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Suppresses Diseased/Antidote, Beartrap, Stained, Bait and inherited Bewilder reactions in the reviewed call sites.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Do not infer immunity to all unreviewed adverse effects."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Fool",
+      "implementation_git_blob": "c3db70b7f8fb2570d4b2ddf203189dca9804295e",
+      "implementation_path": "Roles/Standard/Addons/Common/Fool.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          13
+        ],
+        "path": "Roles/Standard/Addons/Common/Fool.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Fool.cs#L1-L13"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            310,
+            324
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L310-L324"
+        }
+      ],
+      "identifier": "Fragile",
+      "implementation_git_blob": "862d7982d35ad94d1130ca53b58e4312853e845b",
+      "implementation_path": "Roles/Standard/Addons/Common/Fragile.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Fragile.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Fragile.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Causes kill-action check to bypass the killer main-role OnCheckMurder in the reviewed branch.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Can make an otherwise nonlethal role action lethal; input semantics must remain separate."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            528,
+            532
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L528-L532"
+        }
+      ],
+      "identifier": "Giant",
+      "implementation_git_blob": "6245307a011af8ca0c34d05a6bebb4dc4df23c8e",
+      "implementation_path": "Roles/Standard/Addons/Common/Giant.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          15
+        ],
+        "path": "Roles/Standard/Addons/Common/Giant.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Giant.cs#L1-L15"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Sets configured movement speed unless frozen, preserving inverted sign.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Mutually exclusive with Flash/Spurt and specified mains."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Glow",
+      "implementation_git_blob": "f79767b2c88f34def97649d02c6d417d415d40ca",
+      "implementation_path": "Roles/Standard/Addons/Common/Glow.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          13
+        ],
+        "path": "Roles/Standard/Addons/Common/Glow.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Glow.cs#L1-L13"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            934,
+            938
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L934-L938"
+        },
+        {
+          "lines": [
+            2209,
+            2218
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2209-L2218"
+        }
+      ],
+      "identifier": "Gravestone",
+      "implementation_git_blob": "32b4dea40350cc92a36f7745fb36d7d8c3a59489",
+      "implementation_path": "Roles/Standard/Addons/Common/Gravestone.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          13
+        ],
+        "path": "Roles/Standard/Addons/Common/Gravestone.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Gravestone.cs#L1-L13"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Exposes holder role text in meetings when dead and permits its death-reason display.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Rendered disclosure only; does not authorize hidden-role reads."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            63,
+            76
+          ],
+          "path": "Modules/GuessManager.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GuessManager.cs#L63-L76"
+        },
+        {
+          "lines": [
+            397,
+            409
+          ],
+          "path": "Modules/GuessManager.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GuessManager.cs#L397-L409"
+        },
+        {
+          "lines": [
+            753,
+            766
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L753-L766"
+        }
+      ],
+      "identifier": "Guesser",
+      "implementation_git_blob": "5237b9735256ded3d322d3367e22d8b9431dd92f",
+      "implementation_path": "Roles/Standard/Addons/Common/Guesser.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          17
+        ],
+        "path": "Roles/Standard/Addons/Common/Guesser.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Guesser.cs#L1-L17"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Enables the meeting guessing path and has an option controlling guesses of addons.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "This is ability eligibility, not a ready executor or correct target/role information. GuessersKeepTheGameGoing can prevent an otherwise ending game; see end-game predicate lines 753-766."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            1733,
+            1743
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1733-L1743"
+        }
+      ],
+      "identifier": "Haste",
+      "implementation_git_blob": "4721b5df51299b06e8ceddd410f2272325deee9c",
+      "implementation_path": "Roles/Standard/Addons/Common/Haste.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Haste.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Haste.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Allows kill timer progression in vents and sets local forced timer continuation.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Does not grant vent or kill capability."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            2011,
+            2035
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2011-L2035"
+        }
+      ],
+      "identifier": "Hidden",
+      "implementation_git_blob": "6aba98ba3a0660b5729f7e35890da4fc27cbd5af",
+      "implementation_path": "Roles/Standard/Addons/Common/Hidden.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Hidden.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Hidden.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Uses anonymous-body appearance after holder death.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Anonymous body does not change known own allegiance."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            16,
+            76
+          ],
+          "path": "Roles/Standard/Addons/Common/Introvert.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Introvert.cs#L16-L76"
+        },
+        {
+          "lines": [
+            1798,
+            1798
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1798-L1798"
+        }
+      ],
+      "identifier": "Introvert",
+      "implementation_git_blob": "75e128970883df5ee8aae88752b876110a5e628f",
+      "implementation_path": "Roles/Standard/Addons/Common/Introvert.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          106
+        ],
+        "path": "Roles/Standard/Addons/Common/Introvert.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Introvert.cs#L1-L106"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Near other players, starts a configured delay then teleports to a random vent; leaving proximity clears the delay.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Proximity/teleport may interrupt role actions; target range and maps require live validation."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            15,
+            79
+          ],
+          "path": "Roles/Standard/Addons/Impostor/LastImpostor.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/LastImpostor.cs#L15-L79"
+        },
+        {
+          "lines": [
+            1856,
+            1856
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L1856-L1856"
+        },
+        {
+          "lines": [
+            328,
+            330
+          ],
+          "path": "Modules/GameState.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameState.cs#L328-L330"
+        }
+      ],
+      "identifier": "LastImpostor",
+      "implementation_git_blob": "178d8951c8bfe6c8cfe26103a0efe244cc01941b",
+      "implementation_path": "Roles/Standard/Addons/Impostor/LastImpostor.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          83
+        ],
+        "path": "Roles/Standard/Addons/Impostor/LastImpostor.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/LastImpostor.cs#L1-L83"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Automatically assigned to the last living impostor and reduces kill cooldown by a configured percentage.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Removes Mare on assignment; do not infer other living roles from this static record."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Lazy",
+      "implementation_git_blob": "dac664fc17e14f33c2d87afc07fe5df42e021a95",
+      "implementation_path": "Roles/Standard/Addons/Common/Lazy.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          15
+        ],
+        "path": "Roles/Standard/Addons/Common/Lazy.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Lazy.cs#L1-L15"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Listener",
+      "implementation_git_blob": "109d02063f0e32aed587d9feefeed8b904f0efe5",
+      "implementation_path": "Roles/Standard/Addons/Common/Listener.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          24
+        ],
+        "path": "Roles/Standard/Addons/Common/Listener.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Listener.cs#L1-L24"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "dynamic_addon_change",
+      "effect_sources": [
+        {
+          "lines": [
+            1374,
+            1375
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1374-L1375"
+        }
+      ],
+      "identifier": "Looter",
+      "implementation_git_blob": "4557fe1ba3a6fcd903a9dd00eaf7feebd5f1cf57",
+      "implementation_path": "Roles/Standard/Addons/Common/Looter.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Looter.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Looter.cs#L1-L11"
+      },
+      "objective_effect": "not_ordinary_retain",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Reporting a body can copy compatible addons, requiring own identity/composition invalidation and recomputation.",
+      "tactical_or_lifecycle_limits": [
+        "Keep out of generic retain allowlist. No unproved precedence or winner inference."
+      ]
+    },
+    {
+      "classification": "conditional_shared_win",
+      "effect_sources": [
+        {
+          "lines": [
+            337,
+            344
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L337-L344"
+        },
+        {
+          "lines": [
+            677,
+            715
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L677-L715"
+        }
+      ],
+      "identifier": "Lovers",
+      "implementation_git_blob": "4ff60c045f788fe53bc0305cf103b8f21ad0ceed",
+      "implementation_path": "Roles/Standard/Addons/Common/Lovers.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          151
+        ],
+        "path": "Roles/Standard/Addons/Common/Lovers.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Lovers.cs#L1-L151"
+      },
+      "objective_effect": "not_ordinary_retain",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Surviving lovers may share the win, with an explicit crew-task exception; all-survivors-are-lovers can trigger a Lovers win depending on crew-lover settings.",
+      "tactical_or_lifecycle_limits": [
+        "Keep out of generic retain allowlist. No unproved precedence or winner inference."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Loyal",
+      "implementation_git_blob": "3563920e1fce7164b0a7c65e0227aebe319788c2",
+      "implementation_path": "Roles/Standard/Addons/Common/Loyal.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          19
+        ],
+        "path": "Roles/Standard/Addons/Common/Loyal.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Loyal.cs#L1-L19"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            536,
+            543
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L536-L543"
+        }
+      ],
+      "identifier": "Lucky",
+      "implementation_git_blob": "07f4c8410d883da385eb37bd4c53f7c6530937b1",
+      "implementation_path": "Roles/Standard/Addons/Common/Lucky.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          17
+        ],
+        "path": "Roles/Standard/Addons/Common/Lucky.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Lucky.cs#L1-L17"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Chance to reject incoming murder and set killer cooldown.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Configured probability; addon presence is not proof a particular attack will fail."
+      ]
+    },
+    {
+      "classification": "replacement",
+      "effect_sources": [
+        {
+          "lines": [
+            142,
+            152
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L142-L152"
+        },
+        {
+          "lines": [
+            252,
+            270
+          ],
+          "path": "Modules/GameState.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameState.cs#L252-L270"
+        },
+        {
+          "lines": [
+            2199,
+            2202
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2199-L2202"
+        }
+      ],
+      "identifier": "Madmate",
+      "implementation_git_blob": "7549759cab36b8b894f7c7cfd74676c8e995f3e2",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Madmate.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          47
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Madmate.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Madmate.cs#L1-L47"
+      },
+      "objective_effect": "not_ordinary_retain",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Crew and impostor winner eligibility explicitly treat Madmate differently; count depends on options.",
+      "tactical_or_lifecycle_limits": [
+        "Keep out of generic retain allowlist. No unproved precedence or winner inference."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            349,
+            354
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L349-L354"
+        }
+      ],
+      "identifier": "Magnet",
+      "implementation_git_blob": "fae0b49cd956e449691d76a237c222e3c0daa946",
+      "implementation_path": "Roles/Standard/Addons/Common/Magnet.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Magnet.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Magnet.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Teleports a non-Pestilence target to the killer before a delayed murder check.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Teleport can fail and delayed action can be interrupted; excludes Swift and impostor-team assignment."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            1858,
+            1864
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L1858-L1864"
+        },
+        {
+          "lines": [
+            533,
+            537
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L533-L537"
+        }
+      ],
+      "identifier": "Mare",
+      "implementation_git_blob": "060a09169e9fc047e2cf4c6061bb05377c819876",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Mare.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          28
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Mare.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Mare.cs#L1-L28"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Changes kill cooldown with electrical sabotage and conditionally movement speed.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Read implementation literally; option naming does not establish additional active-state checks. Excludes LastImpostor/Underdog and specified mains."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Messenger",
+      "implementation_git_blob": "acf8647f1eea5e5c98c808e94d036f8c98da7e48",
+      "implementation_path": "Roles/Standard/Addons/Common/Messenger.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          14
+        ],
+        "path": "Roles/Standard/Addons/Common/Messenger.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Messenger.cs#L1-L14"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            851,
+            878
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L851-L878"
+        },
+        {
+          "lines": [
+            934,
+            937
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L934-L937"
+        },
+        {
+          "lines": [
+            3572,
+            3572
+          ],
+          "path": "Modules/Utils.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/Utils.cs#L3572-L3572"
+        }
+      ],
+      "identifier": "Mimic",
+      "implementation_git_blob": "f81ca5c8f764c12c083fa1b8fe034ad9a40376f0",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Mimic.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          14
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Mimic.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Mimic.cs#L1-L14"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Provides option-dependent dead-role visibility and meeting messages to impostor-team recipients.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Only already-rendered eligible information may be consumed."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Mischievous",
+      "implementation_git_blob": "2a0742b396e5068a8663832116b5cc03988d4d97",
+      "implementation_path": "Roles/Standard/Addons/Common/Mischievous.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Mischievous.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Mischievous.cs#L1-L11"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Necroview",
+      "implementation_git_blob": "977ee0585da3e619d17c56ad5400225650af36e0",
+      "implementation_path": "Roles/Standard/Addons/Common/Necroview.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          13
+        ],
+        "path": "Roles/Standard/Addons/Common/Necroview.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Necroview.cs#L1-L13"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_basis_change_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            563,
+            574
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L563-L574"
+        },
+        {
+          "lines": [
+            2329,
+            2332
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2329-L2332"
+        },
+        {
+          "lines": [
+            2348,
+            2359
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2348-L2359"
+        },
+        {
+          "lines": [
+            596,
+            601
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L596-L601"
+        }
+      ],
+      "identifier": "Nimble",
+      "implementation_git_blob": "d8e4b8678b894ff225fbc6b8ed7aac39777c78e1",
+      "implementation_path": "Roles/Standard/Addons/Crewmate/Nimble.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          23
+        ],
+        "path": "Roles/Standard/Addons/Crewmate/Nimble.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Crewmate/Nimble.cs#L1-L23"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Changes eligible vanilla basis to Engineer; options configure the basis ability while main-role win classification is retained.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Candidate concerns objective retention only. Actual basis ordering, input availability, cooldown, own target and use-limit evidence require independent contracts."
+      ]
+    },
+    {
+      "classification": "retain_objective_basis_change_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            563,
+            574
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L563-L574"
+        },
+        {
+          "lines": [
+            2329,
+            2332
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2329-L2332"
+        },
+        {
+          "lines": [
+            2348,
+            2359
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2348-L2359"
+        },
+        {
+          "lines": [
+            615,
+            620
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L615-L620"
+        }
+      ],
+      "identifier": "Noisy",
+      "implementation_git_blob": "0542618d59abedf3fbe78d928a441614be3c7f4c",
+      "implementation_path": "Roles/Standard/Addons/Crewmate/Noisy.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          20
+        ],
+        "path": "Roles/Standard/Addons/Crewmate/Noisy.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Crewmate/Noisy.cs#L1-L20"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Changes eligible vanilla basis to Noisemaker; options configure the basis ability while main-role win classification is retained.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Candidate concerns objective retention only. Actual basis ordering, input availability, cooldown, own target and use-limit evidence require independent contracts."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            1180,
+            1184
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1180-L1184"
+        },
+        {
+          "lines": [
+            767,
+            767
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L767-L767"
+        }
+      ],
+      "identifier": "Oblivious",
+      "implementation_git_blob": "efab52f368ef5c64fc0c34e1de6f5a4873eef38e",
+      "implementation_path": "Roles/Standard/Addons/Common/Oblivious.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          16
+        ],
+        "path": "Roles/Standard/Addons/Common/Oblivious.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Oblivious.cs#L1-L16"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Report path rejects the holder's body report; option influences Bait special handling.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Do not force body-report tactics; source exceptions and guard expression matter."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Onbound",
+      "implementation_git_blob": "38ebd90a458284f4ab294848f793133b72277d06",
+      "implementation_path": "Roles/Standard/Addons/Common/Onbound.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          26
+        ],
+        "path": "Roles/Standard/Addons/Common/Onbound.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Onbound.cs#L1-L26"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_basis_change_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            563,
+            574
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L563-L574"
+        },
+        {
+          "lines": [
+            2329,
+            2332
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2329-L2332"
+        },
+        {
+          "lines": [
+            2348,
+            2359
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2348-L2359"
+        },
+        {
+          "lines": [
+            602,
+            607
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L602-L607"
+        }
+      ],
+      "identifier": "Physicist",
+      "implementation_git_blob": "4f7911b5fd327d9d008f2d0504c2bed5d36d6c93",
+      "implementation_path": "Roles/Standard/Addons/Crewmate/Physicist.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          23
+        ],
+        "path": "Roles/Standard/Addons/Crewmate/Physicist.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Crewmate/Physicist.cs#L1-L23"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Changes eligible vanilla basis to Scientist; options configure the basis ability while main-role win classification is retained.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Candidate concerns objective retention only. Actual basis ordering, input availability, cooldown, own target and use-limit evidence require independent contracts."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Priority",
+      "implementation_git_blob": "0906fe87797da83f267b20683daac9c4a30ea1ee",
+      "implementation_path": "Roles/Standard/Addons/Common/Priority.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Priority.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Priority.cs#L1-L11"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Rascal",
+      "implementation_git_blob": "bcf0188d38bff94af12cf27ebce23af35e2b8394",
+      "implementation_path": "Roles/Standard/Addons/Common/Rascal.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          16
+        ],
+        "path": "Roles/Standard/Addons/Common/Rascal.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Rascal.cs#L1-L16"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            575,
+            579
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L575-L579"
+        }
+      ],
+      "identifier": "Reach",
+      "implementation_git_blob": "71c3f55334a55186b0ea219f388d88fbf775296a",
+      "implementation_path": "Roles/Standard/Addons/Common/Reach.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Reach.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Reach.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Sets kill distance to the long setting.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Mutually exclusive with Constricted; no hidden target acquisition."
+      ]
+    },
+    {
+      "classification": "dynamic_main_role_change",
+      "effect_sources": [
+        {
+          "lines": [
+            95,
+            134
+          ],
+          "path": "Roles/Standard/Addons/Common/Reroll.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Reroll.cs#L95-L134"
+        }
+      ],
+      "identifier": "Reroll",
+      "implementation_git_blob": "489d8895cccd63dcfd36ab23d37024eebbe7e44e",
+      "implementation_path": "Roles/Standard/Addons/Common/Reroll.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          192
+        ],
+        "path": "Roles/Standard/Addons/Common/Reroll.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Reroll.cs#L1-L192"
+      },
+      "objective_effect": "not_ordinary_retain",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Meeting resolution chooses a new role, changes basis, and removes incompatible addons.",
+      "tactical_or_lifecycle_limits": [
+        "Keep out of generic retain allowlist. No unproved precedence or winner inference."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            610,
+            614
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L610-L614"
+        }
+      ],
+      "identifier": "Rookie",
+      "implementation_git_blob": "b8c2156a220f9436929b15f13ac05c491812f186",
+      "implementation_path": "Roles/Standard/Addons/Common/Rookie.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Rookie.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Rookie.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Rejects murder during the first meeting period.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Own objective retained but first-round kill input is not allowed."
+      ]
+    },
+    {
+      "classification": "retain_objective_count_change_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            220,
+            224
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L220-L224"
+        },
+        {
+          "lines": [
+            671,
+            671
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L671-L671"
+        },
+        {
+          "lines": [
+            812,
+            856
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L812-L856"
+        }
+      ],
+      "identifier": "Schizophrenic",
+      "implementation_git_blob": "e01b43b65a9b3b80ac4f907f95651994d5eb153c",
+      "implementation_path": "Roles/Standard/Addons/Common/Schizophrenic.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          16
+        ],
+        "path": "Roles/Standard/Addons/Common/Schizophrenic.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Schizophrenic.cs#L1-L16"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Doubles vote weight when DualVotes is enabled and additionally increments the holder team/count in end-game parity checks.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Option-dependent votes; end-game parity is affected even though winner membership remains tied to the current team. Conversion/count interactions are not proven."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            350,
+            360
+          ],
+          "path": "Modules/Utils.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/Utils.cs#L350-L360"
+        }
+      ],
+      "identifier": "Seer",
+      "implementation_git_blob": "38ebaabdd7021de987b067e4bc41a283d5879ad6",
+      "implementation_path": "Roles/Standard/Addons/Common/Seer.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          13
+        ],
+        "path": "Roles/Standard/Addons/Common/Seer.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Seer.cs#L1-L13"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Receives a kill flash when another target dies.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Flashes do not identify a hidden killer."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Shy",
+      "implementation_git_blob": "8feaa51cea5d1306c647ac1b3651e45000dab312",
+      "implementation_path": "Roles/Standard/Addons/Common/Shy.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Shy.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Shy.cs#L1-L11"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Sleep",
+      "implementation_git_blob": "2eccb9b77c0c9ef99bb5e0998bd0aedcc8c67600",
+      "implementation_path": "Roles/Standard/Addons/Common/Sleep.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          35
+        ],
+        "path": "Roles/Standard/Addons/Common/Sleep.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Sleep.cs#L1-L35"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            1354,
+            1361
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1354-L1361"
+        },
+        {
+          "lines": [
+            849,
+            849
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L849-L849"
+        }
+      ],
+      "identifier": "Sleuth",
+      "implementation_git_blob": "b51aa940031dbff586637d2d827db0e2a3119107",
+      "implementation_path": "Roles/Standard/Addons/Common/Sleuth.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Sleuth.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Sleuth.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Creates a report message with the reported body's displayed role name.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Read the shown report message only; report does not authorize querying hidden roles."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            15,
+            43
+          ],
+          "path": "Roles/Standard/Addons/Common/Sonar.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Sonar.cs#L15-L43"
+        },
+        {
+          "lines": [
+            1796,
+            1796
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1796-L1796"
+        }
+      ],
+      "identifier": "Sonar",
+      "implementation_git_blob": "016551b5a2d978844c372eae906210e1648177fe",
+      "implementation_path": "Roles/Standard/Addons/Common/Sonar.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          45
+        ],
+        "path": "Roles/Standard/Addons/Common/Sonar.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Sonar.cs#L1-L45"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Tracks the closest player with a visible arrow outside meetings.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "The arrow alone does not reveal allegiance or guarantee target identity."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            22,
+            43
+          ],
+          "path": "Roles/Standard/Addons/Common/Spurt.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Spurt.cs#L22-L43"
+        },
+        {
+          "lines": [
+            86,
+            129
+          ],
+          "path": "Roles/Standard/Addons/Common/Spurt.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Spurt.cs#L86-L129"
+        },
+        {
+          "lines": [
+            1727,
+            1731
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1727-L1731"
+        },
+        {
+          "lines": [
+            1791,
+            1791
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1791-L1791"
+        }
+      ],
+      "identifier": "Spurt",
+      "implementation_git_blob": "e6a17de665750085fb1cfa2418a0ba1be5202ea0",
+      "implementation_path": "Roles/Standard/Addons/Common/Spurt.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          129
+        ],
+        "path": "Roles/Standard/Addons/Common/Spurt.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Spurt.cs#L1-L129"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Speed charges while stationary and drains while moving; settings define bounds and rate.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Incompatible with Dynamo/Giant/Flash and specified mains; lifecycle restores speed."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            16,
+            29
+          ],
+          "path": "Roles/Standard/Addons/Common/Stained.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Stained.cs#L16-L29"
+        },
+        {
+          "lines": [
+            699,
+            699
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L699-L699"
+        }
+      ],
+      "identifier": "Stained",
+      "implementation_git_blob": "acafba61f5790bdd0ca5ec435b54e1a31863dc13",
+      "implementation_path": "Roles/Standard/Addons/Common/Stained.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          31
+        ],
+        "path": "Roles/Standard/Addons/Common/Stained.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Stained.cs#L1-L31"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Death marks a non-Focused killer violet for three seconds.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Consumes rendered mark only; a mark does not authorize hidden killer queries."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            226,
+            230
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L226-L230"
+        },
+        {
+          "lines": [
+            672,
+            672
+          ],
+          "path": "Patches/MeetingHudPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/MeetingHudPatch.cs#L672-L672"
+        }
+      ],
+      "identifier": "Stealer",
+      "implementation_git_blob": "78440e10df4b2ef7aecfcc95713525479d46f8dc",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Stealer.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          14
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Stealer.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Stealer.cs#L1-L14"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Adds vote weight proportional to credited kills, using a configured VotesPerKill value.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "No extra kill quota win predicate; cannot infer kill attribution from hidden state."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Stressed",
+      "implementation_git_blob": "5aa56f02f57458273dbdc004d5f17758efb18be1",
+      "implementation_path": "Roles/Standard/Addons/Crewmate/Stressed.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          262
+        ],
+        "path": "Roles/Standard/Addons/Crewmate/Stressed.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Crewmate/Stressed.cs#L1-L262"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            568,
+            574
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L568-L574"
+        }
+      ],
+      "identifier": "Sunglasses",
+      "implementation_git_blob": "13ff58493314b428eab2b06fbcbbd3562c06c2c6",
+      "implementation_path": "Roles/Standard/Addons/Common/Sunglasses.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          17
+        ],
+        "path": "Roles/Standard/Addons/Common/Sunglasses.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Sunglasses.cs#L1-L17"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Sets configured reduced vision outside electrical sabotage.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Mutually exclusive with Torch/Bewilder and specified mains."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Swift",
+      "implementation_git_blob": "decac296b198869b5a853ead97593d232eb3138b",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Swift.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Swift.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Swift.cs#L1-L11"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Talkative",
+      "implementation_git_blob": "b4433946c62bb7ceed519fa1c460adfbe23eedb4",
+      "implementation_path": "Roles/Standard/Addons/Common/Talkative.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          35
+        ],
+        "path": "Roles/Standard/Addons/Common/Talkative.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Talkative.cs#L1-L35"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "TaskMaster",
+      "implementation_git_blob": "f1f17a4f93b78839fe08870cfa25008438d90e2d",
+      "implementation_path": "Roles/Standard/Addons/Crewmate/TaskMaster.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          35
+        ],
+        "path": "Roles/Standard/Addons/Crewmate/TaskMaster.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Crewmate/TaskMaster.cs#L1-L35"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            1135,
+            1141
+          ],
+          "path": "Modules/Utils.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/Utils.cs#L1135-L1141"
+        }
+      ],
+      "identifier": "Taskcounter",
+      "implementation_git_blob": "22eba7b813e29fccaf277cd7f508f6544f62d1f7",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Taskcounter.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Taskcounter.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Taskcounter.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Displays aggregate completed/total task progress, masking completed count during communications sabotage.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Displays progress only; it does not make crew task victory the holder's objective."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Tiebreaker",
+      "implementation_git_blob": "d2e74f3bb7420a070d1db85c8312778b365e75f3",
+      "implementation_path": "Roles/Standard/Addons/Common/Tiebreaker.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          13
+        ],
+        "path": "Roles/Standard/Addons/Common/Tiebreaker.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Tiebreaker.cs#L1-L13"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            15,
+            41
+          ],
+          "path": "Roles/Standard/Addons/Impostor/Tired.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Tired.cs#L15-L41"
+        },
+        {
+          "lines": [
+            427,
+            431
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L427-L431"
+        },
+        {
+          "lines": [
+            731,
+            731
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L731-L731"
+        }
+      ],
+      "identifier": "Tired",
+      "implementation_git_blob": "979ed5af9a31d04290a447b3c09c4cfb50f0f86c",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Tired.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          43
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Tired.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Tired.cs#L1-L43"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Restricts kills per round via a configurable maximum and count updates.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Needs actual own use/resource evidence; reset timing is not verified by this candidate classification."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            544,
+            560
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L544-L560"
+        }
+      ],
+      "identifier": "Torch",
+      "implementation_git_blob": "2876944ade2d4a23536c339fbef342fd631b71bb",
+      "implementation_path": "Roles/Standard/Addons/Common/Torch.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          20
+        ],
+        "path": "Roles/Standard/Addons/Common/Torch.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Torch.cs#L1-L20"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Sets configured vision, with an option controlling electrical-sabotage interaction.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Mutually exclusive with Bewilder/Sunglasses and specified mains."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            100,
+            101
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L100-L101"
+        },
+        {
+          "lines": [
+            880,
+            887
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L880-L887"
+        }
+      ],
+      "identifier": "Trainee",
+      "implementation_git_blob": "7ddf99d12e2e6951704ccb8c637874f725efbb66",
+      "implementation_path": "Roles/Standard/Addons/Common/Trainee.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Trainee.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Trainee.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Blocks first-period vent use and rejects first-period shapeshift activation.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Not a complete audit of every Trainee action gate; retained objective does not permit the blocked inputs."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            19,
+            36
+          ],
+          "path": "Roles/Standard/Addons/Common/Transfer.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Transfer.cs#L19-L36"
+        },
+        {
+          "lines": [
+            1770,
+            1776
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L1770-L1776"
+        }
+      ],
+      "identifier": "Transfer",
+      "implementation_git_blob": "6d91851855ee19745161a64245bc07e0f3bcf423",
+      "implementation_path": "Roles/Standard/Addons/Common/Transfer.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          38
+        ],
+        "path": "Roles/Standard/Addons/Common/Transfer.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Transfer.cs#L1-L38"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Proximity to a vent triggers random-vent teleport with a three-second gate.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Map initialization, position checks and teleport refusals remain relevant."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Truant",
+      "implementation_git_blob": "a2aa397e4bf9dd772bca392ac22a1aea37534746",
+      "implementation_path": "Roles/Standard/Addons/Common/Truant.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          17
+        ],
+        "path": "Roles/Standard/Addons/Common/Truant.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Truant.cs#L1-L17"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            449,
+            455
+          ],
+          "path": "Modules/GuessManager.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GuessManager.cs#L449-L455"
+        }
+      ],
+      "identifier": "Unbound",
+      "implementation_git_blob": "9129dd5f9dc124b4da1bcbcec4cd912d94d687b5",
+      "implementation_path": "Roles/Standard/Addons/Common/Unbound.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Unbound.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Unbound.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Bypasses wrong-role misguess detection for a guessed target bearing the addon.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Guess susceptibility is not an objective replacement."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            10,
+            24
+          ],
+          "path": "Roles/Standard/Addons/Impostor/Underdog.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Underdog.cs#L10-L24"
+        },
+        {
+          "lines": [
+            1849,
+            1849
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L1849-L1849"
+        }
+      ],
+      "identifier": "Underdog",
+      "implementation_git_blob": "956324a3d1e08bf0c8271f777782c0467e5c1a8a",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Underdog.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          26
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Underdog.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Underdog.cs#L1-L26"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Kill cooldown depends on configured living-player threshold and two configured cooldowns.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Threshold affects cooldown, not a new win quota; do not read hidden player-role counts."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Unlucky",
+      "implementation_git_blob": "7ff75bbe3ee719f815c396040b6bc21cece53818",
+      "implementation_path": "Roles/Standard/Addons/Common/Unlucky.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          33
+        ],
+        "path": "Roles/Standard/Addons/Common/Unlucky.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Unlucky.cs#L1-L33"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            208,
+            220
+          ],
+          "path": "Modules/GameState.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameState.cs#L208-L220"
+        }
+      ],
+      "identifier": "Urgent",
+      "implementation_git_blob": "1874c3c9a0aaa7c71ec1c62d71ac511e95f6ae47",
+      "implementation_path": "Roles/Standard/Addons/Common/Urgent.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/Urgent.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Urgent.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Assignment decrements the holder's used emergency-meeting counter.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Does not by itself prove current meeting-button readiness or server limits."
+      ]
+    },
+    {
+      "classification": "retain_objective_basis_change_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            563,
+            574
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L563-L574"
+        },
+        {
+          "lines": [
+            2329,
+            2332
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2329-L2332"
+        },
+        {
+          "lines": [
+            2348,
+            2359
+          ],
+          "path": "Modules/ExtendedPlayerControl.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2348-L2359"
+        },
+        {
+          "lines": [
+            500,
+            503
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L500-L503"
+        }
+      ],
+      "identifier": "Venom",
+      "implementation_git_blob": "a95f2b720cc3357d3de4e6230936559f6093faf0",
+      "implementation_path": "Roles/Standard/Addons/Impostor/Venom.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Impostor/Venom.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Impostor/Venom.cs#L1-L11"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Changes eligible vanilla basis to Viper; options configure the basis ability while main-role win classification is retained.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Candidate concerns objective retention only. Actual basis ordering, input availability, cooldown, own target and use-limit evidence require independent contracts."
+      ]
+    },
+    {
+      "classification": "retain_objective_candidate",
+      "effect_sources": [
+        {
+          "lines": [
+            518,
+            522
+          ],
+          "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameOptionsSender/PlayerGameOptionsSender.cs#L518-L522"
+        }
+      ],
+      "identifier": "Watcher",
+      "implementation_git_blob": "c02ca499e151af8eacecf17f19cb924ec93e630a",
+      "implementation_path": "Roles/Standard/Addons/Common/Watcher.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          13
+        ],
+        "path": "Roles/Standard/Addons/Common/Watcher.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/Watcher.cs#L1-L13"
+      },
+      "objective_effect": "retains_main_objective_in_reviewed_unconverted_context",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Disables anonymous voting for the holder's game options.",
+      "shared_eligibility_evidence": [
+        "main_role_classification",
+        "conversion_test",
+        "subrole_count_transition",
+        "winner_pipeline",
+        "final_winner_check"
+      ],
+      "tactical_or_lifecycle_limits": [
+        "Rendered vote colors only; no hidden vote reads or vote intent inference."
+      ]
+    },
+    {
+      "classification": "unresolved_not_promoted",
+      "effect_sources": [],
+      "identifier": "Workhorse",
+      "implementation_git_blob": "f301f376ae3ff8f31d46a48280180d37f7bc0b88",
+      "implementation_path": "Roles/Standard/Addons/Crewmate/Workhorse.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          111
+        ],
+        "path": "Roles/Standard/Addons/Crewmate/Workhorse.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Crewmate/Workhorse.cs#L1-L111"
+      },
+      "objective_effect": "not_established_by_this_audit",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "Source retrieved and pinned; a complete positive effect/option/interaction audit was not completed for retain promotion.",
+      "tactical_or_lifecycle_limits": [
+        "Do not infer retention from absence in the reviewed end-game branches, declared Helpful/Harmful/Mixed type, name, or handbook description."
+      ]
+    },
+    {
+      "classification": "conditional_win",
+      "effect_sources": [
+        {
+          "lines": [
+            685,
+            691
+          ],
+          "path": "Patches/PlayerControlPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/PlayerControlPatch.cs#L685-L691"
+        }
+      ],
+      "identifier": "Youtuber",
+      "implementation_git_blob": "df721f4658f9386bbda8bd53258023292a723d0b",
+      "implementation_path": "Roles/Standard/Addons/Common/YouTuber.cs",
+      "implementation_source": {
+        "lines": [
+          1,
+          11
+        ],
+        "path": "Roles/Standard/Addons/Common/YouTuber.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Roles/Standard/Addons/Common/YouTuber.cs#L1-L11"
+      },
+      "objective_effect": "not_ordinary_retain",
+      "review_level": "static_source_only_no_gameplay_claim",
+      "reviewed_effect": "First-death murder path sets or adds Youtuber as winner.",
+      "tactical_or_lifecycle_limits": [
+        "Keep out of generic retain allowlist. No unproved precedence or winner inference."
+      ]
+    }
+  ],
+  "global_unknowns": [
+    {
+      "issue": "Custom-team rules can remove a player from original winners or add team members independently of these addon labels.",
+      "sources": [
+        {
+          "lines": [
+            318,
+            335
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L318-L335"
+        }
+      ]
+    },
+    {
+      "issue": "NeutralWinTogether and NeutralRoleWinTogether can alter shared winners; source base faction alone is incomplete.",
+      "sources": [
+        {
+          "lines": [
+            346,
+            371
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L346-L371"
+        }
+      ]
+    },
+    {
+      "issue": "Ghost assignment and ghost-specific wins are separate; retaining an addon objective does not resolve Haunter/Phantasm/Shade/EvilSpirit.",
+      "sources": [
+        {
+          "lines": [
+            142,
+            150
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L142-L150"
+        },
+        {
+          "lines": [
+            206,
+            210
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L206-L210"
+        },
+        {
+          "lines": [
+            301,
+            307
+          ],
+          "path": "Patches/CheckGameEndPatch.cs",
+          "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L301-L307"
+        }
+      ]
+    }
+  ],
+  "known_conflicting_pairs_nonexhaustive": [
+    [
+      "Torch",
+      "Bewilder"
+    ],
+    [
+      "Torch",
+      "Sunglasses"
+    ],
+    [
+      "Bewilder",
+      "Sunglasses"
+    ],
+    [
+      "Dynamo",
+      "Spurt"
+    ],
+    [
+      "Flash",
+      "Giant"
+    ],
+    [
+      "Flash",
+      "Spurt"
+    ],
+    [
+      "Giant",
+      "Spurt"
+    ],
+    [
+      "Reach",
+      "Constricted"
+    ],
+    [
+      "Antidote",
+      "Diseased"
+    ],
+    [
+      "Bait",
+      "Beartrap"
+    ],
+    [
+      "Bait",
+      "Disregarded"
+    ],
+    [
+      "Lucky",
+      "Unlucky"
+    ],
+    [
+      "Swift",
+      "Magnet"
+    ],
+    [
+      "Mare",
+      "LastImpostor"
+    ],
+    [
+      "Mare",
+      "Underdog"
+    ]
+  ],
+  "revision": "ce23f0d050f617a59507e5bb0fbfff751d4b5134",
+  "schema_version": 1,
+  "shared_eligibility_evidence": {
+    "conversion_test": [
+      {
+        "lines": [
+          1662,
+          1670
+        ],
+        "path": "Modules/CustomRolesHelper.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/CustomRolesHelper.cs#L1662-L1670"
+      },
+      {
+        "lines": [
+          2199,
+          2202
+        ],
+        "path": "Modules/ExtendedPlayerControl.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2199-L2202"
+      },
+      {
+        "lines": [
+          2410,
+          2419
+        ],
+        "path": "Modules/ExtendedPlayerControl.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2410-L2419"
+      }
+    ],
+    "final_winner_check": [
+      {
+        "lines": [
+          414,
+          426
+        ],
+        "path": "Patches/CheckGameEndPatch.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L414-L426"
+      }
+    ],
+    "main_role_classification": [
+      {
+        "lines": [
+          2329,
+          2332
+        ],
+        "path": "Modules/ExtendedPlayerControl.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L2329-L2332"
+      },
+      {
+        "lines": [
+          1716,
+          1725
+        ],
+        "path": "Modules/CustomRolesHelper.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/CustomRolesHelper.cs#L1716-L1725"
+      }
+    ],
+    "subrole_count_transition": [
+      {
+        "lines": [
+          208,
+          350
+        ],
+        "path": "Modules/GameState.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/GameState.cs#L208-L350"
+      },
+      {
+        "lines": [
+          330,
+          338
+        ],
+        "path": "Modules/ExtendedPlayerControl.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Modules/ExtendedPlayerControl.cs#L330-L338"
+      }
+    ],
+    "winner_pipeline": [
+      {
+        "lines": [
+          140,
+          192
+        ],
+        "path": "Patches/CheckGameEndPatch.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L140-L192"
+      },
+      {
+        "lines": [
+          194,
+          385
+        ],
+        "path": "Patches/CheckGameEndPatch.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L194-L385"
+      },
+      {
+        "lines": [
+          625,
+          856
+        ],
+        "path": "Patches/CheckGameEndPatch.cs",
+        "url": "https://github.com/Gurge44/EndlessHostRoles/blob/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Patches/CheckGameEndPatch.cs#L625-L856"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "gitBlob": "2f25ef3d3bc3ff08cbaaed0b1d2934ad03d0d3f5",
+      "path": "Roles/Standard/Addons/Common/Absorber.cs",
+      "sha256": "eb6c0a3974fa153637d023d0c1f9fba3670f7e2fea45e1e015037e4c4bbc41e3"
+    },
+    {
+      "gitBlob": "4b04f5df000f92114d203c5e3afaf0d2d2e446af",
+      "path": "Roles/Standard/Addons/Common/Asthmatic.cs",
+      "sha256": "9bbb35d80ec010fe2a54defaf6da1b90d322b286cbd16fcd1b1529755cddbb81"
+    },
+    {
+      "gitBlob": "47749ac2ec7e2aa5ad7b3a8c770976b4cfa7a30e",
+      "path": "Roles/Standard/Addons/Common/Allergic.cs",
+      "sha256": "5b2e5dd4ea59fc81c1074140e79fccfb1d904a94a914549d1343880d1cb89c48"
+    },
+    {
+      "gitBlob": "c464998f0949dcc86e9ab20595394d3567a1a35d",
+      "path": "Roles/Standard/Addons/Common/Autopsy.cs",
+      "sha256": "2279d7686edf4f18208daa3ea73e421ba6ba5004f00195df87266398eb5e1669"
+    },
+    {
+      "gitBlob": "06ee034aaf7ec78d8401dac320a32b0787306165",
+      "path": "Roles/Standard/Addons/Common/Anchor.cs",
+      "sha256": "64e9eb085c888857fccc2e6d77267ca785d6950d2042f2a76f392d0303d13a7e"
+    },
+    {
+      "gitBlob": "d64eb6f70b3a8becf4197735790b887d7938d668",
+      "path": "Roles/Standard/Addons/Common/Avenger.cs",
+      "sha256": "8973a68c0cbe9284c2ab823cd33cc7a97f746b1541b71521e7cfec714c13c7f2"
+    },
+    {
+      "gitBlob": "75f08355edfc56f5139bd9ec009124f154370c93",
+      "path": "Roles/Standard/Addons/Common/AntiTP.cs",
+      "sha256": "3ae608662bd68b6f3382b56d34ae592ce4c20eb406b3e03b34b0693f7a14319d"
+    },
+    {
+      "gitBlob": "3082fd55e8f36ed6db7b16ce92d27683a1d4f74f",
+      "path": "Roles/Standard/Addons/Common/Antidote.cs",
+      "sha256": "1b81bf0df47fb69dd433f0313388cae3ea82687d96f35e08bfe84f91af38069c"
+    },
+    {
+      "gitBlob": "43f6eb2d48ff83d1f155dd6885ee77f7d8d4cc43",
+      "path": "Roles/Standard/Addons/Common/BananaMan.cs",
+      "sha256": "9bbb6fc156dea9eb0fc16010c79a93ca4416e02d9e1d68a0d73c12a9b83d2c2f"
+    },
+    {
+      "gitBlob": "ab228052d69fdf7376204228056115f63f9f80b7",
+      "path": "Roles/Standard/Addons/Common/Bewilder.cs",
+      "sha256": "711a652b7273b23aea7bd8ec8141ff312aae59328b099c439d8d8ae52732211e"
+    },
+    {
+      "gitBlob": "4a6949392086790b276495fe01c3b6ba8c0fd6ea",
+      "path": "Roles/Standard/Addons/Common/Bait.cs",
+      "sha256": "607e87e8e78a9b2f2e2c5bc778516c53a309c1c152b46993c720ec379915bc03"
+    },
+    {
+      "gitBlob": "9311b05d644502e3e6a27d069748315f43a30a4f",
+      "path": "Roles/Standard/Addons/Common/Beartrap.cs",
+      "sha256": "75f960e7d9efe9593255711fcf62dfd32007decacfb5629752514a3017f052f2"
+    },
+    {
+      "gitBlob": "1165a0698ff4afb2767e5241efed45011011cde8",
+      "path": "Roles/Standard/Addons/Common/Blessed.cs",
+      "sha256": "11ac93d14334f46cb620a2808c6f567d2330f3c5c1a391b9911c4066daf5bf88"
+    },
+    {
+      "gitBlob": "659846703620c4b7f2c9e301a0aa6dfcc5828eea",
+      "path": "Roles/Standard/Addons/Common/Blind.cs",
+      "sha256": "aae17fba62cc6612970097f34e30df2963f67cb51b0110023f24074470b04ba9"
+    },
+    {
+      "gitBlob": "6153b71b1ea58111130c3cd3da7e48288ebc0ce6",
+      "path": "Roles/Standard/Addons/Common/Busy.cs",
+      "sha256": "4a5778a44643f8fbd75fbd81ce4336bacc5e750cd99de5310d6bfd7152581ed3"
+    },
+    {
+      "gitBlob": "bf5bb405cc47392e97ce331922f2517567bd91f0",
+      "path": "Roles/Standard/Addons/Common/Blocked.cs",
+      "sha256": "5b2ba0d0771de03b7f917bee4f358c5e00133afddeab96b1aa47710d9de368d5"
+    },
+    {
+      "gitBlob": "a141d4efcf715c5f53e33c263c00f5cb0a2ec795",
+      "path": "Roles/Standard/Addons/Common/Clumsy.cs",
+      "sha256": "adff7cad7a832a52ba5a6a64e637e6a68a0405a25c6a5603700006a685f7c087"
+    },
+    {
+      "gitBlob": "4c68a413544d7f8d7de6330d2881090e6617c8d5",
+      "path": "Roles/Standard/Addons/Common/Deadlined.cs",
+      "sha256": "d0f796455f57ce53f9a0a532000f8c9f9fb22d0e61c2da8769f9329836a1fb41"
+    },
+    {
+      "gitBlob": "ebb2a238508bd83f59c1eab2f4b017b4f9e10491",
+      "path": "Roles/Standard/Addons/Common/Diseased.cs",
+      "sha256": "15d0e316711a82c1a37ece42189946ecf73231a8361ec63178d8ddc04d1e78c8"
+    },
+    {
+      "gitBlob": "dbece014c427cc9ad0202e0979d96273f7367de4",
+      "path": "Roles/Standard/Addons/Common/Composter.cs",
+      "sha256": "508ee3cbd677c9a4659e1dcb74b4cf2344fe03e6f242e2d2509c861a7a39a60c"
+    },
+    {
+      "gitBlob": "f2ee27d6435f4db9d563dfc3f52ee85d90f57e91",
+      "path": "Roles/Standard/Addons/Common/Compelled.cs",
+      "sha256": "0ab5a5d2fd9d9d0a64060746da5e99b83c3f65a2061fa5ca1c6f77300f0a589a"
+    },
+    {
+      "gitBlob": "374453204146b6ba9bf89b1898389dd5102f25b0",
+      "path": "Roles/Standard/Addons/Common/Disco.cs",
+      "sha256": "72f5640513fab8f34edbd1c39bc77f3bbbef122a9ff565095d84a73d4effe0d3"
+    },
+    {
+      "gitBlob": "ee15f95605b4853625d7caad130633b51c7fd823",
+      "path": "Roles/Standard/Addons/Common/Committed.cs",
+      "sha256": "5bd314a93467354eeeae390da9cfc1b655003d849275f8b9fbe9b55090482b6b"
+    },
+    {
+      "gitBlob": "bb305ce1f4d7da7a0cfdf84a7cecd9b0f63bcf22",
+      "path": "Roles/Standard/Addons/Common/Constricted.cs",
+      "sha256": "4f9381a17c99d869c535516f57bf41ce84191946c30b864e8ee834f51955df08"
+    },
+    {
+      "gitBlob": "c19c86beb591318780d744f6f94f4c3c8c586af1",
+      "path": "Roles/Standard/Addons/Common/Entombed.cs",
+      "sha256": "19d189064e21b99a34a0c1e0a23767ef362a2a37e9eafda0ba7f1522870e2090"
+    },
+    {
+      "gitBlob": "2bb4d771a37100b03971434ab51e6484030383d0",
+      "path": "Roles/Standard/Addons/Common/Energetic.cs",
+      "sha256": "2d144f6fd86fa76cb2a1dc64254f1edd6faee327af3977e59df272a1b381f580"
+    },
+    {
+      "gitBlob": "151b827d122520244d34c6d528ca1425cdbbfe87",
+      "path": "Roles/Standard/Addons/Common/Flash.cs",
+      "sha256": "992d058b271744b74cc4e885a3431719c0c5384bad4bb78bd494e630729c40f0"
+    },
+    {
+      "gitBlob": "573b232fca83335e4dc0ce4f63f96b29eda3937f",
+      "path": "Roles/Standard/Addons/Common/Disregarded.cs",
+      "sha256": "0503f799f9752da4807badebca1eb7bb78228c6307a556a64ebdce54ea09166e"
+    },
+    {
+      "gitBlob": "65bf4196b27777465f75169e347abb554bfe0d39",
+      "path": "Roles/Standard/Addons/Common/Focused.cs",
+      "sha256": "00561ea7170bdf34f784c8ff7d198a9ad46fd56f37f901e39f993bc72cb05878"
+    },
+    {
+      "gitBlob": "76ab9fb3bbca72f53d5414df9a88d0bc7d1dc22c",
+      "path": "Roles/Standard/Addons/Common/Dynamo.cs",
+      "sha256": "bd9ef7d0b1792b1616cd5fa1436e4ad13b447720bad0c8ddcac18114e131312e"
+    },
+    {
+      "gitBlob": "91941f3b9c5f24b94f971910eb31f6c7b642efd7",
+      "path": "Roles/Standard/Addons/Common/Dizzy.cs",
+      "sha256": "1387a99c7d23fbfa91649e3398d627038ed8ad43948e2d6c046b2a5759684acf"
+    },
+    {
+      "gitBlob": "6e1b61cbccfd674b2562542cdaecc603153d895a",
+      "path": "Roles/Standard/Addons/Common/DoubleShot.cs",
+      "sha256": "6a522939a3858807fc1acd908d8d1b1f78984bbae43f919b0042eda594ba4a77"
+    },
+    {
+      "gitBlob": "c3db70b7f8fb2570d4b2ddf203189dca9804295e",
+      "path": "Roles/Standard/Addons/Common/Fool.cs",
+      "sha256": "27aa79e7d8175aeff3569681fac0d0692475cea1911aab57611efbc35b851d56"
+    },
+    {
+      "gitBlob": "32b4dea40350cc92a36f7745fb36d7d8c3a59489",
+      "path": "Roles/Standard/Addons/Common/Gravestone.cs",
+      "sha256": "431ed3ba3df419b509b6545fb3a271810d20e08738653396ea7b7339f81688af"
+    },
+    {
+      "gitBlob": "6245307a011af8ca0c34d05a6bebb4dc4df23c8e",
+      "path": "Roles/Standard/Addons/Common/Giant.cs",
+      "sha256": "3e9beaec6c1ca59674915d65cda133512c7c14e5864346141e8975a53182cefa"
+    },
+    {
+      "gitBlob": "f79767b2c88f34def97649d02c6d417d415d40ca",
+      "path": "Roles/Standard/Addons/Common/Glow.cs",
+      "sha256": "0e064d66ce86954013df54ff7c305f02bb22c1ab48332401f697522930201d91"
+    },
+    {
+      "gitBlob": "4721b5df51299b06e8ceddd410f2272325deee9c",
+      "path": "Roles/Standard/Addons/Common/Haste.cs",
+      "sha256": "2183f6e13971163bd2062bbfc495a4634e4d984ceb1392ccf4347b11f9a76ce8"
+    },
+    {
+      "gitBlob": "6aba98ba3a0660b5729f7e35890da4fc27cbd5af",
+      "path": "Roles/Standard/Addons/Common/Hidden.cs",
+      "sha256": "84c074dd9f1efab3b5a57c5d346806e11e7b9b178d12659ba47beafc137ba395"
+    },
+    {
+      "gitBlob": "5237b9735256ded3d322d3367e22d8b9431dd92f",
+      "path": "Roles/Standard/Addons/Common/Guesser.cs",
+      "sha256": "142a3437d21be2199e6b814ea3fa3d7f6b80bf5c22de99a86d48070915a32c24"
+    },
+    {
+      "gitBlob": "862d7982d35ad94d1130ca53b58e4312853e845b",
+      "path": "Roles/Standard/Addons/Common/Fragile.cs",
+      "sha256": "32ae5e8e932f6c816d78a7cdf548dfed9f04cc524fac771d3ac14aaf7313ba77"
+    },
+    {
+      "gitBlob": "75e128970883df5ee8aae88752b876110a5e628f",
+      "path": "Roles/Standard/Addons/Common/Introvert.cs",
+      "sha256": "5ea64543b101a5e5ed49ee0f59c3e15f076beb817e224a0ba78029206ee1a658"
+    },
+    {
+      "gitBlob": "3563920e1fce7164b0a7c65e0227aebe319788c2",
+      "path": "Roles/Standard/Addons/Common/Loyal.cs",
+      "sha256": "fdbad19b3b350ccb3f8916ce4ac7cdb090a2bf54abd8aab542b181253589458e"
+    },
+    {
+      "gitBlob": "07f4c8410d883da385eb37bd4c53f7c6530937b1",
+      "path": "Roles/Standard/Addons/Common/Lucky.cs",
+      "sha256": "34a64ce4040a9d1e7097e6c391b1f0a2db8524f7aa353a54530f14ed81b75491"
+    },
+    {
+      "gitBlob": "4557fe1ba3a6fcd903a9dd00eaf7feebd5f1cf57",
+      "path": "Roles/Standard/Addons/Common/Looter.cs",
+      "sha256": "0859a797ae94fb3effe591554b0c156fdc63994823e3eae6dd71c3d423b9c951"
+    },
+    {
+      "gitBlob": "4ff60c045f788fe53bc0305cf103b8f21ad0ceed",
+      "path": "Roles/Standard/Addons/Common/Lovers.cs",
+      "sha256": "4e8c220a56727125e0d99366db70914e4ee34f6d317318d2c83a72973598c292"
+    },
+    {
+      "gitBlob": "109d02063f0e32aed587d9feefeed8b904f0efe5",
+      "path": "Roles/Standard/Addons/Common/Listener.cs",
+      "sha256": "c05b5503bee5af9137ced6e46dde3eacfb7ee64aaabb6dc53d8bc186da683771"
+    },
+    {
+      "gitBlob": "dac664fc17e14f33c2d87afc07fe5df42e021a95",
+      "path": "Roles/Standard/Addons/Common/Lazy.cs",
+      "sha256": "ccc0e3d88ef00736777e7f461ce6a0582c027b816b8a06485898e510069e7cf6"
+    },
+    {
+      "gitBlob": "fae0b49cd956e449691d76a237c222e3c0daa946",
+      "path": "Roles/Standard/Addons/Common/Magnet.cs",
+      "sha256": "a59ec4b10ee684a7b0549f00558c60a1be6578b94d5860e9b89a81967c996eef"
+    },
+    {
+      "gitBlob": "efab52f368ef5c64fc0c34e1de6f5a4873eef38e",
+      "path": "Roles/Standard/Addons/Common/Oblivious.cs",
+      "sha256": "29a302f02de7b600f5f86cf7d136844a63eb5df86f94535e40937d5fce051793"
+    },
+    {
+      "gitBlob": "38ebd90a458284f4ab294848f793133b72277d06",
+      "path": "Roles/Standard/Addons/Common/Onbound.cs",
+      "sha256": "84b43546a34c0be8ab3d022569d874ec619afc8f8275b4788e13947de0afdc21"
+    },
+    {
+      "gitBlob": "bcf0188d38bff94af12cf27ebce23af35e2b8394",
+      "path": "Roles/Standard/Addons/Common/Rascal.cs",
+      "sha256": "50851d23df82aedb0ed4e725113ea074239bc221b3026dd624db5caf5bc9213c"
+    },
+    {
+      "gitBlob": "977ee0585da3e619d17c56ad5400225650af36e0",
+      "path": "Roles/Standard/Addons/Common/Necroview.cs",
+      "sha256": "535e2db931db3cc74fd402b25356b5739c17f9f4214924f5745c923acfecbae2"
+    },
+    {
+      "gitBlob": "acf8647f1eea5e5c98c808e94d036f8c98da7e48",
+      "path": "Roles/Standard/Addons/Common/Messenger.cs",
+      "sha256": "0af70b67f204cb3613c6d4a4a506fb6571a57c7f5c8d9b0f34b0bd432bc87da5"
+    },
+    {
+      "gitBlob": "71c3f55334a55186b0ea219f388d88fbf775296a",
+      "path": "Roles/Standard/Addons/Common/Reach.cs",
+      "sha256": "b65f4dd04d5c3d645961083661961d8fdd81d315c20e136f46bc2cda464cb2e9"
+    },
+    {
+      "gitBlob": "2a0742b396e5068a8663832116b5cc03988d4d97",
+      "path": "Roles/Standard/Addons/Common/Mischievous.cs",
+      "sha256": "583f0352a44ab60e06a253ae549ae7121afb308df4f43f8fbc222fde7ad701d4"
+    },
+    {
+      "gitBlob": "0906fe87797da83f267b20683daac9c4a30ea1ee",
+      "path": "Roles/Standard/Addons/Common/Priority.cs",
+      "sha256": "137570a0e5a4cfeca94d9daa1052d915c4710f3f4e612be5bfdef4a598df9952"
+    },
+    {
+      "gitBlob": "016551b5a2d978844c372eae906210e1648177fe",
+      "path": "Roles/Standard/Addons/Common/Sonar.cs",
+      "sha256": "ef4ea3c353d9c667d055f5696fd513b48093bc9bfc74fb7167f804acf30d2106"
+    },
+    {
+      "gitBlob": "8feaa51cea5d1306c647ac1b3651e45000dab312",
+      "path": "Roles/Standard/Addons/Common/Shy.cs",
+      "sha256": "5e79a2b4ad66bca39d77ea410937ad2c1d882bea27f6fb23485d6989af4f3c78"
+    },
+    {
+      "gitBlob": "e01b43b65a9b3b80ac4f907f95651994d5eb153c",
+      "path": "Roles/Standard/Addons/Common/Schizophrenic.cs",
+      "sha256": "d360c0d41a38812908945c4cbe7725a3f3c8264a6b74a2434eaa3023647f326b"
+    },
+    {
+      "gitBlob": "b51aa940031dbff586637d2d827db0e2a3119107",
+      "path": "Roles/Standard/Addons/Common/Sleuth.cs",
+      "sha256": "a4c758144568663a756e3c1ad737a6091c9b6de318ccea85072bc4c65818b8a5"
+    },
+    {
+      "gitBlob": "38ebaabdd7021de987b067e4bc41a283d5879ad6",
+      "path": "Roles/Standard/Addons/Common/Seer.cs",
+      "sha256": "9261fec43aeb0ba17029a773d2b85d876451ac268f92f02b653e0dfcc640de8a"
+    },
+    {
+      "gitBlob": "b8c2156a220f9436929b15f13ac05c491812f186",
+      "path": "Roles/Standard/Addons/Common/Rookie.cs",
+      "sha256": "c11070a34220b0cf71d1e891d4def24b4e026d21639c1021dfb40a47b7427bc6"
+    },
+    {
+      "gitBlob": "2eccb9b77c0c9ef99bb5e0998bd0aedcc8c67600",
+      "path": "Roles/Standard/Addons/Common/Sleep.cs",
+      "sha256": "dbe619a392fece67bf0bfea45405f64923f7ee34f227cd8a992c0a93d62b36de"
+    },
+    {
+      "gitBlob": "489d8895cccd63dcfd36ab23d37024eebbe7e44e",
+      "path": "Roles/Standard/Addons/Common/Reroll.cs",
+      "sha256": "9bb18e1ea9a7755c13da64539fb020bf9e7e9bbdcf01bed77c6df3e1e20b3c1f"
+    },
+    {
+      "gitBlob": "7ddf99d12e2e6951704ccb8c637874f725efbb66",
+      "path": "Roles/Standard/Addons/Common/Trainee.cs",
+      "sha256": "2c3430bfccaf548b3f24b6e971c3c92f251019ff426909d5af51cc9e64c9d3cb"
+    },
+    {
+      "gitBlob": "acafba61f5790bdd0ca5ec435b54e1a31863dc13",
+      "path": "Roles/Standard/Addons/Common/Stained.cs",
+      "sha256": "3bbdcb73b543037216e5bac025e0aad40cb5a5e871746f6a69b27489c375f82a"
+    },
+    {
+      "gitBlob": "6d91851855ee19745161a64245bc07e0f3bcf423",
+      "path": "Roles/Standard/Addons/Common/Transfer.cs",
+      "sha256": "4f24375d8df95b61f29f088011e863719b015cb8d1a146580ee10d4132e74bd3"
+    },
+    {
+      "gitBlob": "2876944ade2d4a23536c339fbef342fd631b71bb",
+      "path": "Roles/Standard/Addons/Common/Torch.cs",
+      "sha256": "9a5966a074eae6537be8f6b43656c5c4d5f91b912b14b532dab78de9a54c4204"
+    },
+    {
+      "gitBlob": "b4433946c62bb7ceed519fa1c460adfbe23eedb4",
+      "path": "Roles/Standard/Addons/Common/Talkative.cs",
+      "sha256": "6a115f35903c9dd77b3448ce5cc322587375c64fbdc7878066a8591557391c58"
+    },
+    {
+      "gitBlob": "e6a17de665750085fb1cfa2418a0ba1be5202ea0",
+      "path": "Roles/Standard/Addons/Common/Spurt.cs",
+      "sha256": "76cb266c30b57cee0bd13926a79816b75057373b202ef6b85cd679268698cc8e"
+    },
+    {
+      "gitBlob": "13ff58493314b428eab2b06fbcbbd3562c06c2c6",
+      "path": "Roles/Standard/Addons/Common/Sunglasses.cs",
+      "sha256": "42c3bb671639a7c8dc1e44cf2c5a43ab7cafed7a0b7e4c9b5fd367adc24aebf1"
+    },
+    {
+      "gitBlob": "d2e74f3bb7420a070d1db85c8312778b365e75f3",
+      "path": "Roles/Standard/Addons/Common/Tiebreaker.cs",
+      "sha256": "04609ee3560ea7ff9fb4f9458c487076edbdb555e774301a481a313bee59eedd"
+    },
+    {
+      "gitBlob": "a2aa397e4bf9dd772bca392ac22a1aea37534746",
+      "path": "Roles/Standard/Addons/Common/Truant.cs",
+      "sha256": "3461e71fea985b013dd680728a9dbc345deda7de919ade6c8d50d5f678be968a"
+    },
+    {
+      "gitBlob": "df721f4658f9386bbda8bd53258023292a723d0b",
+      "path": "Roles/Standard/Addons/Common/YouTuber.cs",
+      "sha256": "b2ee34f526a4199d367edbb4ea8a7a04fefb5df1421747718015760c9e58eb29"
+    },
+    {
+      "gitBlob": "1874c3c9a0aaa7c71ec1c62d71ac511e95f6ae47",
+      "path": "Roles/Standard/Addons/Common/Urgent.cs",
+      "sha256": "48ba74ea6d2b7d2cef66aee35d0a44d69c4664fe707fedca230274dcf00184ba"
+    },
+    {
+      "gitBlob": "c02ca499e151af8eacecf17f19cb924ec93e630a",
+      "path": "Roles/Standard/Addons/Common/Watcher.cs",
+      "sha256": "48a290e55d12b6294c669d63fbd0efc7409af078578ab34cf3a81bdd62a7986d"
+    },
+    {
+      "gitBlob": "7ff75bbe3ee719f815c396040b6bc21cece53818",
+      "path": "Roles/Standard/Addons/Common/Unlucky.cs",
+      "sha256": "05cac5e20c1c8becd9ab6398c2349efb832fea9a38d2dcf1fa042c6a2e29450e"
+    },
+    {
+      "gitBlob": "8ea99ce8bf601e7192d3142368ae6e2f5fcffd45",
+      "path": "Roles/Standard/Addons/Crewmate/Bloodlust.cs",
+      "sha256": "5068db59f55f471ce6027dc27776bcdfb2ec0ff21000ee6b3022772c574477d4"
+    },
+    {
+      "gitBlob": "2e4cde6484ba5fc3452a44eeb97d70ce77c8e022",
+      "path": "Roles/Standard/Addons/Crewmate/Examiner.cs",
+      "sha256": "64849164d3c55b6ca27e79e4291453dcf4c706eff46eb3cfd27e6045fa0c9414"
+    },
+    {
+      "gitBlob": "9129dd5f9dc124b4da1bcbcec4cd912d94d687b5",
+      "path": "Roles/Standard/Addons/Common/Unbound.cs",
+      "sha256": "356d01462b4337fc00b1eda5d2c98d66891e1f944159c52515dd9c7f33db9b25"
+    },
+    {
+      "gitBlob": "4f7911b5fd327d9d008f2d0504c2bed5d36d6c93",
+      "path": "Roles/Standard/Addons/Crewmate/Physicist.cs",
+      "sha256": "bc698805388369b638ad339d5845558523c8f48eee899f18583df4c270a31e49"
+    },
+    {
+      "gitBlob": "f1f17a4f93b78839fe08870cfa25008438d90e2d",
+      "path": "Roles/Standard/Addons/Crewmate/TaskMaster.cs",
+      "sha256": "f09fd7056fc9a0e12c2cbf04fbc65703a9ba4253d3a194e51f6a567105299a16"
+    },
+    {
+      "gitBlob": "0542618d59abedf3fbe78d928a441614be3c7f4c",
+      "path": "Roles/Standard/Addons/Crewmate/Noisy.cs",
+      "sha256": "0685a581378d74590148858ea32fe7e5d1c42e78694ac2de8d7fac589ba92a10"
+    },
+    {
+      "gitBlob": "7389355bef3a3f24e0256180e7cf67340c4148b7",
+      "path": "Roles/Standard/Addons/Crewmate/Finder.cs",
+      "sha256": "1905611839f1edf61fd087ce840ee50e17661237bd4b7b5819d4ca0822f9da57"
+    },
+    {
+      "gitBlob": "5aa56f02f57458273dbdc004d5f17758efb18be1",
+      "path": "Roles/Standard/Addons/Crewmate/Stressed.cs",
+      "sha256": "d54d4789ee4333cc46ed1e959274f16e8355e137817dc8579d9bd9bcb71c8c07"
+    },
+    {
+      "gitBlob": "f301f376ae3ff8f31d46a48280180d37f7bc0b88",
+      "path": "Roles/Standard/Addons/Crewmate/Workhorse.cs",
+      "sha256": "f66e943d63ce7715c4c0a0abe6729d08d9c53e6e647b341f678ddd5b70e2307f"
+    },
+    {
+      "gitBlob": "d8e4b8678b894ff225fbc6b8ed7aac39777c78e1",
+      "path": "Roles/Standard/Addons/Crewmate/Nimble.cs",
+      "sha256": "55afc65efbdafccd2f12d35d272b2d06d8810f2b99aa59792b444ed80d17e326"
+    },
+    {
+      "gitBlob": "f1ae693c923a14f8e8d7bb4978f0cf0dde90315f",
+      "path": "Roles/Standard/Addons/Impostor/Bluetooth.cs",
+      "sha256": "f53fbbc051180e04efb14268ef7f2e52de26691c4f584c985d6d627b421e11ed"
+    },
+    {
+      "gitBlob": "d0e91e7f3aff20b91e4afa2359293b8f5e596e57",
+      "path": "Roles/Standard/Addons/Impostor/Damocles.cs",
+      "sha256": "35431ee5d7a078a03e5e0068dc9446d191d124eb0a67f5dbfd38bbda1947a8e1"
+    },
+    {
+      "gitBlob": "87fb0172f7e691569b38ccb77a078c63a4088510",
+      "path": "Roles/Standard/Addons/Impostor/DeadlyQuota.cs",
+      "sha256": "6adcc1672d589672efd5d6d1b9c3d305683c36e353284171df996f89d73093b9"
+    },
+    {
+      "gitBlob": "86e0a274992da4bd6bfffee2b31651b849d96c00",
+      "path": "Roles/Standard/Addons/Impostor/Egoist.cs",
+      "sha256": "3b595333d97f87ba679a247624aa8cf4e6071a2a762cb62a008ce4102f35da37"
+    },
+    {
+      "gitBlob": "69cc73da7215228f4fb12de162e49d3148198ff4",
+      "path": "Roles/Standard/Addons/Impostor/Circumvent.cs",
+      "sha256": "ce4d21674057fb9d7c381fda937278a121ce34ec59760bac8d24f4f3d2a40021"
+    },
+    {
+      "gitBlob": "afd21da5e71631c7cc7ed6373b13e7d4c286b2a8",
+      "path": "Roles/Standard/Addons/Impostor/Aide.cs",
+      "sha256": "ff97abf6fa3a80ee7b0f30c68f4179202d27b1f77c8d8cb16ded930035d4138b"
+    },
+    {
+      "gitBlob": "7ba2243bd7472cce42ce558b58a1ae894b85e059",
+      "path": "Roles/Standard/Addons/Impostor/Concealer.cs",
+      "sha256": "5ec362eacca2a0a6121e0636d7d50eda6377305d5f603f7c847e23defebaaffb"
+    },
+    {
+      "gitBlob": "178d8951c8bfe6c8cfe26103a0efe244cc01941b",
+      "path": "Roles/Standard/Addons/Impostor/LastImpostor.cs",
+      "sha256": "feb7d359daeaa421c1a201363ce7b8d83a04a1569507a187285533d729007a6e"
+    },
+    {
+      "gitBlob": "060a09169e9fc047e2cf4c6061bb05377c819876",
+      "path": "Roles/Standard/Addons/Impostor/Mare.cs",
+      "sha256": "f943992a7139b7fdfb04978fb49fc688d36da2df94709749ff91bcc64455d3d0"
+    },
+    {
+      "gitBlob": "22eba7b813e29fccaf277cd7f508f6544f62d1f7",
+      "path": "Roles/Standard/Addons/Impostor/Taskcounter.cs",
+      "sha256": "ede0fa18e0c972cbb082668aa4b68b768454d004795c503f47f6c0b36cc254b3"
+    },
+    {
+      "gitBlob": "956324a3d1e08bf0c8271f777782c0467e5c1a8a",
+      "path": "Roles/Standard/Addons/Impostor/Underdog.cs",
+      "sha256": "772c6c6068efcb48eee71d893ab7243f5c379761fe705993edfdbd97cf6e9075"
+    },
+    {
+      "gitBlob": "78440e10df4b2ef7aecfcc95713525479d46f8dc",
+      "path": "Roles/Standard/Addons/Impostor/Stealer.cs",
+      "sha256": "c663cc094f08ba91aac3f5b234bf32349c67409e5112662516fff68c9107ac2b"
+    },
+    {
+      "gitBlob": "979ed5af9a31d04290a447b3c09c4cfb50f0f86c",
+      "path": "Roles/Standard/Addons/Impostor/Tired.cs",
+      "sha256": "18211213f87ba5cb4973fc6c6660202eb60bd3f3c933c281fe73cc7d8de66b53"
+    },
+    {
+      "gitBlob": "f81ca5c8f764c12c083fa1b8fe034ad9a40376f0",
+      "path": "Roles/Standard/Addons/Impostor/Mimic.cs",
+      "sha256": "68144cc49972e768a7f6c6ca27dda077d95fd4febe19d9c1dbeb2770c1dab03e"
+    },
+    {
+      "gitBlob": "decac296b198869b5a853ead97593d232eb3138b",
+      "path": "Roles/Standard/Addons/Impostor/Swift.cs",
+      "sha256": "2cb295d5f20307e40a85ab658e35eb7c675582dd6fb5b26ac5ece2ff9782185f"
+    },
+    {
+      "gitBlob": "7549759cab36b8b894f7c7cfd74676c8e995f3e2",
+      "path": "Roles/Standard/Addons/Impostor/Madmate.cs",
+      "sha256": "ceb2a5f06695f4ab94936bbc0e5732ed0b6acca291ab871d848c82d5899baa7b"
+    },
+    {
+      "gitBlob": "a95f2b720cc3357d3de4e6230936559f6093faf0",
+      "path": "Roles/Standard/Addons/Impostor/Venom.cs",
+      "sha256": "6d123e28788747fd7e264056db57e1b29ebf25af42e5a6c61490c5cd1479af84"
+    },
+    {
+      "gitBlob": "6e5f4a615007dbbb9b54bc00d9e76c0454d7d80c",
+      "path": "Modules/GameState.cs",
+      "sha256": "aa2ee94d3b8663dd905856b9229b806502ed465008f19b3632743975a55f5794"
+    },
+    {
+      "gitBlob": "3503d6d0396734d89bec756c468ad5e61fc2f9e9",
+      "path": "Modules/GameOptionsSender/PlayerGameOptionsSender.cs",
+      "sha256": "a55f07f01f2832721aba797cf6e0aef68f09d6a8ad794c52051ce0c800b179eb"
+    },
+    {
+      "gitBlob": "b5a54e2dc1676d4ed68487844eea2d449cc9cb09",
+      "path": "Patches/PlayerControlPatch.cs",
+      "sha256": "bfb169c65b75458d2c69ad54f1c7bc8753231e999479413a28348fc43c72be0d"
+    },
+    {
+      "gitBlob": "050ed5f0275a78e70d3ab30d71741ba5940851f4",
+      "path": "Patches/MeetingHudPatch.cs",
+      "sha256": "6de25d70416efd217708951b6f069f639a8e77a16991aba260484afa21362e41"
+    },
+    {
+      "gitBlob": "d9f56343167a869488f1db18fb3ce1adb3a11ef9",
+      "path": "Modules/GuessManager.cs",
+      "sha256": "0cf2e94a58673e9ec7f423f4fb79a87238574827390d348f51f2984b0cefffb5"
+    },
+    {
+      "gitBlob": "912f4cf845bcdb6cffdfb9a3602a6d84c483c0ce",
+      "path": "Patches/CheckGameEndPatch.cs",
+      "sha256": "f30ee696c25c29cb00adfa30ed2361ef44ffbdab5fd2ea03ed3caa294730c193"
+    },
+    {
+      "gitBlob": "cb58f5b86df1930cbaac0c34b434800a7a112258",
+      "path": "Modules/CustomRolesHelper.cs",
+      "sha256": "93f88368d4744bf5e0c11c894824fcad92845ff57fc6f7cd6911d934edd192a7"
+    },
+    {
+      "gitBlob": "747ea98a95879c1547166bd3bb9aa92fb496a10d",
+      "path": "Modules/ExtendedPlayerControl.cs",
+      "sha256": "4bc977567bd17a4d0746afaafefa66974197b21c3ad59269c207d889c92ac237"
+    },
+    {
+      "gitBlob": "b8f5249dc22608ce70b20b184ecf53ba342efec4",
+      "path": "Modules/Utils.cs",
+      "sha256": "3c7b477d1cbe37df6d924d225febe5adff1a0cc1610825ad17b0ece4f6816239"
+    },
+    {
+      "gitBlob": "ed9385873acd29659eafc2229cc5d2a4d6b189e3",
+      "path": "Patches/OnGameStartedPatch.cs",
+      "sha256": "b90666cac546e4d5dc33220bdd02b4c24d5645b8154cd1cb02416476550e8a75"
+    },
+    {
+      "gitBlob": "9280ca91390b786c1acd720d84714a8a30b27210",
+      "path": "Modules/CustomTeamManager.cs",
+      "sha256": "91bebca3afc72f72d181867bd47845f904be04061263d1bb62ca9a3f6f9dcdab"
+    }
+  ],
+  "status": "reviewed_modifier_evidence_only_not_current_assignment_or_winner_certification"
+}

@@ -1,0 +1,35 @@
+{
+  "sha": "afbf4e4330275c18caf4af688b8f9336c756331e",
+  "node_id": "C_kwDOFRua5toAKGFmYmY0ZTQzMzAyNzVjMThjYWY0YWY2ODhiOGY5MzM2Yzc1NjMzMWU",
+  "url": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/commits/afbf4e4330275c18caf4af688b8f9336c756331e",
+  "html_url": "https://github.com/Impostor/Impostor.Hazel/commit/afbf4e4330275c18caf4af688b8f9336c756331e",
+  "author": {
+    "name": "miniduikboot",
+    "email": "mini@duikbo.at",
+    "date": "2026-06-27T15:36:22Z"
+  },
+  "committer": {
+    "name": "miniduikboot",
+    "email": "mini@duikbo.at",
+    "date": "2026-06-27T15:36:22Z"
+  },
+  "tree": {
+    "sha": "30ff1f2f4b2849ef7180a97b79df09a02f176d17",
+    "url": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/trees/30ff1f2f4b2849ef7180a97b79df09a02f176d17"
+  },
+  "message": "Bump version",
+  "parents": [
+    {
+      "sha": "a93f71c702bad2aa23c99d32a7d50c2d2f373fc7",
+      "url": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/commits/a93f71c702bad2aa23c99d32a7d50c2d2f373fc7",
+      "html_url": "https://github.com/Impostor/Impostor.Hazel/commit/a93f71c702bad2aa23c99d32a7d50c2d2f373fc7"
+    }
+  ],
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}

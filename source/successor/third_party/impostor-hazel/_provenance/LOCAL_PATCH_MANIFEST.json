@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "repository": "Impostor/Impostor.Hazel",
+  "commit": "afbf4e4330275c18caf4af688b8f9336c756331e",
+  "rootTree": "30ff1f2f4b2849ef7180a97b79df09a02f176d17",
+  "localPatch": "ehr-client-lifecycle.1",
+  "sourceBaselineFileCount": 60,
+  "untouchedUpstreamFiles": 51,
+  "modifiedUpstreamFiles": 9,
+  "newProductionSourceFiles": 1,
+  "patchPath": "patches/0001-owned-client-lifetime.patch",
+  "patchSha256": "65724803a146483e129410b55d3d822e0b265442b063e76d0c6101dab7f5f355",
+  "compileStatus": "Connected-bootstrap sidecar source-replay build and focused tests executed in official installed .NET 8 SDK; native compatibility remains unverified.",
+  "restoreStatus": "Existing exact dependency constraints and four project-local lock receipts preserved; new sidecar has its own generated lock receipt and locked replay gate.",
+  "socketOrNetworkExecution": false,
+  "files": [
+    {
+      "path": "Directory.Build.props",
+      "status": "modified",
+      "originalGitBlobSha1": "4c41b5e74017cf86b1c9ee3c7b667a63e73ebe20",
+      "originalSha256": "105d6b10ef617b5520ab384644892f91d87b2a4695ea3331b1234ce7d1645fb7",
+      "localSha256": "18651fcd4193b7104bf7d69ba34e11437e33be83b36449eb482f4eeea2aebafa",
+      "sizeBytes": 398
+    },
+    {
+      "path": "Hazel/ByteSpan.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "e4c2690939ea1c2636ce70b87f0ddf1cf80007f5",
+      "originalSha256": "df74a20e746fad70730adae085d645f9e30ebe138cfbe67211f802a73592e44d",
+      "localSha256": "df74a20e746fad70730adae085d645f9e30ebe138cfbe67211f802a73592e44d",
+      "sizeBytes": 5356
+    },
+    {
+      "path": "Hazel/ByteSpanExtensions.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "07893efcdf917f714b3f488a9370e21d1c934a27",
+      "originalSha256": "5532dae3845b0464573f68ab31070ddb2aedfcb3a1d206dba647b566566ef6eb",
+      "localSha256": "5532dae3845b0464573f68ab31070ddb2aedfcb3a1d206dba647b566566ef6eb",
+      "sizeBytes": 5111
+    },
+    {
+      "path": "Hazel/Connection.cs",
+      "status": "modified",
+      "originalGitBlobSha1": "a76878aeadba5bc52de7ad74bb01a1f58967192d",
+      "originalSha256": "cd610628090f48d3779e3ab5d6b8f35afad20296abd00fd330f8c93b3ec610e9",
+      "localSha256": "06eab1c1717bbdf66557f1ec04e3018c6d3907279a38b2e642ce4d0206016f2a",
+      "sizeBytes": 10832
+    },
+    {
+      "path": "Hazel/ConnectionListener.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "731fd6059909121bfbf1f7a00c6c8bfca5eec4eb",
+      "originalSha256": "97cb106c31d2ce4e4fd8685cec9f198c1abf94393995fa94333b2a1b92242560",
+      "localSha256": "97cb106c31d2ce4e4fd8685cec9f198c1abf94393995fa94333b2a1b92242560",
+      "sizeBytes": 4324
+    },
+    {
+      "path": "Hazel/ConnectionState.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "5dd7c6a0767bcfc28fd90de26a92cd4a53f80620",
+      "originalSha256": "cb5ea95783b963c1f2aadf4384ded3fc96edffe4225fa8acb9924f60a6775dc4",
+      "localSha256": "cb5ea95783b963c1f2aadf4384ded3fc96edffe4225fa8acb9924f60a6775dc4",
+      "sizeBytes": 632
+    },
+    {
+      "path": "Hazel/ConnectionStatistics.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "b0524cf5bda1c8e3dbf5a21aa1e746db19b01fa5",
+      "originalSha256": "182f708bc7c7fab310d3b6ff21b285ba4b2bb65eafd6d87fb349bba2144ee91b",
+      "localSha256": "182f708bc7c7fab310d3b6ff21b285ba4b2bb65eafd6d87fb349bba2144ee91b",
+      "sizeBytes": 21966
+    },
+    {
+      "path": "Hazel/Crypto/AesGcm.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "3f5d8afe3091347bb0ec524cf56891cfb511d586",
+      "originalSha256": "32275aaa38566302a4b0063663186cc566cace9ac41e15623ed0d9244f35d730",
+      "localSha256": "32275aaa38566302a4b0063663186cc566cace9ac41e15623ed0d9244f35d730",
+      "sizeBytes": 15074
+    },
+    {
+      "path": "Hazel/Crypto/Const.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "93edc8929950838fe3c113c591f77545d75dbbe0",
+      "originalSha256": "4e7a83cb6d590f527f165211eaad969caa46d62c5aa302d6c254c7743632f5f7",
+      "localSha256": "4e7a83cb6d590f527f165211eaad969caa46d62c5aa302d6c254c7743632f5f7",
+      "sizeBytes": 2661
+    },
+    {
+      "path": "Hazel/Crypto/CryptoProvider.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "8a38d77fa300262ab6c0940565f3395fc6342ff2",
+      "originalSha256": "f8b636998cf655c30283e831e644ebbea751cf81f75310c2478c55010108f098",
+      "localSha256": "f8b636998cf655c30283e831e644ebbea751cf81f75310c2478c55010108f098",
+      "sizeBytes": 815
+    },
+    {
+      "path": "Hazel/Crypto/DefaultAes.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "6db66e6c7a218e241539ed8eaba7f5066412e353",
+      "originalSha256": "8e6fa0a3f5d758c38efbff6eed7bee5baa7cc366f2149737609ec1722f9470db",
+      "localSha256": "8e6fa0a3f5d758c38efbff6eed7bee5baa7cc366f2149737609ec1722f9470db",
+      "sizeBytes": 1584
+    },
+    {
+      "path": "Hazel/Crypto/IAes.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "e437d0337d7c906c5446753f503f10e3eb260a20",
+      "originalSha256": "e62190251b4ca90da1379f32267a2ea74b354d941b0a61afa7e7cb16ec54e60b",
+      "localSha256": "e62190251b4ca90da1379f32267a2ea74b354d941b0a61afa7e7cb16ec54e60b",
+      "sizeBytes": 763
+    },
+    {
+      "path": "Hazel/Crypto/Sha256Stream.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "df05ca1a7e466f987e2d4efdf4129c07ec051ef9",
+      "originalSha256": "d9c9a7642a71b893f7bcad160590fcb370da49ffb79df0f3229e1649371f3433",
+      "localSha256": "d9c9a7642a71b893f7bcad160590fcb370da49ffb79df0f3229e1649371f3433",
+      "sizeBytes": 2134
+    },
+    {
+      "path": "Hazel/Crypto/SpanCryptoExtensions.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "2593d9de46d2d853d618674473d6b6fe77c5a466",
+      "originalSha256": "b96b8168f98a47a4cc4a4aa0a733cd810f462e5133fa431228ba133075ed123f",
+      "localSha256": "b96b8168f98a47a4cc4a4aa0a733cd810f462e5133fa431228ba133075ed123f",
+      "sizeBytes": 1042
+    },
+    {
+      "path": "Hazel/Crypto/X25519.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "de482db1d5790cea237d52745c65cc1864293ac2",
+      "originalSha256": "96cfee470eda9f71f8e98dcda9035ff2deae2f2ff7feaed34bf6f43334e55141",
+      "localSha256": "96cfee470eda9f71f8e98dcda9035ff2deae2f2ff7feaed34bf6f43334e55141",
+      "sizeBytes": 35225
+    },
+    {
+      "path": "Hazel/DataReceivedEventArgs.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "1322c99417700aa955992f7c32c6a956fec8e5bf",
+      "originalSha256": "16e326927fba4d276dc05e7153acdc1ca49dab3ba547e29cca9cd33c06345574",
+      "localSha256": "16e326927fba4d276dc05e7153acdc1ca49dab3ba547e29cca9cd33c06345574",
+      "sizeBytes": 685
+    },
+    {
+      "path": "Hazel/DisconnectedEventArgs.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "29aed234eb1baf0388c56c24b7a6ceb581c935df",
+      "originalSha256": "2d052764f63e89c18fdbf1a9a9036dd9e27f845159e0e0d5a30c48849720306e",
+      "localSha256": "2d052764f63e89c18fdbf1a9a9036dd9e27f845159e0e0d5a30c48849720306e",
+      "sizeBytes": 684
+    },
+    {
+      "path": "Hazel/Dtls/AesGcmRecordProtection.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "619a49054b83a235b58893fbc45c496b196a49df",
+      "originalSha256": "e8d66d6e295c859cf485f375e61baad7b28b28a14427879636e721d837768524",
+      "localSha256": "e8d66d6e295c859cf485f375e61baad7b28b28a14427879636e721d837768524",
+      "sizeBytes": 5868
+    },
+    {
+      "path": "Hazel/Dtls/ConnectionId.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "5fdbb3f6a4b250c90ae1f105808f0ece3009b5e5",
+      "originalSha256": "dadf9c3378c148b276ffaa1031e6f740f42ccef6a60f92e459c121d80385ab62",
+      "localSha256": "dadf9c3378c148b276ffaa1031e6f740f42ccef6a60f92e459c121d80385ab62",
+      "sizeBytes": 1119
+    },
+    {
+      "path": "Hazel/Dtls/DtlsConnectionListener.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "5242758fc98649b50636dfcbfb3c84b3ff0179d7",
+      "originalSha256": "12355e97b0ce2a7234156927d8e19d76db1410131cc06474a061c5f74eaee0cb",
+      "localSha256": "12355e97b0ce2a7234156927d8e19d76db1410131cc06474a061c5f74eaee0cb",
+      "sizeBytes": 62147
+    },
+    {
+      "path": "Hazel/Dtls/Handshake.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "46d714c0b17ce7ee9ad0bafba97665ffed4be07f",
+      "originalSha256": "56c90d08215975e16246e0fe48bb200d793170acccd1d328e7a3cc5d1a36f69f",
+      "localSha256": "56c90d08215975e16246e0fe48bb200d793170acccd1d328e7a3cc5d1a36f69f",
+      "sizeBytes": 19766
+    },
+    {
+      "path": "Hazel/Dtls/IHandshakeCipherSuite.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "37422ee7937d57abf31ebc5e25b71927fcf40c94",
+      "originalSha256": "21887f83ac7e29a1f8e0873f460929041e81e05195ee2a6270e6e22d55666409",
+      "localSha256": "21887f83ac7e29a1f8e0873f460929041e81e05195ee2a6270e6e22d55666409",
+      "sizeBytes": 2276
+    },
+    {
+      "path": "Hazel/Dtls/IRecordProtection.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "8104990b19681ab5b1d44be1734ae1c7812ffb8f",
+      "originalSha256": "071fcb8d4a00e1bc9a4952a5cc07f1e5eafd2e8a85829a4c886d72ce5369c64d",
+      "localSha256": "071fcb8d4a00e1bc9a4952a5cc07f1e5eafd2e8a85829a4c886d72ce5369c64d",
+      "sizeBytes": 3291
+    },
+    {
+      "path": "Hazel/Dtls/NullRecordProtection.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "7e5d60e5f8ec9e31bddc7d4d73d6c1e5423c76d7",
+      "originalSha256": "e3a5102de54ef9c2d4ac63a3af74817f737b49e29e7300e7c3e4e724a325bcb9",
+      "localSha256": "e3a5102de54ef9c2d4ac63a3af74817f737b49e29e7300e7c3e4e724a325bcb9",
+      "sizeBytes": 1737
+    },
+    {
+      "path": "Hazel/Dtls/PrfSha256.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "cbab495211f5905ade07b100b6d3a4e35310d9c5",
+      "originalSha256": "a5a442e160bee212043efe545caec155cc695eedfd40fc857faedd6b49ed578a",
+      "localSha256": "a5a442e160bee212043efe545caec155cc695eedfd40fc857faedd6b49ed578a",
+      "sizeBytes": 3166
+    },
+    {
+      "path": "Hazel/Dtls/Record.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "c3702ddcdea14943103001d526bad4bca38dc0dc",
+      "originalSha256": "84b571c95ac81f524402447977d871c65e24456ca2af5048eb4e89fa49e14945",
+      "localSha256": "84b571c95ac81f524402447977d871c65e24456ca2af5048eb4e89fa49e14945",
+      "sizeBytes": 3021
+    },
+    {
+      "path": "Hazel/Dtls/X25519EcdheRsaSha256.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "97835fc04383f9db808b015fce521f1f91869469",
+      "originalSha256": "7aa347111fa2c17b3f40982eb605ea8c74e54d5152e0355efb46b42888b07ab1",
+      "localSha256": "7aa347111fa2c17b3f40982eb605ea8c74e54d5152e0355efb46b42888b07ab1",
+      "sizeBytes": 7452
+    },
+    {
+      "path": "Hazel/Extensions/ServiceProviderExtensions.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "56c738071f3b634040c07890dd059db8196f4d12",
+      "originalSha256": "772c72a5686e3b78d3d94439b39e0f79d90c66825288c55110696eaa5aabfa24",
+      "localSha256": "772c72a5686e3b78d3d94439b39e0f79d90c66825288c55110696eaa5aabfa24",
+      "sizeBytes": 756
+    },
+    {
+      "path": "Hazel/FewerThreads/ThreadLimitedUdpConnectionListener.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "localSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sizeBytes": 0
+    },
+    {
+      "path": "Hazel/Hazel.csproj",
+      "status": "modified",
+      "originalGitBlobSha1": "30ba031aeb56393da8ed699dbffb4fe8cb5e1bb8",
+      "originalSha256": "e3d84bb4625add78f3c27c831e12b01ea468ca59a3274be4a508c9bf748ab73f",
+      "localSha256": "50c3bf7a107ae02dd657c54412886425f59789770e5b8bb9a8327e868973a88a",
+      "sizeBytes": 1314
+    },
+    {
+      "path": "Hazel/Hazel.nuspec",
+      "status": "unchanged",
+      "originalGitBlobSha1": "6446c70430f5809095d1a113a4eebf53742d0514",
+      "originalSha256": "9329a490a0dcc9d34080df5bcc4f3f0a4fface9577d175b51ba300480ba57bef",
+      "localSha256": "9329a490a0dcc9d34080df5bcc4f3f0a4fface9577d175b51ba300480ba57bef",
+      "sizeBytes": 849
+    },
+    {
+      "path": "Hazel/HazelException.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "8c6fc3c12984200a0e2493611e4154fd4ee72347",
+      "originalSha256": "d0357e5be0369d6638646df244c76852b117078a6cea867638b9f6f318fe0f11",
+      "localSha256": "d0357e5be0369d6638646df244c76852b117078a6cea867638b9f6f318fe0f11",
+      "sizeBytes": 386
+    },
+    {
+      "path": "Hazel/IPMode.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "5eb6679e56b417c1f334359d068df858b85f5a97",
+      "originalSha256": "39a565af177c91a26322759b86a85ff5bbe4968909e9c915fa6601f502b4285d",
+      "localSha256": "39a565af177c91a26322759b86a85ff5bbe4968909e9c915fa6601f502b4285d",
+      "sizeBytes": 916
+    },
+    {
+      "path": "Hazel/IRecyclable.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "69be1225b5580a158ba0ff209499d95344b65269",
+      "originalSha256": "b168b1c1cd6a86edb5a5bc75d0c1509f9002b6cfe414d76cf14dbb7b73dcfa3e",
+      "localSha256": "b168b1c1cd6a86edb5a5bc75d0c1509f9002b6cfe414d76cf14dbb7b73dcfa3e",
+      "sizeBytes": 990
+    },
+    {
+      "path": "Hazel/MessageReader.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "7be34d0aa1b323628b9fed2746bf545431eca431",
+      "originalSha256": "117d9be4b9a20d442f5630309331cd391f88f33bacfb8ee8abb61036bf623db1",
+      "localSha256": "117d9be4b9a20d442f5630309331cd391f88f33bacfb8ee8abb61036bf623db1",
+      "sizeBytes": 7582
+    },
+    {
+      "path": "Hazel/MessageReaderPolicy.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "ef3939a486dedad5f59bfcb20d45f13809722e80",
+      "originalSha256": "3ff53914ad213cf1f9879eb13ebd9baffc35eee5cc929f586de44e46ceaeb386",
+      "localSha256": "3ff53914ad213cf1f9879eb13ebd9baffc35eee5cc929f586de44e46ceaeb386",
+      "sizeBytes": 698
+    },
+    {
+      "path": "Hazel/MessageWriter.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "99bd91ddd8e317ea4524882a11d248ee8749223a",
+      "originalSha256": "438a668473cefab3802bf99c60d50414d5183fdcedffe3b05d8cb96ce8fb8ee0",
+      "localSha256": "438a668473cefab3802bf99c60d50414d5183fdcedffe3b05d8cb96ce8fb8ee0",
+      "sizeBytes": 10594
+    },
+    {
+      "path": "Hazel/NetworkConnection.cs",
+      "status": "modified",
+      "originalGitBlobSha1": "a2a2adcb5f89bff144e1d28a974e4a0a9c598701",
+      "originalSha256": "8314de751e2bb5ef4b401230544539d5fc8c56aa1a80454c107ac867f237e1c3",
+      "localSha256": "213c680f7fd139a6df8c7f839675c704990f1c64849fe1c47b754db99c36edf0",
+      "sizeBytes": 3417
+    },
+    {
+      "path": "Hazel/NetworkConnectionListener.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "e1d7ffaf84ded796ba55dd53a5599b5344021cc8",
+      "originalSha256": "a274746187a3062ac9b4d5cb214a7afef3da94aeceef73ac8a6b6f32580c52e1",
+      "localSha256": "a274746187a3062ac9b4d5cb214a7afef3da94aeceef73ac8a6b6f32580c52e1",
+      "sizeBytes": 712
+    },
+    {
+      "path": "Hazel/NewConnectionEventArgs.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "a50a29cabedf9ee2da7c36057fe54447af224665",
+      "originalSha256": "08d74b54669d88ebcaa0f6d6b3b74db3e58858a1d14ba28e1d50210a72f93241",
+      "localSha256": "08d74b54669d88ebcaa0f6d6b3b74db3e58858a1d14ba28e1d50210a72f93241",
+      "sizeBytes": 695
+    },
+    {
+      "path": "Hazel/ObjectPoolCustom.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "5c9ef9b40468416f0e6e8249b9891fd7ffd82d8b",
+      "originalSha256": "612be128db18665919000cd508a628a3bc60ac3c7e850cbd723b2a7603cbad43",
+      "localSha256": "612be128db18665919000cd508a628a3bc60ac3c7e850cbd723b2a7603cbad43",
+      "sizeBytes": 3115
+    },
+    {
+      "path": "Hazel/UPnP/ILogger.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "67bacbe02801bed7eb21dc06162f9bc37249946e",
+      "originalSha256": "3590ff461ca91bead1eb4b2b78987d927c38f1e4c32375aa23b6bad1853eec94",
+      "localSha256": "3590ff461ca91bead1eb4b2b78987d927c38f1e4c32375aa23b6bad1853eec94",
+      "sizeBytes": 1151
+    },
+    {
+      "path": "Hazel/UPnP/NetUtility.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "173aa66dc045c172567bfba959757654a3215595",
+      "originalSha256": "28fd3fb5b9a0b3979a4cde388e3921bb9828233f74f84cf289fecff064d1fc10",
+      "localSha256": "28fd3fb5b9a0b3979a4cde388e3921bb9828233f74f84cf289fecff064d1fc10",
+      "sizeBytes": 3949
+    },
+    {
+      "path": "Hazel/UPnP/UPnPHelper.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "d44a7e4322e3ddc1cd4e9e820e0b6ac2ddd69d59",
+      "originalSha256": "a52f70d1dbbe3b8b87bc6c2f5ffbaba25e05cc67000ee88e3dd3c1fd379cc5c9",
+      "localSha256": "a52f70d1dbbe3b8b87bc6c2f5ffbaba25e05cc67000ee88e3dd3c1fd379cc5c9",
+      "sizeBytes": 12147
+    },
+    {
+      "path": "Hazel/Udp/SendOptionInternal.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "c0c4e2127e823e36352f6ffae31f88ee31fe6a0e",
+      "originalSha256": "1bbcf893e77c8c1a0295098032787e1124fce2c4e8e12bf6aac199c80c7e2e05",
+      "localSha256": "1bbcf893e77c8c1a0295098032787e1124fce2c4e8e12bf6aac199c80c7e2e05",
+      "sizeBytes": 843
+    },
+    {
+      "path": "Hazel/Udp/UdpBroadcastListener.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "ed7b68dbd47d5206adbf698b6b26d574af503785",
+      "originalSha256": "02f37d7ad5ec10034ed523f49123589bfe70031383d3ba75a244d8226f84b407",
+      "localSha256": "02f37d7ad5ec10034ed523f49123589bfe70031383d3ba75a244d8226f84b407",
+      "sizeBytes": 4437
+    },
+    {
+      "path": "Hazel/Udp/UdpBroadcaster.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "5fa1ccac255ac37351a12e52ec9d9abfb428132a",
+      "originalSha256": "2f6ba3c4f59e2bc08dc898f3781934a10cb100559e44fcd63086970b63ddafe2",
+      "localSha256": "2f6ba3c4f59e2bc08dc898f3781934a10cb100559e44fcd63086970b63ddafe2",
+      "sizeBytes": 2116
+    },
+    {
+      "path": "Hazel/Udp/UdpClientConnection.cs",
+      "status": "modified",
+      "originalGitBlobSha1": "75d7ed8c0d03547a7463ae376913c5d0c9f2727a",
+      "originalSha256": "a678024a194892102eccd867504d5e23ed27ffe146964afc4b6bed3d8a183010",
+      "localSha256": "52952714d5c6ce4b5818883fb126daa5a625652a4f5d04ca28ce7feb7705b201",
+      "sizeBytes": 36649
+    },
+    {
+      "path": "Hazel/Udp/UdpConnection.KeepAlive.cs",
+      "status": "modified",
+      "originalGitBlobSha1": "c8d6bb57928bf237365d848911d996765d7371d0",
+      "originalSha256": "529938b8a2dbc40b2874bbe47cba124f5e4bf5f50b3385b56ea171ba1f1888a7",
+      "localSha256": "8ee82b9a4caeb238ae2dd0c3d9e7c9fe22a3c0fb37bea7d0aa21f37c62b81e98",
+      "sizeBytes": 7080
+    },
+    {
+      "path": "Hazel/Udp/UdpConnection.Reliable.cs",
+      "status": "modified",
+      "originalGitBlobSha1": "12b6a767ffcae37986c6e133c7199030af4f839b",
+      "originalSha256": "b8f5865282766f3570ab96099bdc70c36011fb2cf6ad104d53f62515734db755",
+      "localSha256": "10648002952d315b0163830594f624a4fd738341e74a5b433c77fcc27f2e1adc",
+      "sizeBytes": 23365
+    },
+    {
+      "path": "Hazel/Udp/UdpConnection.cs",
+      "status": "modified",
+      "originalGitBlobSha1": "0c8c86353bef906976c28f883d6f511dca0d1c4c",
+      "originalSha256": "cfd215a94b99bdded8d0c4dcdd686fef57967a4919489da572d41eed94f905a6",
+      "localSha256": "3fb9b7ce3ba1283162bc710ce5068c7d69321ee2df84c5b1c063b9a728a16763",
+      "sizeBytes": 12665
+    },
+    {
+      "path": "Hazel/Udp/UdpConnectionListener.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "2994b89ac1649f7f0007a7f73746fc73d263422f",
+      "originalSha256": "3c4a0cd1541b4d769724dccff26993a1b445e7284f788310e0aa4b81ae669224",
+      "localSha256": "3c4a0cd1541b4d769724dccff26993a1b445e7284f788310e0aa4b81ae669224",
+      "sizeBytes": 8295
+    },
+    {
+      "path": "Hazel/Udp/UdpConnectionRateLimit.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "64881d3daf2b46934c6621f76665906137aa8c39",
+      "originalSha256": "1888138f4abcc263f80677c0a5657209ed04b9abca2112afab0c46cccf3b0fe7",
+      "localSha256": "1888138f4abcc263f80677c0a5657209ed04b9abca2112afab0c46cccf3b0fe7",
+      "sizeBytes": 2131
+    },
+    {
+      "path": "Hazel/Udp/UdpServerConnection.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "7cc37dbda85c075c6415227b3c44299c90dfeea5",
+      "originalSha256": "463e4caaa1b6181e0729d8d6540143783dc598f5a47f13dab110cf9cfecbb1bc",
+      "localSha256": "463e4caaa1b6181e0729d8d6540143783dc598f5a47f13dab110cf9cfecbb1bc",
+      "sizeBytes": 3404
+    },
+    {
+      "path": "Impostor.Hazel.Abstractions/IMessageReader.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "dc2fdc9147120cc0fd6abc52c387050af5d69f3a",
+      "originalSha256": "104ee7760b38aac0f9bb5c05f1b0abdcea13e5c57f7451cbc899fc81e65f36c4",
+      "localSha256": "104ee7760b38aac0f9bb5c05f1b0abdcea13e5c57f7451cbc899fc81e65f36c4",
+      "sizeBytes": 1347
+    },
+    {
+      "path": "Impostor.Hazel.Abstractions/IMessageWriter.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "6b4ce349d7b74ebf40e2cbc8d4023a1659ce97a3",
+      "originalSha256": "49a0ad855b6902e08ab632e157f34373de5cbb9cff3193e449ab0dab3cfa5f6c",
+      "localSha256": "49a0ad855b6902e08ab632e157f34373de5cbb9cff3193e449ab0dab3cfa5f6c",
+      "sizeBytes": 3739
+    },
+    {
+      "path": "Impostor.Hazel.Abstractions/IMessageWriterProvider.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "cbc252dcef4bee89f134e2547a01753ebed83801",
+      "originalSha256": "ba9a45e11b3ddb20d0a3c926dc15632cc97ddbcdd3e2adc5770223d1e507a444",
+      "localSha256": "ba9a45e11b3ddb20d0a3c926dc15632cc97ddbcdd3e2adc5770223d1e507a444",
+      "sizeBytes": 700
+    },
+    {
+      "path": "Impostor.Hazel.Abstractions/Impostor.Hazel.Abstractions.csproj",
+      "status": "modified",
+      "originalGitBlobSha1": "bf48d96281ed192163e7bf6fa753d5d399f9241e",
+      "originalSha256": "05c694bfeced6645bca129b7bc407a0dda1231f525266ace2c2d444a00b68548",
+      "localSha256": "be9e1d3806bd08e64cc82307bfe1a35a6cdc4dec2cb7460824e15a018426ec49",
+      "sizeBytes": 471
+    },
+    {
+      "path": "Impostor.Hazel.Abstractions/MessageType.cs",
+      "status": "unchanged",
+      "originalGitBlobSha1": "08cd4e51d3700ee9b6f1a8d952d00ffa3fad7ccb",
+      "originalSha256": "73e7088590cc408294d3bc72fcf9f3cfee9b054c99debe97281861918cd5b5f8",
+      "localSha256": "73e7088590cc408294d3bc72fcf9f3cfee9b054c99debe97281861918cd5b5f8",
+      "sizeBytes": 1267
+    },
+    {
+      "path": "LICENSE",
+      "status": "unchanged",
+      "originalGitBlobSha1": "f3ad8952af01e7f65a11dc09c96dc49e30a29e31",
+      "originalSha256": "b815b5b11067000c13187c11755106c72c0c57224d7daa3afb5b9529b62b41f7",
+      "localSha256": "b815b5b11067000c13187c11755106c72c0c57224d7daa3afb5b9529b62b41f7",
+      "sizeBytes": 1125
+    },
+    {
+      "path": "Hazel/Udp/ClientLifetime.cs",
+      "status": "added",
+      "originalGitBlobSha1": null,
+      "originalSha256": null,
+      "localSha256": "318fcb248b023546d08252f12bc880e16604395368884351abe1717e1fe1625c",
+      "sizeBytes": 4163
+    }
+  ],
+  "additionalFriendAssembly": "HeadlessRuntimeHost; fixed synthetic-replay host only, no live socket factory or raw IPC output."
+}

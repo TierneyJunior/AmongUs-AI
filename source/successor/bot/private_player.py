@@ -1,0 +1,1426 @@
+"""Independent Local participant. No global roster, shared memory or OS input."""
+from __future__ import annotations
+
+from collections import Counter, deque
+from dataclasses import dataclass
+from math import atan2, hypot, pi
+import random
+
+from private_classic import compose
+from private_destinations import Approach, Context, Option, MeetingTrip, Proposal, WAYPOINTS as PLACES
+from private_destinations import PLACES as LABELS, clean_plan, place_of, resolve
+from private_council import Council
+from private_voice import mission
+from private_roles import Tactics, Clause, gap
+from private_passives import PassiveChoices, viable_neighbour
+from private_social import DebateMind, Notebook, Decision, ROOMS, color
+
+ROUTES = {'to_task', 'to_alarm', 'follow', 'to_button', 'to_body', 'to_vent', 'roam', 'to_cams'}
+MEETING = {'judge', 'meeting_select', 'ability_vote', 'revenge', 'messenger', 'medium_answer'}
+DISCRETE = {'kill', 'double', 'pet', 'guide', 'protect', 'vanish', 'shift', 'sabotage',
+            'vitals', 'track', 'report', 'emergency', 'appear', 'revert'}
+BUSY = (1, 2, 6, 7, 12, 17, 21, 22, 23)
+QUIET = (3, 4, 5, 10, 11, 13, 14)
+DEVICES = (6, 11)
+# The client's own panel types, as used by SkeldMinigame. An unrecognized
+# type can support a location, never a guessed task name.
+TASK_NAMES = {0:'scan', 1:'shields', 2:'fuel engines', 3:'chart course', 4:'start reactor',
+              5:'card swipe', 6:'asteroids', 7:'upload data', 8:'inspect sample',
+              9:'trash', 10:'trash', 11:'align engine', 12:'wires', 13:'calibrate distributor',
+              14:'divert power', 15:'unlock manifolds', 18:'O2 filter', 21:'steering', 60:'clean vent'}
+# First public junction outside each Skeld room, including the south
+# corridor as the nearest way out of the usual cafeteria spawn.
+EXITS = {1: 17, 2: 17, 3: 16, 4: 16, 5: 18, 6: 17, 7: 23, 8: 18,
+         9: 19, 10: 20, 11: 16, 12: 22, 13: 16, 14: 19}
+
+
+@dataclass
+class Request:
+    decision: Decision
+    life: int
+    rule: Clause | None
+    target: int
+    point: tuple[float, float]
+    room: str
+    recorded: bool = False
+    model: bool = False
+    changed: bool = False
+    walked: bool = False
+    workplace: str = ''
+    work: str = ''
+
+
+class Player(Tactics, PassiveChoices):
+    """A new round or owner discards even the old RNG and any model requests."""
+    def __init__(self, slot, language):
+        self.slot = slot
+        self.language = language
+        self.key = self.role_key = self.life = None
+        self.pending = {}
+        self.warning = ''
+        self.played = self.playing = False
+        self.metrics = Counter()
+        self.paused = False
+        self.last_seq = 0
+        self.revision = 0
+        self.retired = False
+        self.incidents = deque(maxlen=6)
+        self.route_receipt = None
+        self.next_preview = 0
+        self.opening = None
+        self.trip: MeetingTrip | None = None
+
+    def retire(self, pause=False):
+        self.monitor_until = 0
+        self.opening = None
+        self.trip = None
+        if self.key and self.debate:
+            self.debate.next_plan = None
+        self.private_goal = self.last_trip_result = ''
+        self.language.cancel(self.slot)
+        self.paused = pause
+        if not pause:
+            self.retired = True
+            self.pending.clear()
+            self.key = self.role_key = self.life = None
+            self.book = self.debate = self.council = self.v = self.p = self.s = None
+            for field in ('partners', 'clues', 'signs', 'near', 'enemies', 'witnesses', 'marked',
+                          'allies', 'danger', 'good', 'cues', 'vitals', 'visited', 'farm'):
+                if getattr(self, field, None):
+                    getattr(self, field).clear()
+
+    def _fresh(self, frame, key):
+        self.retire()
+        self.key = key
+        self.warning = ''
+        self.retired = self.played = self.playing = False
+        self.rng = random.Random()
+        self.last_seq = self.revision = self.meetings = 0
+        self.in_meeting = False
+        self.last_meeting = self.last_call = 0
+        self.sabotaged = 0
+        self.next_camera = 0
+        self.last_disruption = 0
+        self.previous_target = self.last_target = -1
+        self.last_position = None
+        self.confirmed_kills = 0
+        self.first_possible = True
+        self.remembered_allies = set()
+        self.last_sabotage = self.last_stopped = self.last_known = 0
+        self.book = Notebook(key)
+        self.debate = DebateMind(self.book, self.language, self.rng)
+        self.journeys = deque(maxlen=6)
+        self.metrics.clear()
+        self._role_reset()
+
+    def _role_reset(self):
+        self.language.cancel(self.slot)
+        self.trip = None
+        self.debate.next_plan = None
+        self.last_trip_result = self.private_goal = self.debate.earlier_plan = self.debate.current_plan = ''
+        self.item = ''
+        self.cycled_recipes = set()
+        self.lantern_until = 0
+        self.patrol = {}
+        self.prices = {'kill': 5, 'shift': 10, 'vent': 20, 'sabotage': 15}
+        self.last_purchase = None
+        self.last_cues = set()
+        self.observing = -1
+        self.observing_since = 0
+        self.partners = set()
+        self.witnesses = set()
+        self.farm = deque(maxlen=24)
+        self.shop_visit = False
+        self.shop_offers = set()
+        self.shop_next = self.shop_at = 0
+        self.last_spend = None
+        self.orders_seen = set()
+        self.clues = {}
+        self.vitals = self.track = None
+        self.fresh_death = -10000
+        self.previous_target = self.last_target = -1
+        self.vents_used = set()
+        self.instruments = set()
+        self.ghost_targets = set()
+        self.next_protection = self.haunter_dodge = 0
+        self.reset_sequence()
+        self.fresh_effects()
+        self.life = None
+        self.mode_changed = True
+
+    def _phase(self):
+        self.monitor_until = 0
+        self.last_trip_result = ''
+        self.vitals = None
+        self.fresh_death = -10000
+        self.opening = None
+        self.language.cancel(self.slot)
+        self.next_preview = 0
+        self.council = Council()
+        self.previous_target = self.last_target
+        self.last_target, self.last_action, self.last_verb = -1, 0, ''
+        self.casts = Counter()
+        self.issued = Counter()
+        self.visited = self.ghost_targets.copy()
+        self.rooms_used = set()
+        self.switched_at = set()
+        self.orders = set()
+        self.simon_marked = False
+        self.order_baseline = None
+        self.order_hit_sent = False
+        self.aim = self.point = None
+        self.prepared = None
+        self.benefit = False
+        self.retry = Counter()
+        self.outage_since = {}
+        self.examinations = set()
+        self.report_delay = self.rng.randint(180, 800)
+        self.recheck_alarm_until = 0
+        self.trail_until = 0
+        self.breakaway = 0
+        self.failures = Counter()
+        self.focus = None
+        self.wait_until = self.vent_until = self.vent_ready = 0
+        self.vent_position = None
+        self.stuck = False
+        self.life = self.v['life']
+        self.opened = self.now
+        self.debate.retire(self.slot)
+        if self.trip:
+            if (self.in_meeting and not self.v['meeting'] and self._same_trip() and
+                    self.trip.life is None and not self.v['dead']):
+                self.trip.life = self.life
+                self.language.decisions.stats['plans_resumed'] += 1
+            else:
+                self._end_trip('interrupted')
+        if self.v['meeting'] and not self.in_meeting:
+            if self.private_goal:
+                self.debate.earlier_plan = self.private_goal
+                self.private_goal = ''
+            if not self.v['dead']:
+                self.book.discussion(self.v['meeting'])
+            self.meetings += 1
+            self.metrics['meetings'] += 1
+        if not self.v['meeting'] and self.in_meeting:
+            if self.item == 'proxy':
+                self.item = ''
+            self.fresh_effects()
+            self.last_meeting = self.now
+            self.book.report = None
+            self.book.bodies.clear()
+            self.book.associations.clear()
+            for k in list(self.book.guesses):
+                self.book.guesses[k] *= .45
+        self.in_meeting = bool(self.v['meeting'])
+        self.mode_changed = False
+
+    def _workplace(self, d):
+        # A console may be usable from the corridor. Pin its room while
+        # the selected stage still exists, before a receipt advances it.
+        if d.kind == 'task':
+            progress = next((s for s in self.details['tasks']
+                             if s['id'] == d.target and s['stage'] == d.number), None)
+            if progress is None:
+                return ''
+            index = progress['stop']
+            item = next((t for t in self.v['tasks'] if t['id'] == d.target and not t['done']), None)
+        elif d.kind == 'repair':
+            index = d.number
+            item = next((a for a in self.v['alarms'] if a['system'] == d.target), None)
+        else:
+            return ''
+        if not item or not 0 <= index < len(item['stops']):
+            return ''
+        station = item['stops'][index]
+        room = station['room']
+        if station['reachable'] and type(room) is int and 0 < room < len(ROOMS):
+            return ROOMS[room]
+        return ''
+
+    def queued(self, d, action_id):
+        self.opening = None
+        if self.trip and self.route_receipt and self.route_receipt.get('after_vote') and d.kind in ('roam', 'to_task', 'to_cams', 'follow'):
+            if action_id:
+                self.trip.action = action_id
+                self.trip.via = self.route_receipt['via']
+                self.language.decisions.stats['plan_legs'] += 1
+            else:
+                self._end_trip('declined')
+        if action_id:
+            route = self.route_receipt or {}
+            if d.kind == 'report':
+                # Pin the selected visible body. Another body in the same
+                # view must not overwrite the reporter's own account.
+                body = next((b for b in self.v['bodies'] if b['index'] == d.target), None)
+                if body is not None:
+                    self.book.report = self.now, self.book.room, color(body['color'])
+            if d.kind == 'watch_cams':
+                self.monitor_until = 0
+                self.next_camera = self.now + self.rng.randint(42000, 79000)
+            workplace = self._workplace(d)
+            work = ''
+            if workplace and d.kind == 'task':
+                panel = next((t.get('type') for t in self.v['tasks'] if t['id'] == d.target and not t['done']), None)
+                work = TASK_NAMES.get(panel, '') if type(panel) is int else ''
+            self.pending[action_id] = Request(d, self.life, self.intent, self.subject,
+                (self.v['x'], self.v['y']), self.v['area'],
+                model=route.get('source') == 'model', changed=bool(route.get('changed')),
+                workplace=workplace, work=work)
+            if len(self.pending) > 60:
+                del self.pending[next(iter(self.pending))]
+        elif d.kind == 'vote':
+            self.debate.sent_vote = False
+
+    def _record(self, request, tick):
+        if 'order-hit' in self.orders and request.decision.kind in ('kill', 'double'):
+            self.order_hit_sent = True
+        d, c, target = request.decision, request.rule, request.target
+        request.recorded = True
+        if self.role == 'Generator' and d.kind in self.prices:
+            self.last_purchase = (d.kind, tick)
+        if d.kind == 'sabotage':
+            self.last_sabotage = tick
+        if d.kind == 'vent':
+            self.vents_used.add(d.target)
+        if d.kind == 'emergency':
+            self.last_call = tick
+        if d.kind == 'report' and self.role == 'Coroner':
+            for body in self.v['bodies']:
+                if body['index'] == d.target:
+                    self.examinations.add((body['color'], round(body['x'], 1), round(body['y'], 1)))
+        if d.kind.startswith('role_') or d.kind in MEETING:
+            self.council.record(d)
+        if d.kind == 'roam':
+            self.journeys.append(d.target)
+        if d.kind == 'to_cams':
+            self.journeys.append(11)
+        if c is None or d.kind in ROUTES or d.kind == 'cancel':
+            return
+        self.issued[c] += 1
+        if self.role == 'Adventurer' and c.trigger == 'item':
+            if self.item == 'lantern':
+                # Its removal is delayed by a configurable 1–60 seconds.
+                self.lantern_until = tick + 61000
+            self.item = ''
+        if self.role == 'Adventurer' and c.trigger == 'recipe':
+            self.cycled_recipes.update(x for x in self.cues if x.startswith('recipe-'))
+        self.casts[c.verb] = tick
+        self.last_action = tick
+        self.last_verb = c.verb
+        self.point = request.point
+        self.record_sequence(c, d, target, tick)
+        if target >= 0:
+            self.last_target = target
+            self.visited.add(target)
+            if d.kind == 'protect' and self.role in ('Shade', 'Facilitator'):
+                # A sent mark is an attempt. No claim that a book was received.
+                self.ghost_targets.add(target)
+            if d.kind == 'protect' and self.role == 'MeetingAngel':
+                self.next_protection = self.meetings + 2  # Default spacing. EHR enforces the configured interval.
+            if self.role in ('Follower', 'Romantic') and not self.partners:
+                self.partners.add(target)
+        if c.trigger in ('room', 'mix'):
+            self.rooms_used.add(request.room)
+        if self.role == 'Chemist' and c.trigger == 'recipe':
+            self.switched_at.add(request.room)
+        if self.role == 'Farmer' and d.kind == 'pet':
+            if c.trigger == 'earned':
+                # Remember our own sowing attempt, never the host's seed list.
+                self.farm.append((self.meetings, request.point))
+            elif c.trigger == 'harvest':
+                selected = self.ripe_seed()
+                if selected:
+                    self.farm.remove(selected)
+        if self.role == 'Dad' and c.trigger == 'warning' and d.kind == 'vent':
+            self.last_spend = (self.p['charges'], self.s['done'], self.meetings)
+        if self.role == 'Bargainer' and c.verb == 'shop':
+            self.shop_offers.update(x for x in self.cues if x.startswith('offer-'))
+        if c.trigger == 'aim':
+            self.aim = self.point
+        elif c.trigger == 'lined':
+            self.aim = None
+
+    def _consume(self, events):
+        for e in events:
+            if e['id'] <= self.last_seq:
+                continue
+            self.last_seq = e['id']
+            outcome, kind, detail, tick = e['outcome'], e['kind'], e['detail'], e['tick']
+            request = self.pending.get(e['action'])
+            if (request and self.trip and self.trip.action == e['action'] and self.trip.life == request.life
+                    and self._same_trip() and kind == request.decision.kind):
+                if outcome == 'confirmed' and detail == 'arrival':
+                    if self.trip.via:
+                        self.trip.approached = True
+                        self.trip.action = 0
+                        self.language.decisions.stats['plan_approaches'] += 1
+                    else:
+                        self._end_trip('arrived')
+                elif outcome in ('blocked', 'expired', 'cancelled', 'unknown', 'confirmed'):
+                    self._end_trip('interrupted')
+            if outcome == 'confirmed':
+                self.metrics[kind] += 1
+                if (request and request.life == self.life and request.decision.kind == kind == 'chat'
+                        and self.book and self.debate):
+                    self.book.memory.public(self.debate.names.get(self.key[-1], ''), request.decision.text)
+                    self.book.stories.append((self.book.memory.meeting, request.decision.text))
+                    self.language.decisions.stats['own_posts_confirmed'] += 1
+                if (request and request.life == self.life and request.decision.kind == kind == 'vote'
+                        and self.debate and self.debate.sent_vote):
+                    selected = request.decision.target
+                    self.debate.confirmed_vote = 'Skip' if selected == 253 else self.debate.names.get(selected, '')
+                if (request and request.life == self.life and kind in ('task', 'repair') and
+                        request.decision.kind == kind):
+                    self.book.last_work = tick, request.workplace, request.work or kind
+                    place = ' by ' + request.workplace if request.workplace else ''
+                    self.book.memory.events.append((tick, (request.work or kind) + ' done' + place))
+                if request and request.model:
+                    if kind == 'move' and not request.walked:
+                        request.walked = True
+                        self.metrics['model_walks'] += 1
+                        self.metrics['changed_walks'] += int(request.changed)
+                    if kind == request.decision.kind and detail == 'arrival':
+                        self.metrics['model_arrivals'] += 1
+                if kind == 'move' and self.last_meeting and tick >= self.last_meeting:
+                    self.metrics['after_meeting'] += 1
+                if kind == 'kill':
+                    self.confirmed_kills += 1
+                    self.book.last_kill = tick
+                    self.book.no_report_until = tick + 13000
+            if not request or kind in ('move', 'replan'):
+                continue
+            d = request.decision
+            if request.life == self.life:
+                if request.model and d.kind == kind and kind in ROUTES:
+                    if outcome == 'confirmed' and detail == 'arrival':
+                        self.last_trip_result = 'Previous walk reached its destination'
+                    elif outcome in ('blocked', 'cancelled', 'expired', 'unknown'):
+                        self.last_trip_result = 'Previous walk ended without a confirmed arrival'
+                if outcome in ('sent', 'requested', 'planned', 'opened') and not request.recorded:
+                    self._record(request, tick)
+                if (outcome == 'confirmed' and self.role == 'Simon' and d.kind == 'kill' and
+                        kind in ('target-ability', 'attack') and request.rule and request.rule.verb == 'hit'):
+                    self.simon_marked = True
+                if outcome in ('blocked', 'expired', 'cancelled'):
+                    path = d.kind in ROUTES
+                    if outcome == 'blocked':
+                        self.failures[d] += 1
+                    self.retry[d] = tick + (22000 if path and outcome == 'blocked' else
+                                           9000 if self.failures[d] >= 3 else 650)
+                    if (d.kind in ('to_alarm', 'repair') and d.target in (3, 8) and outcome == 'cancelled'
+                            and detail in ('objective', 'observation')):
+                        # One O2 panel clearing can replace element zero in
+                        # the guest's public list. Do not begin a task while
+                        # the old route is retiring. Keep the retry limit.
+                        self.recheck_alarm_until = tick + 850
+                    if d.kind == 'vote' and not request.recorded:
+                        self.debate.sent_vote = False
+                    if self.focus == d and path:
+                        self.focus = None
+                if outcome == 'unknown':
+                    # Receipt loss never arms a second attempt. The managed
+                    # client fences the same operation through the rest of this life.
+                    self.retry[d] = 2**62
+                    self.metrics['unconfirmed'] += 1
+                if outcome == 'confirmed':
+                    if d.kind == kind == 'to_cams' and detail == 'arrival' and request.life == self.life:
+                        self.monitor_until = tick + 2600
+                    if d.kind == kind == 'sabotage' and detail == 'alarm-active':
+                        self.sabotaged += 1
+                        self.last_disruption = d.target
+                    if kind == 'investigation' and detail == 'trail-recorded':
+                        self.trail_until = tick + 22000
+                    if d.kind in ROUTES:
+                        self.focus = None
+                        if d.kind == 'roam':
+                            self.wait_until = tick + (0 if 'continuous' in self.flags or 'rogue-run' in self.cues else
+                                                     2200 if self.policy.approach in ('ambush', 'trap') else 540)
+                    if d.kind in ('pet', 'kill') and self.role == 'Medic':
+                        self.metrics['personal_effect'] += int(detail in ('own-resource', 'visible-sign'))
+            if outcome in ('blocked', 'expired', 'cancelled', 'unknown', 'confirmed', 'local-stage'):
+                self.pending.pop(e['action'], None)
+
+    def allowed(self, d):
+        if not d or self.retry[d] > self.now or d.kind in self.details['awaiting']:
+            return False
+        if self.role == 'Generator' and d.kind in self.prices and (
+                any(verb in self.prices for verb in self.details['awaiting']) or
+                self.last_purchase and self.now - self.last_purchase[1] < 1100):
+            return False
+        if d.kind in ('kill', 'double') and set(self.details['awaiting']) & {'kill', 'double'}:
+            return False
+        if any(x['target'] == d.target and (x['kind'] == d.kind or {d.kind, x['kind']} == {'kill', 'double'})
+               for x in self.details['uncertain']):
+            return False
+        return not any(not r.recorded and r.life == self.life and r.decision == d for r in self.pending.values())
+
+    def settle(self):
+        w = self.v['walk']
+        return (w is not None and w['stable'] >= 10 and w['duration_ms'] >= 250 and w['queue'] <= 1 and
+                not self.v['activity']['moving'])
+
+    def navigate(self, d, priority):
+        if not self.allowed(d):
+            return
+        if self.current:
+            if (d.kind, d.target, d.number) == (self.current['kind'], self.current['target'], self.current['number']):
+                return
+            if self.current['state'] == 'interacting' or priority <= self.priority:
+                return
+        self.focus = d
+        self.priority = priority
+        return d
+
+    def find_body(self, ability=False):
+        if (self.v['dead'] or not self.p['report'] or 'no_report' in self.flags or
+                not self.v['bodies'] or self.v['in_vent'] or self.role == 'KillingMachine'):
+            return
+        if not ability and self.hostile and self.book.no_report_until > self.now:
+            return
+        if ability and (self.role in ('Cleaner', 'Medusa') and not self.ready_attack or
+                        self.role == 'Vulture' and not self.available):
+            return
+        for body in sorted(self.v['bodies'], key=lambda b: gap(self.v, b)):
+            key = body['color'], round(body['x'], 1), round(body['y'], 1)
+            if key in self.examinations:
+                continue
+            # Separate witnesses react independently. If another player
+            # reports in the meantime, we never queue an obsolete report.
+            if body['reachable'] and not ability and key in self.book.bodies:
+                if self.now - self.book.bodies[key][0] < self.report_delay:
+                    continue
+            i = body['index']
+            result = Decision('report', i) if body['reachable'] else Decision('to_body', i)
+            if self.allowed(result):
+                return result
+
+    def call(self):
+        if (self.v['dead'] or self.alarm or not self.p['report'] or self.v['button'] is None or
+                self.last_call and ('emergency' not in self.flags or self.now - self.last_call < 90000) or
+                self.elapsed < 13000 or self.role == 'KillingMachine'):
+            return
+        return Decision('emergency' if self.v['button']['reachable'] else 'to_button')
+
+    def vent(self, why):
+        if (not self.p['vent'] or self.constrained or self.s['blocked'] or self.now < self.details['vent_at'] or
+                self.v['dead'] or 'risk' in self.flags and why not in ('renew', 'ignite', 'escape')):
+            return
+        vents = sorted(self.v['vents'], key=lambda p: (p['id'] in self.vents_used and why == 'fresh_vent',
+                                                        gap(self.v, p)))
+        if self.role == 'Dad':
+            known = [p for p in vents if 'dad-vent-' + str(p['id']) in self.cues]
+            if len(known) != 1:
+                return
+            if why == 'warning':
+                if known[0]['reachable'] and 'dad-buy' not in self.cues:
+                    return
+                vents = known
+            else:
+                vents = [p for p in vents if p is not known[0]]
+        for p in vents:
+            if why == 'fresh_vent' and p['id'] in self.vents_used:
+                continue
+            d = Decision('vent' if p['reachable'] else 'to_vent', p['id'])
+            if (p['reachable'] and not p['allowed'] or not self.allowed(d) or
+                    (why == 'escape' and gap(self.v, p) > 2.1)):
+                continue
+            if why not in ('renew', 'ignite', 'supply', 'fresh_vent', 'rampage', 'interval', 'objective',
+                           'marked', 'warning', 'craft') and gap(self.v, p) > 5:
+                continue
+            return d
+
+    def leave_vent(self):
+        here = self.v['inside']
+        if here < 0:
+            return
+        # A first inside observation can precede the end of the entry
+        # animation. An alarm may shorten hiding, never the transition.
+        # Use this player's view clock, including on a delayed entry.
+        if here != self.vent_position:
+            entering = self.vent_position is None
+            self.vent_position = here
+            self.vent_ready = self.now + (1250 if entering else 450)
+            self.vent_until = self.now + 1850 if entering else 0
+        if self.now < self.vent_ready or self.v['activity']['pending'] or (
+                set(self.details['awaiting']) & {'vent', 'vent_move', 'exit_vent'}):
+            return
+        if self.now < self.vent_until and not self.alarm:
+            if ('no_tunnel' not in self.flags and self.policy.approach in ('stealth', 'travel') and
+                    self.vent_until - self.now < 1050 and self.vent_until - self.now > 400):
+                vent = next((q for q in self.v['vents'] if q['id'] == here), None)
+                if vent and vent['links']:
+                    self.vent_until = self.vent_ready = self.now + 450
+                    return Decision('vent_move', self.rng.choice(vent['links']))
+            return
+        return Decision('exit_vent', here)
+
+    def divert(self, special=False):
+        if (not self.p['sabotage'] or not self.v['can_sabotage'] or self.alarm or self.constrained or
+                'no_sabotage' in self.flags or self.v['in_vent']):
+            return
+        if self.role == 'Generator' and not self.v['dead'] and (
+                self.p['charges'] < self.prices['kill'] + self.prices['sabotage'] or self.p['shifted']):
+            return
+        urgent = not special and ('crew-close' in self.cues and 'progress' in self.flags or
+                                  self.now - self.flash_at < 4800 and 'Bluetooth' in self.p['modifiers'])
+        if not special:
+            if (not self.hostile or self.role in ('KillingMachine', 'Inhibitor', 'Wiper', 'Magician', 'Chemist',
+                    'WeaponMaster', 'RouleteGrandeur', 'Hookshot', 'Sprayer') or
+                    self.role == 'Bargainer' and 'in-shop' in self.cues or
+                    self.elapsed < (7600 if urgent or self.role == 'Saboteur' or 'dark_kill' in self.flags else
+                                    14500 + (self.v['player'] * 1900) % 8200) or
+                    self.last_sabotage and self.now - self.last_sabotage < (24000 if urgent else 38000)):
+                return
+        # Darkness gives cover near a witness. Away from others, interrupt
+        # task information instead. Remember only our own observed effects.
+        if urgent:
+            systems = (14, 7, 8, 3)
+        elif 'dark_kill' in self.flags:
+            systems = (7, 14)
+        elif not self.sabotaged:
+            systems = (7, 14) if self.enemies else (14, 7)
+        elif self.sabotaged == 1:
+            systems = (14, 7, 3, 8) if self.last_disruption == 7 else (7, 14, 8, 3)
+        else:
+            # Draw traffic away from our side of the ship. After a repair,
+            # change the problem instead of repeating the same countdown.
+            west = self.last_disruption == 8 or self.last_disruption != 3 and self.v['x'] >= 3
+            systems = (3, 8, 7, 14) if west else (8, 3, 14, 7)
+        for system in systems:
+            d = Decision('sabotage', system)
+            if self.details['sabotages'] & (1 << system) and self.allowed(d):
+                return d
+
+    def repair(self):
+        if (self.v['dead'] or self.hostile and not (self.role == 'Rogue' and 'rogue-repair' in self.cues)
+                or self.role in ('God', 'Arsonist') or self.v['in_vent']):
+            return
+        ranked = []
+        for alert in self.v['alarms']:
+            system = alert['system']
+            if system in (7, 14) and 'no_utilities' in self.flags:
+                continue
+            for index, station in enumerate(alert['stops']):
+                if self.s['restricted'] and self.s['restricted'] == station['room']:
+                    continue
+                if (system == 3 and station.get('id') in (0, 1) and
+                        station['id'] == self.details.get('busy_scanner', -1)):
+                    # This guest recently saw somebody there while the
+                    # public display showed one hand and still shows one.
+                    continue
+                dist = gap(self.v, station)
+                if system in (7, 14) and dist > 8 and self.policy.approach != 'fix' and self.role != 'Technician':
+                    # Prefer nearby workers. If the public alarm persists, let
+                    # other crew respond in stages, even in a very small room.
+                    # Each guest times its own observation, never another
+                    # player's route, role or death.
+                    player = self.v['player']
+                    elapsed = self.now - self.outage_since.get(system, self.now)
+                    backup = self.objective.friendly and elapsed >= 8000 + 1200 * player
+                    if (player % 3 or self.objective.task_focus) and not backup:
+                        continue
+                bias = (self.v['player'] + self.meetings) % 2
+                if system in (3, 8) and len(alert['stops']) == 2:
+                    # A preference for the other console must not make us
+                    # walk away from a usable panel as the clock runs down.
+                    if 0 < alert['remaining'] <= 7 and station['reachable']:
+                        dist -= 12
+                    else:
+                        # Spread out while there is time. A visible player
+                        # near a console is a hint, never proof of repair.
+                        if index != bias:
+                            dist += 8 if system == 3 else 4.5
+                        if system == 8 and alert['remaining'] > 10 and not station['reachable']:
+                            if any(q.get('visible', True) and gap(q, station) < 1.45 for q in self.v['nearby']):
+                                dist += 5.
+                kind = 'repair' if station['reachable'] else 'to_alarm'
+                d = Decision(kind, system, index)
+                if self.allowed(d) and (system != 7 or kind == 'to_alarm' or alert['state'] > 0):
+                    ranked.append((int(system not in (3, 8)), dist, index, d))
+        return min(ranked, key=lambda pair: pair[:3])[-1] if ranked else None
+
+    def duty(self, destinations=None):
+        if 'order-no-task' in self.orders or not self.p['tasks'] or (self.hostile and not self.objective.task_focus and
+                self.role not in ('Crewpostor', 'Hypocrite', 'Duality', 'Cherokious', 'Accumulator')):
+            return
+        if self.role == 'Duality' and self.confirmed_kills <= self.s['done'] and self.ready_attack:
+            return
+        choices = []
+        stages = {q['id']: q for q in self.details['tasks']}
+        for task in self.v['tasks']:
+            k = task['id']
+            t = stages.get(k)
+            if (t is None or task['done'] or t['submitted'] or t['ready_at'] > self.now or
+                    not 0 <= t['stop'] < len(task['stops']) or task['use'] == 2):
+                continue
+            s = task['stops'][t['stop']]
+            if self.s['restricted'] and self.s['restricted'] == s['room']:
+                continue
+            if (self.role == 'Crewpostor' and s['reachable'] and not self.v['dead'] and
+                    t['stage'] + 1 == t['count'] and not viable_neighbour(self)):
+                continue
+            d = Decision('task' if s['reachable'] else 'to_task', k, t['stage'])
+            if not self.allowed(d):
+                continue
+            score = gap(self.v, s) + self.station_bias(task, t, s)
+            if d.kind == 'task':
+                score -= 15
+            if t['stage']:
+                score -= 1.4
+            if self.policy.approach in ('rush', 'travel') or self.objective.task_focus or self.urgent:
+                score += min(3, t['count']-t['stage']-1) * .95
+            if (self.policy.approach in ('bait', 'group', 'guard') or
+                    self.flags & {'bait', 'group'}) and s['room'] in BUSY:
+                score -= 1.5
+            if (self.policy.approach == 'isolate' or 'distance' in self.flags) and s['room'] in QUIET:
+                score -= 2.
+            if (self.policy.approach == 'collect' and s['room'] in range(len(ROOMS)) and
+                    ROOMS[s['room']] != self.book.room):
+                score -= 1.
+            if 'risk' in self.flags and not self.objective.task_focus:
+                score += 3.
+            # Resolve equally close stations independently per actor.
+            rank = score + ((k + self.v['player']) % 4) / 8
+            choices.append((rank, k, d))
+            if destinations is not None and d.kind == 'to_task':
+                destinations.append((rank, Option(d.kind, k, t['stage'], t['stop'], s['room'], s['x'], s['y'],
+                                                  console=s.get('id', -1), label=TASK_NAMES.get(task.get('type'),''))))
+        return min(choices)[2] if choices else None
+
+    def roam(self, preferred=None, direction=-1, flee=False, *, destinations=None, preview_from=None):
+        style = self.policy.approach
+        menu = BUSY if style in ('group', 'escort', 'guard', 'bait', 'trap', 'hunt', 'ambush', 'frame') else (
+            QUIET if style in ('stealth', 'survive', 'isolate') else tuple(PLACES))
+        if 'distance' in self.flags or flee:
+            menu = QUIET
+        elif self.flags & {'bait', 'group'} or self.first_possible and 'first_bait' in self.flags:
+            menu = BUSY
+        if self.role in ('Bargainer', 'AntiAdminer', 'Telecommunication') and self.elapsed > 12000:
+            menu = DEVICES + BUSY
+        if self.role == 'Chemist':
+            menu = tuple(n for n in range(1, min(len(ROOMS), 15)) if ROOMS[n] not in self.rooms_used)
+        if self.role == 'Patroller' and self.patrol and preferred is None:
+            boosts = ('speed', 'vent') if flee else ('cooldown', 'range', 'vision', 'sabotage')
+            menu = tuple(self.patrol[x] for x in boosts if x in self.patrol) or menu
+        if not flee and (self.role == 'RoomRusher' or self.role == 'Rogue' and 'rogue-room' in self.cues):
+            preferred = self.s['region']
+        if self.track and self.track[1] >= self.now:
+            direction = self.track[0]
+        elif (self.s['direction'] in range(8) and 'no_arrow' not in self.flags and
+                (style in ('hunt', 'investigate', 'patrol', 'deliver', 'travel') or
+                 'arrow' in self.flags or self.role in ('Rabbit', 'Sensor', 'Spiritualist', 'Adventurer'))):
+            direction = self.s['direction']
+        x, y = preview_from if preview_from is not None else (self.v['x'], self.v['y'])
+        goals = []
+        for number, (tx, ty) in PLACES.items():
+            point = Decision('roam', number)
+            if (number == self.s['restricted'] or self.s['restricted'] == 2 and number == 15 or
+                    not self.allowed(point)):
+                continue
+            dist = hypot(tx-x, ty-y)
+            if dist < 2. and number != preferred:
+                continue
+            # A forecast must not consume the personal policy's random stream.
+            score = (0 if preview_from is not None else self.rng.random()*6) + .22 * dist - 3.8 * (number in menu)
+            if self.role == 'Patroller' and number in self.patrol.values() and number in menu:
+                score -= 4.
+            score += (5 if style != 'ambush' else 2) * self.journeys.count(number)
+            if number == preferred:
+                score -= 25
+            sector = -1
+            if direction in range(8) and not flee:
+                sector = round(atan2(ty-y, tx-x) * 4 / pi) % 8
+                score += 2.75 * min((sector-direction) % 8, (direction-sector) % 8)
+            if flee:
+                # Allergy does not disclose which player is causing it.
+                avoid = self.v['nearby'] if 'allergy' in self.cues or self.role == 'Haunter' else self.enemies
+                score -= min((hypot(tx-q['x'], ty-q['y']) for q in avoid), default=0) * .45
+                if self.hostile and self.book.last_kill and self.now-self.book.last_kill < 5200:
+                    # Leave the scene by a nearby exit. Avoid running back
+                    # past the body or straight into a group.
+                    score += .68 * abs(dist - 6.) + 8 * (number in range(len(ROOMS)) and
+                                                         ROOMS[number] == self.book.room)
+                    score += 3 * sum(hypot(q['x']-tx, q['y']-ty) < 3 for q in self.v['nearby'])
+                if self.role == 'Haunter':
+                    # Value a clear first step more than a distant destination.
+                    score -= 4 * min((hypot(x+(tx-x)/dist-q['x'], y+(ty-y)/dist-q['y'])
+                                      for q in avoid), default=0)
+            goals.append((score, number, point))
+            # When the player's own arrow gives a bearing, only offer rooms
+            # in that exact sector. A changed bearing retires the prediction.
+            if destinations is not None and not flee and preferred is None and direction == sector:
+                destinations.append((score, Option('roam', number, 0, 0, number, tx, ty, direction)))
+        return min(goals)[2] if goals else None
+
+    def _same_trip(self):
+        return self.trip and self.trip.meeting == self.meetings and self.trip.state == (self.key, self.role_key)
+
+    def _end_trip(self, reason):
+        if self._same_trip():
+            where = (' near ' + self.trip.room) if self.trip.room else ''
+            outcome = 'arrived' if reason == 'arrived' else 'travel unconfirmed'
+            self.debate.earlier_plan = self.trip.purpose + ' (' + outcome + where + ')'
+        self.language.decisions.stats['plans_' + reason] += 1
+        self.trip = None
+        self.language.routes.cancel(self.slot)
+
+    def _planning(self):
+        m = self.debate
+        m.next_plan = None
+        m.planning = bool(self.language.decisions.enabled and self.language.decisions.channel and
+                          not self.v['dead'] and not self.urgent and
+                          self.role != 'RoomRusher' and not (self.role == 'Rogue' and 'rogue-room' in self.cues))
+        m.current_plan = self.trip.purpose if self.trip else ''
+
+    def _take_plan(self):
+        # Only consume a private field returned for this turn. Never parse a
+        # public claim, another speaker's request, or a human's chat as a goal.
+        m = self.debate
+        raw, m.next_plan = m.next_plan, None
+        if not m.planning or raw is None:
+            return
+        plan = clean_plan(raw)
+        if self.trip and self.trip.purpose == plan:
+            return
+        if self.trip:
+            self._end_trip('revised')
+        if not plan:
+            return
+        self.trip = MeetingTrip(place_of(plan), self.meetings, (self.key, self.role_key), plan)
+        self.language.decisions.stats['plans_made'] += 1
+
+    def _approach(self):
+        run, owner, generation, number, _ = self.key
+        return Approach(run, self.slot, owner, generation, number, self.life, self.meetings,
+                        self.trip.place, self.trip.purpose, mission(self.p))
+
+    def _trip_route(self, duties, origin, *, preview=False):
+        """Ground a participant's own private intention on return from a vote."""
+        trip = self.trip
+        if not self._same_trip() or trip.life != self.life or trip.action or self.current:
+            return
+        if (not self._routine(preview=preview) or self.urgent or self.v['dead'] or
+                trip.place and trip.place == self.s['restricted']):
+            if not preview:
+                self._end_trip('priority')
+            return
+        space = self._space(duties, origin)
+        # When a place was explicit the planner may approach it indirectly
+        # once. It cannot replace the destination with a different objective.
+        front = resolve(Proposal(trip.purpose, trip.room or trip.purpose), space)
+        if trip.place and not front:
+            if not preview:
+                self._end_trip('already_there' if self.book.room == trip.room else 'unavailable')
+            return
+
+        def progress(o):
+            if not front:
+                return True
+            if o == front or (front.kind == 'roam' and front.place == o.place):
+                return True
+            if trip.approached or front.kind in ('stay','follow') or o.kind != 'roam':
+                return False
+            direct = hypot(front.x-origin[0], front.y-origin[1])
+            step = hypot(o.x-origin[0], o.y-origin[1])
+            finish = hypot(o.x-front.x, o.y-front.y)
+            return step < direct and 1.5 <= finish < direct and step + finish <= direct + 4.
+
+        result = self._request_trip(space, origin, front, trip=trip, preview=preview, admit=progress)
+        if preview:
+            return
+        trip.forecast = None
+        selected, receipt = result
+        if selected is None:
+            if not front:
+                # An unbound intention still belongs to this player and can
+                # inform the next prediction. Do not credit a local walk to it.
+                self.private_goal = trip.purpose
+                self._end_trip('unavailable')
+                return
+            selected, receipt = front, dict(source='plan', options=len(space))
+            self.private_goal = trip.purpose
+        via = bool(front and front.place and selected.place != front.place)
+        self.route_receipt = dict(receipt, after_vote=True, via=via)
+        if selected.kind == 'stay':
+            self._end_trip('held')
+        return self._movement(selected)
+
+    def _waiting_at_table(self):
+        # After a vote the personal view can arrive several seconds before
+        # the ejection screen clears. Keep using fresh views during that time.
+        return (self.last_meeting == self.opened and self.meetings > 0 and
+                self.elapsed < 12000 and self.p['immobile'] and not self.current)
+
+    def _trip_allowed(self):
+        return (not self.deadline_due and not self.s['hold'] and
+                not self.v['bodies'] and not self.v['in_vent'] and
+                not (self.v['walk'] or {}).get('evacuate') and 'allergy' not in self.cues and
+                not self.orders.intersection(('order-task', 'order-hit')))
+
+    def _routine(self, *, preview=False):
+        # An occupied playback queue also sets Immobile. A forecast has no
+        # authority to issue an input or relax the final departure checks.
+        in_transit = self.current and self.current['kind'] in ('to_task', 'task', 'roam', 'follow', 'to_cams', 'watch_cams')
+        return (self._trip_allowed() and not self.alarm and
+                (not self.p['immobile'] or preview and (in_transit or self._waiting_at_table())))
+
+    def _camera_option(self):
+        """The public console is a destination. No feed until a confirmed stop there."""
+        station = self.v.get('camera')
+        if (not station or self.v['dead'] or self.v['in_vent'] or self.alarm or self.urgent or
+                self.s['restricted'] == 11 or self.s['hold'] or self.now < self.next_camera or
+                station['room'] != 11 or station['id'] != 11 or not self.allowed(Decision('to_cams'))):
+            return
+        return Option('to_cams', -1, 0, 0, 11, station['x'], station['y'], console=11)
+
+    def _space(self, duties, origin):
+        """All current legal bindings, independent of the fallback's ranking."""
+        options = [o for _, o in duties if o.valid()]
+        if not self.v['dead']:
+            for i, (x, y) in PLACES.items():
+                if (i != self.s['restricted'] and not (self.s['restricted'] == 2 and i == 15) and
+                        hypot(x-origin[0], y-origin[1]) >= 1.5 and self.allowed(Decision('roam', i))):
+                    options.append(Option('roam', i, 0, 0, i, x, y))
+            cam = self._camera_option()
+            if cam:
+                options.append(cam)
+            for person in self.v['nearby']:
+                shade = color(person['color'])
+                actor = person['id']
+                if (shade and person.get('visible', True) and actor >= 0 and actor != self.v['player'] and
+                        self.allowed(Decision('follow', actor))):
+                    options.append(Option('follow', actor, 0, 0, 0, person['x'], person['y'], label=shade))
+            options.append(Option('stay', -1, 0, 0, 0, *origin))
+        return tuple(dict.fromkeys(options))
+
+    def _request_trip(self, space, origin, default=None, *, trip=None, preview=False, admit=None, underway=''):
+        run, owner, generation, number, player = self.key
+        memory = self.book.memory
+        lead = place_of(memory.camera_lead(self.now)) if not self.v['dead'] else 0
+        context = Context(run, self.slot, owner, generation, number, player, self.life, self.role_key,
+                          self.s['restricted'], mission(self.p, self.v['dead']),
+                          trip.place if trip else 0, lead, trip.purpose if trip else self.private_goal,
+                          self.meetings, bool(trip and trip.approached))
+        recent = tuple(ROOMS.index(room) for _, room in self.book.rooms if room in ROOMS)
+        observations = memory.travel(self.now) if self.language.worker and not self.v['dead'] else ()
+        if self.last_trip_result:
+            observations = (*observations, self.last_trip_result)
+        desk = self.language.routes
+        result = desk.consider(context, space, origin, recent, choose=not preview, default=default,
+                               observations=observations, location=self.book.room, underway=underway, admit=admit,
+                               forecast=trip.forecast if trip else None,
+                               opening=self.opening if not trip and self.elapsed < 1800 else None)
+        if not preview:
+            self.opening = None
+            proposed = desk.take_intent(context)
+            if proposed:
+                self.private_goal = trip.purpose if trip else proposed.goal
+                self.last_trip_result = ''
+            return result
+
+    def _movement(self, selected):
+        if selected.kind == 'stay':
+            self.wait_until = self.now + self.rng.randint(1650, 3900)
+            return
+        return Decision(selected.kind, selected.target, selected.number)
+
+    def _destinations(self, choices, origin, default=None, *, underway=''):
+        if not self.language.worker:
+            return default
+        options = self._space(choices, origin)
+        local = next((o for o in options if default and (o.kind, o.target, o.number) ==
+                      (default.kind, default.target, default.number)), None)
+        result = self._request_trip(options, origin, local, preview=default is None, underway=underway)
+        if default:
+            selected, self.route_receipt = result
+            return self._movement(selected) if selected else default
+
+    def _look_ahead(self):
+        desk = self.language.routes
+        if not desk.worker:
+            return
+        if not self._routine(preview=True):
+            desk.cancel(self.slot)
+            return
+        if self.now < self.next_preview or (not self.current and self.elapsed >= 550 and
+                                             self.now >= self.wait_until and not self._waiting_at_table()):
+            return
+        self.next_preview = self.now + 205
+        origin = self.v['x'], self.v['y']
+        choices = []
+        duty = self.duty(choices)
+        if self.trip and not self.trip.action and not self.current:
+            self._trip_route(choices, origin, preview=True)
+            return
+        current = self.current or {}
+        underway = ''
+        if current.get('kind') in ('task', 'to_task'):
+            # Predict the next fork from the console we are already visiting.
+            task = current['target']
+            # The current stop may already be in reach or pending and so
+            # absent from the list of *next* trips. Use the active stage.
+            index = next((t['stop'] for t in self.details['tasks'] if t['id'] == task and
+                          t['stage'] == current.get('number')), -1)
+            item = next((t for t in self.v['tasks'] if t['id'] == task and not t['done']), None)
+            stops = item['stops'] if item else ()
+            if 0 <= index < len(stops):
+                origin = stops[index]['x'], stops[index]['y']
+                underway = TASK_NAMES.get(item.get('type'), 'task')
+                room = stops[index]['room']
+                if room in PLACES:
+                    underway += ' at ' + LABELS[room]
+            choices = [(rank, x) for rank, x in choices if x.target != task]
+        elif current.get('kind') == 'roam':
+            origin = PLACES.get(current['target'], origin)
+            if current['target'] in PLACES:
+                underway = LABELS[current['target']]
+        elif current.get('kind') in ('to_cams','watch_cams'):
+            station = self.v.get('camera')
+            if station:
+                origin = station['x'], station['y']
+                underway = 'Security cameras'
+        if not choices and self.v['dead'] and (not duty or duty.target == current.get('target') and
+                            current.get('kind') in ('task', 'to_task')):
+            if self.v['dead'] and not self.p['ghost'] and self.p['basis'] not in ('GuardianAngel', 'SpiritGuide'):
+                desk.cancel(self.slot)
+                return
+            self.roam(destinations=choices, preview_from=origin)
+            choices = [(rank, x) for rank, x in choices if hypot(x.x-origin[0], x.y-origin[1]) >= 2.]
+        self._destinations(choices, origin, underway=underway)
+
+    def _choose_walk(self, default, choices, priority):
+        # Local safety and new view checks apply to any generated destination.
+        if default and default.kind in ('to_task', 'roam', 'follow') and self._waiting_at_table():
+            return
+        if default and default.kind in ('to_task', 'roam', 'follow') and self._routine():
+            default = self._destinations(choices, (self.v['x'], self.v['y']), default)
+        return self.pick(default, priority)
+
+    def hunt(self):
+        if self.v['dead'] and self.policy.approach != 'guard' and not self.policy.rules:
+            return
+        style = self.policy.approach
+        if self.role == 'Deathknight':
+            chosen = next((q for q in self.enemies if q['id'] in self.marked and q['distance'] > .8), None)
+            if chosen:
+                return Decision('follow', chosen['id'])
+        if self.partners and (self.objective.partner or 'partner' in self.flags):
+            partner = next((i for i in self.near if i['id'] in self.partners and i['distance'] > 1.15), None)
+            if partner:
+                return Decision('follow', partner['id'])
+        if style in ('escort', 'guard', 'group') and self.near and 'distance' not in self.flags:
+            q = min(self.near, key=lambda x: (self.suspicion(x['id']), x['distance']))
+            if q['distance'] > 1.4 and self.suspicion(q['id']) < 1.:
+                return Decision('follow', q['id'])
+        if (style in ('hunt', 'deliver', 'stealth', 'ambush', 'frame') or
+                self.hostile or self.role in ('Sheriff', 'Vigilante', 'Deputy', 'Witness')):
+            for q in sorted(self.enemies, key=lambda p: (p['id'] not in self.marked,
+                                                          p['id'] in self.visited, p['distance'])):
+                if self.role == 'Vengeance' and self.revenge is not None and q['id'] not in self.marked:
+                    continue
+                if self.role in ('Postman', 'VengefulRomantic') and q['id'] not in self.marked:
+                    continue
+                if self.role in ('BountyHunter', 'HeadHunter'):
+                    if q['id'] not in self.marked and (self.elapsed < 46000 or
+                                                       any(x['id'] in self.marked for x in self.enemies)):
+                        continue
+                    if len(self.enemies) > 3 or not self.ready_attack:
+                        continue
+                if self.role in ('Sheriff', 'Vigilante') and self.suspicion(q['id']) < 2:
+                    continue
+                if style == 'stealth' and not self.lone and not self.dark and not self.aim:
+                    continue
+                if q['distance'] > .87 and (self.ready_attack or self.available or self.aim):
+                    return Decision('follow', q['id'])
+
+    def pick(self, d, priority):
+        if d is None:
+            return
+        if d.kind in ROUTES:
+            return self.navigate(d, priority)
+        if not self.allowed(d):
+            return
+        if d.kind in ('task', 'repair', 'watch_cams') and not self.settle():
+            return
+        return d
+
+    def play(self):
+        if self.v['in_vent']:
+            return self.pick(self.leave_vent(), 9)
+        if ('order-no-task' in self.orders and self.current and
+                self.current['kind'] in ('task', 'to_task')):
+            return self.pick(Decision('cancel'), 13)
+        if self.s['hold'] or self.dark and 'dark_stop' in self.flags:
+            return
+        if self.v['activity']['moving'] or self.v['activity']['pending']:
+            return
+        if not self.v['dead']:
+            walk = self.v['walk'] or {}
+            evacuate = self.s['restricted'] and walk.get('evacuate')
+            allergy = 'Allergic' in self.p['modifiers'] and 'allergy' in self.cues
+            if evacuate or allergy:
+                if self.current:
+                    if self.current['state'] == 'interacting':
+                        return self.pick(Decision('cancel'), 13)
+                    if self.priority >= 13:
+                        return
+                exit_to = EXITS.get(self.s['restricted']) if evacuate else None
+                return self.pick(self.roam(exit_to, flee=True), 13)
+            if 'freeze' in self.flags and walk.get('speed', 1) < .1:
+                return
+        if self.current and self.current['state'] == 'interacting':
+            if self.current['kind'] == 'task' and (self.v['bodies'] and not self.hostile and self.p['report'] or
+                    self.alarm & {3, 8} and self.objective.friendly) and not self.deadline_due:
+                return self.pick(Decision('cancel'), 12)
+            return
+        if self.details['awaiting'] and set(self.details['awaiting']) & {'vent', 'exit_vent', 'vent_move',
+                                                                         'emergency', 'report'}:
+            return
+        if self.role == 'Haunter' and self.v['dead'] and self.p['tasks'] and self.v['tasks']:
+            # On the final assignment an opponent can stop us by touching us.
+            # Don't learn who was warned. Dodge once, then resume the job.
+            if self.haunter_dodge and self.current and self.current['kind'] == 'roam' and self.priority == 11:
+                if self.now - self.haunter_dodge >= 1550:
+                    return self.pick(Decision('cancel'), 12)
+                return
+            if (self.s['total'] - self.s['done'] == 1 and
+                    (not self.haunter_dodge or self.now - self.haunter_dodge > 8500) and
+                    any(q['distance'] < 2.1 for q in self.v['nearby'])):
+                d = self.pick(self.roam(flee=True), 11)
+                if d:
+                    self.haunter_dodge = self.now
+                    return d
+        if self.role == 'Coroner' and self.trail_until > self.now and self.s['direction'] in range(8):
+            if not self.current and self.now >= self.wait_until:
+                return self.pick(self.roam(direction=self.s['direction']), 7)
+            return
+        if (self.role == 'Observer' and self.observing >= 0 and self.now-self.observing_since < 3600 and
+                not self.alarm and not self.v['bodies'] and
+                any(q['id'] == self.observing and q['distance'] > 1.1 for q in self.near)):
+            return self.pick(Decision('follow', self.observing), 6)
+        if self.deadline_due and not self.alarm & {3, 8}:
+            urgent = self.duty()
+            if urgent:
+                return self.pick(urgent, 11)
+        if ('order-hit' in self.orders and not self.order_hit_sent and self.ready_attack and
+                self.p['kill'] and self.hostile and self.role not in ('Mycologist', 'Vengeance') and
+                not self.current and not self.lone):
+            pursue = self.hunt()
+            if self.allowed(pursue):
+                return self.pick(pursue, 7)
+        if (not self.v['dead'] and self.hostile and self.role in
+                ('BountyHunter', 'HeadHunter', 'Impostor', 'ImpostorEHR', 'Vampire') and
+                self.book.last_kill > self.opened and 0 <= self.now-self.book.last_kill < 4500 and
+                self.breakaway != self.book.last_kill and not self.s['blocked']):
+            exit_move = self.vent('escape') if not self.v['nearby'] else None
+            if not exit_move:
+                exit_move = self.roam(flee=True)
+            choice = self.pick(exit_move, 9)
+            if choice:
+                self.breakaway = self.book.last_kill
+                return choice
+        if self.can_report and (self.v['bodies'] and self.role not in ('Altruist', 'Occultist', 'Cleaner',
+                                'Medusa', 'Vulture') and (not self.hostile or 'loot' in self.flags)):
+            body = self.find_body()
+            if body:
+                return self.pick(body, 11)
+        if self.elapsed < 550:
+            return
+        if self.alarm & {3, 8} and self.objective.friendly and self.role not in ('Operative', 'SecurityGuard',
+                'Mechanic') and not (self.role == 'Adventurer' and self.item == 'wrench'):
+            repair = self.repair()
+            if repair:
+                return self.pick(repair, 10)
+            if self.now < self.recheck_alarm_until and not self.v['dead']:
+                return
+        support = self.intervene()
+        if support:
+            return self.pick(support, 6)
+        if self.policy.approach == 'deliver' and not self.marked and self.s['direction'] >= 0 and not self.current:
+            return self.pick(self.roam(), 3)
+        d = self.power()
+        if d:
+            p = 6 if d.kind == 'follow' else 7
+            if d.kind == 'to_vent' and self.role in ('Oxyman', 'Addict', 'Vector', 'Revolutionist', 'Tank'):
+                p = 9
+            result = self.pick(d, p)
+            if result:
+                return result
+            self.intent = None
+            self.subject = -1
+        hold, onward = self.sequence_goal()
+        if hold:
+            return self.pick(onward, 9)
+        if self.channelled and self.last_target >= 0 and self.now - self.last_action < 5600:
+            if any(q['id'] == self.last_target for q in self.near):
+                return
+        if self.can_report and self.v['bodies'] and self.role not in ('Cleaner', 'Altruist', 'Occultist', 'Medusa', 'Vulture'):
+            if not self.hostile or self.recent and not self.book.last_kill and self.policy.approach == 'frame':
+                body = self.find_body()
+                if body:
+                    return self.pick(body, 11)
+        if self.alarm and self.role != 'RoomRusher':
+            if ('group' in self.flags and self.dark and not self.v['dead'] and not self.hostile and
+                    self.elapsed % 12000 < 4200):
+                # Glow can wake an adjacent sleeper. Do not ask who is asleep.
+                neighbor = next((q for q in self.near if 1.15 < q['distance'] <= 2.4 and
+                                 self.suspicion(q['id']) < 1.0), None)
+                if neighbor:
+                    return self.pick(Decision('follow', neighbor['id']), 8)
+            d = self.repair()
+            if d:
+                return self.pick(d, 8)
+        d = self.divert()
+        if d:
+            return self.pick(d, 6)
+        if self.role == 'RoomRusher' and self.s['region'] and not self.current:
+            return self.pick(self.roam(self.s['region']), 7)
+        if (self.first_possible and 'first_bait' in self.flags and self.enemies and
+                not self.v['dead'] and 2500 < self.elapsed < 20000 and not self.alarm):
+            lure = max(self.enemies, key=lambda q: self.suspicion(q['id']) - q['distance'] * .1)
+            if lure['distance'] > 1.0:
+                return self.pick(Decision('follow', lure['id']), 5)
+        if self.role in ('Terrorist', 'Specter', 'Sunnyboy') and not self.v['dead'] and (
+                self.finished or self.role == 'Sunnyboy' and self.vitals and len(self.vitals) >= 3):
+            if self.enemies:
+                return self.pick(Decision('follow', self.enemies[0]['id']), 6)
+            if self.role == 'Terrorist' and self.finished:
+                return self.pick(self.call(), 5)
+        if not self.v['dead'] and (self.under_pressure and self.policy.approach not in (
+                'bait', 'guard', 'hunt', 'trap') and not self.hostile or
+                'distance' in self.flags and any(q['distance'] < 1.2 for q in self.near)):
+            if self.policy.approach == 'survive' or 'distance' in self.flags:
+                if self.current and self.current['kind'] == 'roam':
+                    return
+                return self.pick(self.roam(flee=True), 6)
+        if self.objective.friendly and not self.v['dead'] and (self.finished or 'emergency' in self.flags):
+            if not self.alarm and self.danger and self.elapsed > 25000:
+                d = self.call()
+                if d:
+                    return self.pick(d, 6)
+        if self.current or self.now < self.wait_until:
+            return
+        if self.monitor_until:
+            if (self.now > self.monitor_until or not self._routine() or self.v['dead'] or self.urgent or
+                    not (self.v.get('camera') or {}).get('reachable')):
+                self.monitor_until = 0
+            else:
+                return self.pick(Decision('watch_cams', number=self.rng.randint(4, 9)), 5)
+        if self.role == 'Leery' and self.observing >= 0 and self.observing not in self.visited and (
+                'investigating' in self.cues and self.now - self.observing_since < 12000):
+            return
+        destinations = []
+        duty = self.duty(destinations)
+        if self.trip and not self.trip.action and not self.alarm and not self._waiting_at_table():
+            if self._routine() and not self.urgent and (not duty or duty.kind != 'task'):
+                route = self._trip_route(destinations, (self.v['x'], self.v['y']))
+                if route or self.now < self.wait_until:
+                    return self.pick(route, 5)
+            else:
+                self._end_trip('priority')
+        focus = self.objective.task_focus or self.v['dead'] or 'deadline' in self.flags or self.elapsed < 6500
+        if duty and (focus or duty.kind == 'task'):
+            return self._choose_walk(duty, destinations, 5)
+        follow = self.hunt()
+        if self.allowed(follow) and (not duty or self.policy.approach in ('escort', 'guard', 'group') and
+                                     self.elapsed % 25000 <= 5200):
+            return self._choose_walk(follow, destinations, 3)
+        if duty:
+            return self._choose_walk(duty, destinations, 4)
+        if self.v['dead'] and not self.p['ghost'] and self.p['basis'] not in ('GuardianAngel', 'SpiritGuide'):
+            return
+        destinations = []
+        return self._choose_walk(self.roam(destinations=destinations), destinations, 1)
+
+    def idle(self, frame):
+        """Retire an outstanding request even if its cancellation arrived while paused."""
+        self.opening = None
+        if frame['slot'] != self.slot:
+            raise ValueError('Wrong player slot')
+        self.language.cancel(self.slot)
+        if self.trip and (not frame['owned'] or frame['paused'] or frame.get('fault') or
+                          frame.get('lost_host') or
+                          (frame['run_id'], frame['owner'], frame['generation'], frame['round']) != self.key[:4]):
+            self._end_trip('interrupted')
+        if self.key and (frame['run_id'], frame['owner'], frame['generation'], frame['round']) == self.key[:4]:
+            self._consume(frame['events'])
+        if frame['phase'] in ('lobby', 'ended', 'closed') or frame['closed']:
+            self.retire()
+
+    def step(self, frame):
+        self.route_receipt = None
+        if frame['slot'] != self.slot:
+            raise ValueError('Wrong player slot')
+        v = frame.get('view')
+        if (frame.get('status') == 'transition' and frame['phase'] == 'meeting' and not v and
+                frame['owned'] and not frame['paused'] and not frame['closed'] and
+                not frame.get('fault') and not frame.get('lost_host') and self._same_trip() and
+                self.in_meeting and self.trip.life is None and
+                (frame['run_id'], frame['owner'], frame['generation'], frame['round']) == self.key[:4]):
+            # The ejection screen deliberately withholds play observations
+            # and inputs. Use only a private plan from the preceding meeting.
+            self.language.decisions.cancel(self.slot)
+            self._consume(frame['events'])
+            self.language.routes.prepare_approach(self._approach(), self.trip)
+            return
+        if (not v or not frame['owned'] or not frame['permission'] or frame['paused'] or
+                frame['phase'] == 'meeting' and not v['meeting'] or frame.get('status') == 'transition'):
+            if not v and not self.key and self.language.routes.prepare_opening(frame):
+                return
+            self.idle(frame)
+            return
+        key = (frame['run_id'], frame['owner'], frame['generation'], frame['round'], v['player'])
+        idea = None
+        if key != self.key:
+            idea = self.language.routes.take_opening(frame)
+            self._fresh(frame, key)
+        self._consume(frame['events'])
+        if v['revision'] < self.revision or v['revision'] == self.revision and not frame['speech']:
+            return
+        self.revision = v['revision']
+        self.now = v['tick']
+        self.v, self.p = v, v['powers']
+        self.details = v['activity']['details']
+        self.current = v['activity']['current']
+        self.intent = None
+        self.subject = -1
+        if self.paused:
+            self.paused = False
+            self.wait_until = self.now + 220
+        if not self.p or not self.details or not self.details.get('signals'):
+            self.warning = 'missing-personal-view'
+            self.language.cancel(self.slot)
+            return
+        self.s = self.details['signals']
+        obj = compose(self.p, v['dead'])
+        self.warning = obj.risk if obj else 'unknown-role'
+        if self.warning:
+            self.language.cancel(self.slot)
+            return
+        self.objective, self.policy = obj, obj.profile
+        self.flags, self.hostile, self.role = obj.flags, obj.hostile, obj.profile.name
+        state = (self.role, obj.allegiance, self.flags, self.p['basis'], v['dead'])
+        if self.role_key != state:
+            if self.role_key:
+                prior_love = {}
+                if self.role_key[0] == 'Romantic' and self.role == 'VengefulRomantic' and not v['dead']:
+                    # Carry forward strictly the most recent witnessed contact
+                    # beside our partner, never a new team's private knowledge.
+                    for partner in self.partners:
+                        last = self.book.seen.get(partner)
+                        if not last or self.now - last.tick > 2800:
+                            continue
+                        close = [o.player for o in self.book.recent(self.now) if o.player != partner and
+                                 abs(o.tick-last.tick) < 1300 and hypot(o.x-last.x, o.y-last.y) < 1.8]
+                        if len(close) == 1:
+                            prior_love[close[0]] = 2.25
+                if self.role_key[1] != obj.allegiance or self.role_key[-1] != v['dead']:
+                    # Knowledge obtained while dead or on the old team must not leak back.
+                    if not v['dead'] or self.role_key[-1] or self.role_key[1] != obj.allegiance:
+                        self.remembered_allies.clear()
+                    self.book = Notebook(key)
+                    self.debate = DebateMind(self.book, self.language, self.rng)
+                self._role_reset()
+                self.avenging.update(prior_love)
+                self.metrics['role_changes'] += 1
+            self.role_key = state
+        if not self.current:
+            self.priority = 0
+        if v['life'] != self.life:
+            if (self.in_meeting and not v['meeting'] and not v['dead'] and frame['phase'] == 'playing'
+                    and self._same_trip() and self.trip.life is None and self.trip.prepared):
+                self.trip.forecast = self.language.routes.take_approach(self._approach())
+            self._phase()
+            if idea and not v['dead'] and not v['meeting']:
+                self.opening = idea
+        if not v['in_vent']:
+            self.vent_position = None
+        self.channelled = self.role in ('Revolutionist', 'Arsonist', 'Scavenger', 'Samurai', 'Analyst', 'Investigator')
+        self.can_report = self.p['report'] and 'no_report' not in self.flags and not v['dead']
+        counts = self.book.memory.readings.copy()
+        self.book.observe(v)
+        for kind, count in self.book.memory.readings.items():
+            if count > counts[kind]:
+                self.language.decisions.stats[kind + '_readings'] += count-counts[kind]
+        self.observe_role()
+        self.outage_since = {system: self.outage_since.get(system, self.now)
+                             for system in self.alarm if system in (7, 14)}
+        self.observe_effects()
+        incoming = self.cues & {'order-hit', 'order-task', 'order-no-hit', 'order-no-task'}
+        if not v['meeting'] and not v['dead']:
+            fresh = incoming - self.orders_seen
+            self.orders.update(fresh)
+            if 'order-task' in fresh:
+                self.order_baseline = self.s['done']
+            if 'order-hit' in fresh:
+                self.order_hit_sent = False
+        self.orders_seen = incoming
+        if 'order-no-hit' in self.orders:
+            self.ready_attack = False
+        self.deadline_due = ('deadline' in self.flags and 'deadline-now' in self.cues and
+                             not v['dead'] and not self.finished)
+        if ('order-task' in self.orders and 'order-no-task' not in self.orders and
+                self.s['done'] == self.order_baseline and self.p['tasks'] and not self.finished):
+            self.deadline_due = True
+        if 'order-hit' in self.orders and 'order-no-hit' not in self.orders and not self.order_hit_sent:
+            self.can_report = False
+        if self.deadline_due:
+            self.can_report = False
+        if (v['bodies'] or self.vitals or self.confirmed_kills or
+                v['meeting'] and any(row['dead'] for row in v['meeting']['players'])):
+            self.first_possible = False
+        if v['meeting']:
+            self.language.routes.cancel(self.slot)
+            self.playing = False
+            self.council.update(self)
+            special = self.council.special(self)
+            if special and not self.allowed(special):
+                special = None
+            if v['dead']:
+                self.language.cancel(self.slot)
+                return special
+            silent = 'silence' in self.cues
+            self._planning()
+            answer = self.debate.turn(frame, deceptive=obj.deceptive, role_vote=self.council.vote(self),
+                                      silent=silent, special=special, notes=self.council.observations(self),
+                                      strategy='survival' if self.role == 'Terrorist' and not self.finished
+                                      else self.policy.meeting)
+            self._take_plan()
+            if self.allowed(answer):
+                return answer
+            return
+        self.playing = self.played = True
+        if self.last_position and hypot(self.last_position[0]-v['x'], self.last_position[1]-v['y']) > 1.75:
+            self.opening = None
+            self.language.routes.cancel(self.slot)
+            self.metrics['relocated'] += 1
+            self.focus = self.track = self.aim = None
+            self.last_position = None
+            if self.current:
+                return Decision('cancel')
+        self.last_position = v['x'], v['y']
+        if frame['phase'] != 'playing':
+            self.opening = None
+            self.language.routes.cancel(self.slot)
+            return
+        if self.trip and not self.trip.action:
+            if (not self._same_trip() or self.trip.life != self.life or
+                    self.trip.place and self.trip.place == self.s['restricted'] or self.v['dead'] or
+                    not 0 <= self.now-self.last_meeting <= 35000):
+                self._end_trip('stale')
+            elif (self._trip_allowed() and not self.urgent and
+                  (self.alarm or self.trip.deferred and self.current and self.current['kind'] in ('to_alarm', 'repair'))):
+                # The meeting may end with a sabotage still active. A repair
+                # takes precedence. Remember the purpose for the original
+                # time window, never a forecast or pre-alarm input grant.
+                if not self.trip.deferred:
+                    self.trip.deferred = True
+                    self.trip.forecast = None
+                    self.language.routes.cancel(self.slot)
+                    self.language.decisions.stats['plans_deferred'] += 1
+            elif not self._routine(preview=True) or self.urgent:
+                self._end_trip('priority')
+        if self.elapsed >= 1800 or not self._routine(preview=True):
+            self.opening = None
+        self._look_ahead()
+        return self.play()

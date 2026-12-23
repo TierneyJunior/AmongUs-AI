@@ -1,0 +1,68 @@
+{
+  "commit": "afbf4e4330275c18caf4af688b8f9336c756331e",
+  "sourceProjectClosureComplete": true,
+  "missingSelectedSourceFiles": [],
+  "buildVerified": false,
+  "packageClosureVerified": false,
+  "projects": [
+    {
+      "path": "Hazel/Hazel.csproj",
+      "targetFramework": "net8.0",
+      "sourceFileCount": 51,
+      "projectReferences": [
+        {
+          "declaredInclude": "..\\Impostor.Hazel.Abstractions\\Impostor.Hazel.Abstractions.csproj",
+          "resolvedPath": "Impostor.Hazel.Abstractions/Impostor.Hazel.Abstractions.csproj",
+          "present": true
+        }
+      ],
+      "packageReferences": [
+        {
+          "name": "Microsoft.Extensions.DependencyInjection.Abstractions",
+          "declaredVersion": "8.0.0",
+          "exactConstraint": false,
+          "restored": false
+        },
+        {
+          "name": "Microsoft.Extensions.ObjectPool",
+          "declaredVersion": "8.0.0",
+          "exactConstraint": false,
+          "restored": false
+        },
+        {
+          "name": "Serilog",
+          "declaredVersion": "2.12.0",
+          "exactConstraint": false,
+          "restored": false
+        }
+      ],
+      "customImports": 0,
+      "customTargets": 0,
+      "generatePackageOnBuild": "true"
+    },
+    {
+      "path": "Impostor.Hazel.Abstractions/Impostor.Hazel.Abstractions.csproj",
+      "targetFramework": "net8.0",
+      "sourceFileCount": 4,
+      "projectReferences": [],
+      "packageReferences": [],
+      "customImports": 0,
+      "customTargets": 0,
+      "generatePackageOnBuild": "true"
+    }
+  ],
+  "externalPrerequisitesNotMaterialized": [
+    "Microsoft.NET.Sdk and net8.0 reference assemblies",
+    "Microsoft.Extensions.DependencyInjection.Abstractions 8.0.0 (to be exact-pinned and restored)",
+    "Microsoft.Extensions.ObjectPool 8.0.0 (to be exact-pinned and restored)",
+    "Serilog 2.12.0 (to be exact-pinned and restored)",
+    "Any transitive package graph, generated NuGet imports, and lockfiles for the new vendor project"
+  ],
+  "absentUpstreamConfiguration": [
+    "global.json",
+    "nuget.config",
+    "Directory.Build.targets",
+    "Directory.Packages.props",
+    "packages.lock.json"
+  ]
+}

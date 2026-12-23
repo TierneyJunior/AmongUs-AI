@@ -1,0 +1,442 @@
+role	approach	rules	meeting	objective
+Crewmate	work	-	evidence	Finish assigned routes and give reliable alibis
+Engineer	fix	vent/escape	evidence	Vent away from danger after fixing emergencies
+GuardianAngel	guard	protect/close/trust	defend	Stay by threatened survivors and protect one
+Noisemaker	bait	-	witness	Work along busy paths so a death draws attention
+Scientist	investigate	vitals/interval	compare	Recheck the roster between task stops
+Tracker	patrol	track/close/unknown	trail	Track an uncertain contact and compare routes
+Detective	investigate	note/scene/unknown	question	Note witnesses at a body and interrogate in discussion
+Judge	work	-	judge	Overrule only with evidence and the required task progress
+SpiritGuide	guard	guide/close/trust	defend	Send a permitted image to a nearby living recipient
+CrewmateEHR	work	-	evidence	Complete crew duties with emergency priority
+EngineerEHR	fix	vent/escape	evidence	Observe the personal vent timer after an escape
+GuardianAngelEHR	guard	protect/close/trust	defend	Protect a threatened living player on the ghost basis
+NoisemakerEHR	bait	-	witness	Stay within reach of likely witnesses
+ScientistEHR	investigate	vitals/interval	compare	Use charged vitals after a separation
+TrackerEHR	patrol	track/close/unknown	trail	Compare a public route claim with a tagged bearing
+DetectiveEHR	investigate	note/scene/unknown	question	Keep notes on crime scenes and ask the last witness
+JudgeEHR	work	-	judge	Check personal tasks before a decisive overrule
+SpiritGuideEHR	guard	guide/close/trust	defend	Guide a nearby survivor using a legal picture
+Addict	survive	vent/renew	evidence	Refresh survival before danger and wait out the freeze
+Adrenaline	rush	call/warning	survival	Seek an emergency meeting on a personal survival warning
+Adventurer	collect	pet/item/suspect pet/item/trust pet/item/unknown pet/item pet/recipe vent/craft	question	Collect task and light resources before crafting and using equipment
+Aid	guard	hit/fresh/trust vent/marked	defend	Mark a trusted player then vent to shield them
+Alchemist	work	act/potion	compare	Earn a potion from tasks and consume it when helpful
+Altruist	investigate	clean/revive act/scene	report	Prefer a recoverable body and switch to revival before reporting
+Analyst	investigate	hit/close/unknown stay/marked/last	compare	Stay near the chosen analyst subject until the scan ends
+Ankylosaurus	survive	-	witness	Use short safe routes to offset low speed and vision
+Astral	patrol	act/escape	question	Use a brief ghost interval to evade pursuit then replan after revival
+Autocrat	isolate	-	evidence	Finish tasks away from crowds before a possible pull
+Bane	bait	-	witness	Tempt a lone suspect to expend their role
+Battery	rush	-	evidence	Retain charges for automatic lights protection
+Beacon	group	-	witness	Stay near others through a blackout
+Benefactor	rush	-	defend	Mark commonly shared tasks early
+Bestower	escort	hit/fresh/trust	defend	Give an additional charge to a credible teammate
+Bodyguard	guard	-	defend	Keep a vulnerable ally within interception range
+Bouncer	trap	pet/room	defend	Secure a busy task room after entering
+CameraMan	patrol	act/remote	trail	Use the camera transfer away from Security
+Captain	group	-	select	Track a questionable route using the meeting selection
+Car	travel	bump/close/suspect	question	Drive into a suspect away from a task station
+Carrier	guard	pet/safe morph/marked/trust	defend	Place a safe return point before transporting a teammate
+Catcher	trap	act/traffic	compare	Place a sensor in a busy corridor and follow up after the report
+Chameleon	patrol	act/hidden act/escape	witness	Hide on danger and reveal before resuming duties
+Chef	rush	-	defend	Complete short tasks to serve meals while others are active
+Clairvoyant	investigate	act/interval	compare	Refresh enemy counts after a reported loss
+Cleanser	escort	-	cleanse	Remove harmful modifiers from a willing or trusted player
+Convener	group	act/safe	evidence	Assemble players in a safe room after separation
+CopyCat	escort	hit/revealed/friendly	defend	Copy only a visibly revealed friendly player
+Coroner	investigate	-	trail	Inspect a body and follow the resulting clue instead of repeating the report
+Crusader	guard	hit/fresh/trust	defend	Protect a likely victim before separation
+Dad	survive	vent/warning pet/earned vent/selected	survival	Fund a refill with tasks and exit the shop vent named on the personal display
+Decryptor	rush	-	question	Accumulate task letters and check public role claims
+Demolitionist	bait	-	witness	Invite attacks far from escape vents
+Deputy	patrol	hit/threat/suspect	accuse	Handcuff a plausible attacker near a witness
+Detour	isolate	-	evidence	Keep vulnerable crew out of the deflection radius
+Dictator	work	-	dictate	Reserve the decisive vote for compelling evidence
+Doctor	investigate	vitals/interval	compare	Check charged vitals and compare deaths with public reports
+DonutDelivery	escort	hit/fresh/unknown	witness	Distribute one donut per new contact
+Doorjammer	trap	pet/room	defend	Keep a frequently used path open during repairs
+DoubleAgent	patrol	-	trail	Blend into traffic and check conflicting routes without assuming impostor allies
+Drainer	patrol	vent/suspect_vent	accuse	Drain a network only after a suspect was seen entering
+Druid	trap	act/traffic	trail	Place delayed triggers off the usual task line
+Electric	rush	-	defend	Complete tasks rapidly to interrupt killers
+Enigma	investigate	-	compare	Combine a personal report clue with task progress
+Escort	guard	hit/threat/suspect	accuse	Block a likely attacker before danger
+Evader	fix	-	evidence	Move during sabotages to use cover while repairing
+Express	travel	-	witness	Chain task destinations during the speed boost
+Farmer	work	pet/harvest pet/earned	evidence	Sow the displayed seed after working and harvest a grown planting after a meeting
+Forensic	investigate	-	compare	Report first and cross-check visible forensic clues
+FortuneTeller	rush	-	select	Earn precise checks by finishing tasks before investigating voters
+Gardener	trap	pet/room	defend	Plant near vulnerable traffic and return after a meeting
+Gaulois	escort	hit/fresh/trust	defend	Boost a trusted worker once
+Goose	patrol	honk/threat/suspect	accuse	Disrupt a pursuer then release before a repair
+Grappler	rush	-	defend	Keep a charge for the first attack after the meeting
+Grenadier	guard	act/danger	defend	Flash when a vulnerable player is cornered
+MeetingManager	group	-	audit	Compare reported guesses and public meeting outcomes
+Guardian	rush	-	witness	Finish tasks before moving into exposed paths
+Hacker	investigate	act/interval	compare	Read the portable occupancy summary after the crowd separates
+Helper	rush	-	defend	Advance crew tasks while retaining personal task permission
+Ignitor	work	-	evidence	Space nearby task completions to renew vision
+Imitator	investigate	-	imitate	Choose an eligible dead witness for imitation
+Insight	rush	-	audit	Cross-check personal task revelations against claims
+Inspector	investigate	-	compare_pair	Compare a suspected attacker with a trusted witness
+Investigator	patrol	hit/close/unknown stay/marked/last	select	Remain with the reveal subject and reassess visible signs
+Inquirer	investigate	-	inquire	Check a public role claim without trusting it first
+Inquisitor	group	-	select	Check what the most informed voter knows
+Jailor	guard	hit/threat/suspect	jail	Detain a suspect and request their route during jail
+Journalist	investigate	-	note	Preserve a witnessed fact for a later death note
+LazyGuy	rush	-	witness	Finish the single task before scouting
+Leery	patrol	stay/fresh/unknown	compare	Maintain one nearest contact through the warning delay
+Lighter	investigate	act/dark	trail	Increase vision during a blackout or pursuit
+Lookout	patrol	pet/obscured pet/interval	compare	Use displayed identifiers to check a disguised sighting
+LovingCrewmate	escort	stay/close/partner	partner	Protect the marked partner and avoid risky accusations
+Luckey	bait	-	witness	Move within sight of witnesses without assuming a dodge
+Markseeker	investigate	-	mark	Designate a disputed contact before death
+Marshall	rush	-	reveal	Finish tasks to earn the public reveal
+Mathematician	group	-	math	Ask a low-cost sum to share a charge
+Mayor	work	act/crisis	weighted	Call a meeting only with evidence and weight a decisive vote
+Mechanic	fix	pet/critical vent/escape	defend	Try the enabled remote repair, otherwise resolve the nearest active panel
+Medic	guard	hit/fresh/trust	defend	Shield a trusted worker before resuming tasks
+Medium	investigate	-	medium	Ask a yes or no question after contacting a reported victim
+Merchant	rush	-	defend	Earn protection by selling add-ons through completed tasks
+Mole	patrol	act/escape	trail	Reorient after random vent relocation
+Monarch	escort	hit/fresh/trust	weighted	Knight a trusted player without duplicating a golden mark
+Mortician	investigate	-	trail	Compare the last known contact from a report with a route claim
+NiceEraser	patrol	-	erase	Remove a suspected attacker's ability at the meeting
+NiceGuesser	investigate	-	guess	Require both strong evidence and a plausible specific role claim
+Nightmare	fix	-	witness	Exploit lights immunity to restore power first
+Negotiator	escort	-	negotiate	Choose a suspect for negotiation while protecting allies
+Observer	guard	-	compare	Watch for protection animations after the first vote
+Operative	fix	act/critical	defend	Extend the crew response to a critical sabotage
+Oracle	investigate	-	select	Cross-check an uncertain faction reading with direct evidence
+Oxyman	survive	act/renew	survival	Refill at a vent before running out of air
+Pacifist	guard	act/danger	defend	Reset kill timers during a chase or after finding a body
+Paranoid	investigate	act/crisis	accuse	Call an emergency on a witnessed attack
+Perceiver	patrol	act/traffic	compare	Sample nearby threats in a crowd
+PortalMaker	travel	pet/paired	defend	Link two separated locations with permanent portals
+President	group	-	decree	Distribute support then seek information in later meetings
+Prosecutor	investigate	-	prosecute	Prosecute only with direct evidence to limit the risk of a wrong verdict
+Psychic	investigate	-	shortlist	Treat the displayed red set as a group clue rather than individual guilt
+Rabbit	rush	-	trail	Follow brief post-task bearings and check them against sightings
+Randomizer	survive	-	survival	Recheck controls after an unexpected personal effect
+Retributionist	guard	hit/fresh/trust	retribute	Camp a possible victim and reassess suspects after a death
+Revenant	rush	-	compare	Complete personal tasks before expecting to appear alive at votes
+Rhapsode	patrol	act/danger	trail	Block vent and disguise escapes in an active pursuit
+Ricochet	survive	-	reflect	Select a likely attacker to prevent a personal kill next round
+Safeguard	work	-	witness	Time dangerous crossings just after a task
+Scanner	patrol	vanish/traffic	compare	Sweep a populated route for hidden players
+Scout	patrol	-	mark	Follow the tracked bearing to check a suspect's alibi
+SecurityGuard	fix	act/safe	defend	Prevent sabotage as the crew departs for work
+Sensor	fix	-	trail	Use the brief sabotage bearing to choose whom to question
+Sentinel	guard	act/traffic	defend	Patrol occupied areas and intercept nearby killers
+Sentry	investigate	pet/marked pet/room	compare	Monitor a busy room and request a second reading
+Sheriff	patrol	hit/proven/suspect	accuse	Restrict shots to strong attacker evidence
+Shiftguard	patrol	-	trail	Check personal transformation warnings against route claims
+Snitch	rush	-	reveal	Rush the final task to turn a personal warning into a reveal
+Socialite	guard	hit/fresh/trust	invite	Protect a threatened target and admit only trusted guests
+Soothsayer	investigate	-	predict	Predict a likely killer before a possible death
+Spiritualist	patrol	-	trail	Follow post-meeting ghost guidance while treating it as unverified
+Speedrunner	rush	-	evidence	Prioritize short tasks for a personal crew finish
+SpeedBooster	rush	-	defend	Spread speed bonuses through quick task completions
+Spy	bait	-	compare	Separate an activation on oneself from proof of murder
+SuperStar	group	-	witness	Stay near at least two other players
+Survivor	survive	act/danger hit/finished/suspect	weighted	Take the shield before a late task-earned attack
+Swapper	investigate	-	swap	Divert a threatened ally's votes to an evidenced killer
+Tar	bait	pet/danger	witness	Root in response to pursuit away from emergencies
+TaskManager	rush	-	audit	Use displayed crew progress to focus on the task win
+Telecommunication	fix	act/blocked	trail	Check device use against claimed locations and clear doors
+Telekinetic	survive	vent/cycle pet/budget	survival	Select safe boost modes and spend only within the visible timer budget
+Tether	escort	act/escape	tether	Link to a trusted survivor and retreat to them next round
+TimeManager	survive	-	question	Keep the full discussion window by surviving
+TimeMaster	guard	act/recent	defend	Rewind quickly on witnessing a death
+ToiletMaster	trap	pet/room	compare	Offer random effects at high-traffic stations
+Tornado	trap	pet/threat	accuse	Place a displacement hazard behind a pursuer
+Transmitter	work	-	witness	Reacquire the room and witnesses after each task teleport
+Transporter	rush	morph/finished/trust morph/second/unknown	defend	After tasks swap a vulnerable ally with a safer contact
+Tracefinder	investigate	vitals/interval	trail	Check vitals between body searches and follow death indicators
+Tree	trap	pet/lone_suspect	accuse	Avoid harming witnesses when dropping on a suspect
+Tunneler	travel	pet/safe pet/escape	defend	Mark a safe return location before leaving the group
+Unshifter	patrol	hit/disguise/suspect	compare	Test a suspicious disguise before relying on identity
+Vacuum	investigate	act/interval	report	Collect future bodies from a safe station
+Ventguard	trap	vent/fresh_vent	trail	Block an unsealed vent near traffic
+Veteran	bait	act/danger	witness	Alert when a possible attacker closes in
+Vigilante	patrol	hit/proven/suspect	accuse	Spend the single shot only on a substantiated threat
+Whisperer	investigate	pet/soul	trail	Consult a nearby soul after a meeting
+Witness	investigate	hit/close/unknown	compare	Check recent kills on an uncertain contact and remember the result
+Wizard	escort	hit/primed/trust vanish/tune pet/stat	defend	Choose and tune a permanent buff before applying it to a trusted player
+Impostor	ambush	strike/lone/prey vent/escape	cover	Separate victims with sabotage and leave after an isolated kill
+Phantom	stealth	vanish/escape strike/lone/prey	alibi	Wait for visibility to return before a kill
+Shapeshifter	frame	morph/unseen/unknown strike/lone/prey revert/escape	divert	Shift privately and retire the disguise after leaving
+Viper	stealth	strike/lone/prey vent/escape	alibi	Leave time for the body to dissolve before returning
+ImpostorEHR	ambush	strike/lone/prey vent/escape	cover	Coordinate ordinary kills with disruption
+PhantomEHR	stealth	vanish/escape strike/lone/prey	alibi	Go invisible to break witness contact and regroup
+ShapeshifterEHR	frame	morph/unseen/unknown strike/lone/prey revert/escape	divert	Find a quiet place for a disguise before closing
+ViperEHR	stealth	strike/lone/prey vent/escape	cover	Keep witnesses away while the acid takes effect
+Abyssbringer	trap	act/traffic strike/lone/prey	alibi	Place hazards near traffic and move out of their pull
+Ambusher	hunt	act/close/prey stay/hidden/last strike/lone/prey	alibi	Maintain proximity through the invisibility window
+Anonymous	frame	morph/recent/unknown strike/lone/prey	divert	Force a report only after a victim is down
+AntiAdminer	ambush	act/device strike/lone/prey	cover	Pressure device users while avoiding direct observation
+Arrogance	hunt	strike/lone/prey	alibi	Reevaluate the shorter cooldown after each elimination
+Assumer	frame	strike/lone/prey	assume	Estimate votes for the most discussed public suspect
+Augmenter	ambush	morph/fresh/unknown strike/marked/prey	divert	Mark a remote target before attacking a different player
+Bard	frame	strike/lone/prey	divert	Seek an ejection to earn a shorter kill timer
+Blackmailer	frame	hit/fresh/unknown double/lone/prey	bloc	Bind a second vote before choosing the voting target
+Bomber	ambush	act/outnumber strike/lone/prey	cover	Explode only when the exchange favors surviving allies
+BountyHunter	hunt	strike/designated/marked strike/fallback/prey	alibi	Pursue the visibly assigned bounty before taking a penalty
+Butcher	ambush	strike/lone/prey vent/escape	divert	Leave the scene of the duplicated bodies immediately
+Camouflager	frame	act/traffic strike/obscured/prey revert/escape	divert	Confuse a group before attacking
+Capitalist	frame	hit/fresh/unknown double/lone/prey	cover	Burden workers early and switch to a lethal attack in isolation
+Cantankerous	hunt	strike/points/prey	divert	Seek an ejection before spending an earned kill point
+Catalyst	stealth	strike/lone/prey vent/escape	alibi	Earn team bonuses then stay alive to preserve them
+Centralizer	trap	act/safe act/marked strike/lone/prey	cover	Stage a rally away from expected repair traffic
+Chainbinder	trap	act/pair/prey strike/lone/prey	divert	Bind a pair before pulling them apart with a diversion
+Changeling	stealth	cycle/unselected commit/selected/unknown	cover	Choose a new impostor specialty and refresh plans on conversion
+Chronomancer	ambush	strike/charged/prey	alibi	Wait for a meaningful charge before a kill
+Cleaner	stealth	clean/scene strike/lone/prey	alibi	Clean a reachable body once the kill timer permits
+ClockBlocker	hunt	strike/lone/prey	cover	Exploit extended post-meeting emergency cooldowns
+Commander	frame	cycle/unselected morph/selected/prey strike/lone/prey	bloc	Pick a command before executing through the disguise menu
+Consigliere	hunt	hit/fresh/unknown double/lone/prey	alibi	Inspect unknown contacts before spending a normal kill
+Consort	ambush	hit/fresh/unknown double/lone/prey	cover	Block an active threat before an isolated attack
+Councillor	frame	strike/lone/prey	execute	Conceal a trial against the most credible opponent
+Crewpostor	rush	-	alibi	Finish each task only beside a suitable victim when possible
+CursedWolf	bait	strike/lone/prey	alibi	Invite a counterattack while protection remains
+Deathpact	frame	morph/fresh/unknown strike/lone/prey	divert	Mark different contacts before disrupting their reunion
+Devourer	stealth	morph/fresh/unknown strike/lone/prey	alibi	Change unmarked appearances to reduce the attack delay
+Disperser	ambush	act/traffic strike/lone/prey	cover	Scatter groups near critical repairs and attack a straggler
+Duellist	hunt	morph/armed/prey strike/close/prey	alibi	Initiate a duel only when the kill is ready
+Dazzler	stealth	morph/fresh/unknown strike/lone/prey	alibi	Reduce vision on different non-allies and survive
+Echo	frame	morph/unseen/prey revert/marked	divert	Choose a quiet swap location and revert after the swap
+Escapist	stealth	act/safe strike/lone/prey act/escape	cover	Prepare a remote return location before attacking
+EvilEraser	hunt	strike/lone/prey	erase	Remove the power of a credible opponent before the next round
+EvilGuesser	frame	strike/lone/prey	guess	Use specific public role claims for selective guesses
+EvilTracker	hunt	morph/fresh/unknown strike/designated/marked strike/lone/prey	cover	Choose a tracking subject and follow the visible bearing
+Exclusionary	frame	hit/fresh/unknown double/lone/prey	divert	Isolate witnesses before committing an attack
+Exorcist	stealth	strike/lone/prey	exorcise	Silence discussion and avoid speaking through the effect
+Fabricator	frame	strike/lone/prey	fabricate	Prepare a misleading death reason for the following attack
+Fakeshifter	frame	morph/fresh/unknown strike/lone/prey	divert	Disrupt a public identity before rejoining traffic
+Fireworker	trap	act/firework strike/lone/prey	cover	Plant at separated stations and retreat before detonation
+Forger	frame	strike/lone/prey	forge	Set a plausible false role on a prospective victim
+Framer	frame	hit/fresh/unknown double/lone/prey	divert	Frame a likely subject of investigation
+Freezer	ambush	morph/close/prey strike/lone/prey	alibi	Freeze a moving victim away from witnesses
+Frightener	frame	morph/scene/unknown strike/lone/prey	divert	Alarm a likely reporter near a body
+Gambler	survive	strike/lone/prey	alibi	Refresh controls and escape plans after each randomized effect
+Gangster	hunt	hit/fresh/unknown strike/spent/prey	bloc	Recruit openly eligible non-allies before switching to attacks
+Gatekeeper	trap	act/room strike/lone/prey	alibi	Monitor occupied rooms to choose a low-traffic approach
+Generator	stealth	revert/spent strike/charged/prey vent/escape morph/surplus/unknown	cover	Bank enough charge for an attack, budget vents and sabotage, revert before draining the reserve
+Godfather	frame	strike/lone/prey	designate	Vote-mark a vulnerable target for a possible renegade conversion
+Greedy	hunt	strike/lone/prey	alibi	Alternate pressure with retreat as the personal kill delay changes
+Hangman	hunt	morph/unseen/unknown strike/shifted/prey strike/fallback/prey	alibi	Strangle during a disguise to avoid leaving evidence
+Hitman	hunt	morph/fresh/prey strike/marked/last	cover	Mark a victim and commit to it until the next meeting
+Hypnotist	ambush	act/recent strike/lone/prey	alibi	Suppress immediate reports after an attack
+Hypocrite	rush	-	cover	Finish the final personal task while alive
+Inhibitor	ambush	strike/peace/prey	cover	Hold sabotage while waiting for a valid attack
+Kamikaze	hunt	hit/fresh/unknown double/lone/prey	cover	Mark multiple victims before risking death
+Kidnapper	ambush	morph/unseen/prey strike/lone/prey	alibi	Bring a distant player to an isolated position
+KillingMachine	hunt	strike/close/prey	alibi	Chase continuously without venting reporting or disrupting systems
+Lightning	hunt	hit/fresh/prey stay/marked/last	alibi	Keep potential rescuers apart from a quantum ghost
+Librarian	trap	act/scene strike/lone/prey	alibi	Silence near a potential report and leave once exposed
+Loner	stealth	strike/lone/prey	recruit	Select a partner using a legal meeting role choice
+LovingImpostor	escort	stay/close/partner strike/lone/prey	partner	Avoid exposing or targeting the marked lover
+Lurker	stealth	vent/cooling strike/lone/prey	alibi	Vent between kills to accelerate recovery
+Mafioso	hunt	vent/fresh_vent strike/lone/prey	divert	Seek experience through new vents and sabotage
+Mastermind	frame	hit/fresh/unknown double/lone/prey	divert	Manipulate unknown players before taking an isolated kill
+Nemesis	stealth	strike/lone/prey	revenge	Wait for permission to kill and retaliate after death
+Mercenary	hunt	strike/urgent/prey strike/lone/prey	alibi	Relax isolation preferences near a personal deadline
+Miner	stealth	vent/fresh_vent strike/lone/prey act/escape	cover	Keep an escape vent available for recall
+Morphling	frame	morph/unseen/unknown strike/shifted/prey revert/escape	divert	Remain disguised for the attack
+Ninja	stealth	hit/fresh/prey act/marked	alibi	Teleport to a marked opponent after leaving the scene
+Nuker	ambush	act/outnumber	cover	Sacrifice for an allied finish without attempting a regular kill
+Nullifier	frame	hit/fresh/unknown double/lone/prey	cover	Drain new contacts and reserve normal attacks for isolation
+Obstructer	hunt	strike/critical/prey strike/lone/prey	alibi	Cause disruption before approaching slowed targets
+Occultist	investigate	clean/revive act/scene strike/lone/prey	cover	Switch into revive mode before using a body to recruit
+Overheat	stealth	act/hot strike/lone/prey	alibi	Cool before overheating but preserve attack pressure
+Parasite	ambush	strike/lone/prey vent/escape	cover	Combine disruption and a vent retreat
+Penguin	hunt	hit/fresh/prey hit/drag/last	alibi	Drag an isolated victim out of traffic and finish
+Perplexer	frame	morph/fresh/unknown strike/lone/prey	divert	Invert a moving contact near a diversion
+Postponer	stealth	strike/lone/prey vent/escape	alibi	Depart before the delayed body appears
+Psychopath	hunt	bump/armed/prey	alibi	Approach the chosen victim as the automatic attack comes ready
+Puppeteer	frame	hit/fresh/prey double/lone/prey	divert	Send a manipulated player back toward a group
+QuickShooter	ambush	act/store strike/lone/prey	cover	Store unused ready shots away from targets
+Renegade	escort	strike/lone/prey	bloc	Assist visible allies and distract their accusers
+RiftMaker	travel	act/paired strike/lone/prey	alibi	Link distant escape points before a kill
+Saboteur	hunt	strike/critical/prey	alibi	Force a disruption and attack only during the alarm
+Sapper	trap	act/room strike/lone/prey	cover	Leave a timed bomb near traffic and clear the blast
+Scavenger	hunt	hit/lone/prey stay/marked/last	alibi	Remain near a channelled victim until the bodyless kill resolves
+Silencer	frame	morph/fresh/unknown vanish/fresh/unknown hit/fresh/unknown double/lone/prey strike/lone/prey	divert	Silence one visible rival with the assigned button and use the correct kill mode
+Sniper	stealth	act/aim/prey act/lined/last strike/lone/prey	alibi	Align two shooting positions with a visible target before firing
+SoulCatcher	stealth	morph/escape/unknown strike/lone/prey	alibi	Swap places with an eligible target on escape
+Stasis	ambush	act/traffic strike/obscured/prey	cover	Freeze witnesses when an attack becomes possible
+Swapster	frame	morph/fresh/prey morph/second/unknown strike/lone/prey	divert	Force two different contacts to exchange places
+Swiftclaw	hunt	act/chase strike/lone/prey	alibi	Dash to catch an isolated moving target
+Swooper	stealth	act/close/prey strike/hidden/prey strike/lone/prey	alibi	Close invisibly while permission to strike remains
+Stealth	ambush	act/traffic strike/obscured/prey strike/lone/prey	alibi	Blind potential witnesses near the victim
+TimeThief	survive	strike/lone/prey vent/escape	cover	Keep the meeting penalty in force by staying alive
+Transposer	frame	morph/fresh/prey morph/second/unknown strike/lone/prey	divert	Exchange the appearances of two distinct players
+Trapster	trap	act/room strike/lone/prey	alibi	Set report traps off the escape path
+Trickster	frame	strike/lone/prey	alibi	Blend with crew investigations without assuming immunity
+Twister	ambush	act/traffic strike/lone/prey	divert	Break clusters before selecting an isolated arrival
+Tyrant	frame	hit/fresh/unknown double/lone/prey	bloc	Degrade the votes of different opponents
+Undertaker	stealth	hit/fresh/prey act/remote_mark	alibi	Move away before summoning a marked victim
+Vampire	stealth	hit/lone/prey vent/escape	alibi	Bite before leaving to establish a later alibi
+Venerer	ambush	act/earned strike/lone/prey	cover	Activate accumulated powers after a successful kill
+Ventriloquist	frame	strike/lone/prey	puppet	Give a selected player a short deceptive alibi
+Vindicator	frame	strike/lone/prey	bloc	Weight a coordinated diversion with extra votes
+Visionary	hunt	morph/earned/unknown strike/lone/prey	cover	Spend earned reveals on unknown alignments
+Warlock	frame	hit/fresh/prey act/marked double/lone/prey	alibi	Trigger a curse once the victim has rejoined traffic
+Wasp	stealth	hit/fresh/prey	cover	Sting several targets and survive the next meeting
+Wildling	hunt	morph/unseen/unknown strike/lone/prey	alibi	Exploit short post-kill immunity without relying on vents
+Wiper	trap	act/wipe	cover	Wipe an occupied room only outside alarms and away from allies
+Witch	frame	cycle/spell hit/fresh/prey	cover	Prefer spells on new opponents before a vote
+YinYanger	trap	hit/pairmark/prey strike/complete/prey	cover	Mark a pair likely to meet before normal attacks
+Zombie	ambush	strike/close/prey	divert	Hold a high traffic junction as movement slows
+Augur	investigate	-	guess	Use the free first guess on a specific claim and stop after a miss
+Banshee	ambush	vanish/traffic	cover	Screech near opponents and favor isolated groups when enhanced
+CovenLeader	hunt	strike/lone/prey	bloc	Exploit the personal extended range when the book is held
+CovenMember	escort	-	bloc	Protect surviving allies and refresh actions on leadership succession
+Death	hunt	strike/close/prey	cover	Press the short cooldown after a reaper conversion
+Dreamweaver	survive	hit/fresh/unknown	alibi	Weave unmarked targets and protect the delayed effect by surviving
+Empress	guard	pet/danger vanish/spell hit/buff/ally double/book/prey hit/fresh/prey	empower	Alternate book empowerment meetings and select spells by allegiance
+Enchanter	frame	double/book/prey hit/fresh/unknown	divert	Enchant new opponents or use the enhanced lethal input
+Goddess	bait	vanish/danger strike/book/prey	cover	Stone attackers on contact and seek direct victims when enhanced
+Illusionist	frame	double/book/marked morph/second/unknown hit/fresh/prey	divert	Sample one identity and morph another into it
+MoonDancer	escort	vanish/safe double/book/prey hit/fresh/ally hit/fresh/prey double/lone/prey	cover	Grant allied bonuses and steal enemy modifiers
+Poache	stealth	hit/fresh/prey	bloc	Deny opponents a vote and leave before lethal poison resolves
+PotionMaster	guard	hit/fresh/ally hit/fresh/prey	bloc	Shield visible allies first then reveal or kill opponents
+Reaper	hunt	hit/fresh/prey	cover	Curse different opponents and transition to Death on promotion
+Shadow	stealth	vanish/traffic double/book/prey hit/fresh/ally	alibi	Camouflage allies before escaping under enhanced invisibility
+Siren	hunt	vanish/close/prey strike/book/prey	cover	Stay near a group to accumulate repeated hearings
+SpellCaster	survive	hit/fresh/prey	cover	Spread hexes across the remaining population and survive a meeting
+Summoner	investigate	strike/book/prey	summon	Revive an eligible dead contact for a limited attack window
+Timelord	escort	strike/book/prey hit/fresh/ally hit/fresh/prey	cover	Refresh an ally before resetting a rival
+VoodooMaster	hunt	hit/fresh/prey	divert	Trigger an opponent's own power before a possible enhanced kill
+Wyrd	frame	morph/fresh/unknown strike/book/prey	cover	Spread delayed marks among likely task workers
+Accumulator	rush	pet/accumulated strike/lone/prey	alibi	Build cooldown reductions before turning into a killer
+Agitator	stealth	hit/once/prey vent/escape	divert	Pass the bomb once per meeting then break contact
+Amnesiac	investigate	clean/scene hit/fresh/unknown	survival	Copy using the enabled input and rebuild the inherited plan
+Amogus	hunt	act/form strike/lone/prey act/escape	cover	Switch form before attacking and account for level changes
+Arsonist	hunt	act/ignite hit/ignite/doused stay/channel/last hit/fresh/dry	alibi	Stay with an undoused subject then ignite on an eligible cue
+Auditor	frame	cycle/unselected hit/fresh/unknown	divert	Audit new contacts before disrupting crew vision
+Backstabber	work	strike/defect/friendly	evidence	Keep the crew win by default and change sides only on clear late pressure
+Bandit	hunt	hit/fresh/prey double/lone/prey	alibi	Collect an add-on before resorting to direct kills
+Bargainer	collect	shop/earned strike/lone/prey	alibi	Earn money from a kill or sabotage and leave a device with an affordable useful item
+Beehive	hunt	hit/fresh/prey double/lone/prey	alibi	Sting stationary contacts and take direct kills in isolation
+Berserker	hunt	strike/urgent/prey strike/lone/prey	alibi	Spend rising strength before a lethal excess
+Blockade	trap	act/room strike/lone/prey	alibi	Drop barriers along escape routes before ambushing
+BloodKnight	hunt	strike/lone/prey	cover	Time risky crossings to the personal post-kill shield
+Bubble	trap	hit/fresh/prey	alibi	Encase a group member and retreat before the explosion
+Chemist	collect	hit/equipped/prey pet/mix shop/recipe vent/supply strike/lone/prey	alibi	Restock through vents and make displayed affordable items before using a ready special attack
+Cherokious	rush	pet/bullets/prey	alibi	Earn ammunition with tasks before petting near one victim
+Clerk	investigate	-	tax	Check an inactive worker and favor task completion over ejections
+Collector	group	-	collect	Vote where public discussion predicts the largest following
+Curser	frame	double/revealed/friendly hit/fresh/unknown	divert	Learn alignments and debuff revealed crew
+Dealer	group	hit/fresh/unknown	survival	Distribute to different players until the personal quota is met
+Deathknight	escort	hit/designated/marked	bloc	Complete conversions on targets marked by the Necromancer
+Demon	hunt	hit/focus/last hit/close/prey	alibi	Concentrate repeated damage on one opponent
+Doppelganger	stealth	strike/clear/prey	alibi	Avoid camouflage and reconsider public identity after each kill
+Doomsayer	investigate	-	guess	Collect specific public claims for cumulative correct guesses
+Duality	rush	strike/kill_turn/prey	alibi	Alternate urgent attacks with one task under the visible timer
+Eclipse	hunt	strike/lone/prey	cover	Expand patrols as kills improve the personal view
+Enderman	ambush	act/safe strike/lone/prey	alibi	Mark a safe return before exposing a position
+Evolver	hunt	pet/upgrade strike/lone/prey	alibi	Select an advantageous post-meeting upgrade before timeout
+Executioner	frame	-	exile	Focus public suspicion on the diamond-marked target
+Explosivist	hunt	act/chase stay/marked/last	alibi	Approach a crowd during the carried bomb countdown
+Follower	escort	hit/fresh/trust stay/marked/last	partner	Follow a credible survivor and support their continued survival
+Gaslighter	hunt	hit/benefit/trust hit/harm/prey	alibi	Alternate aid and aggression according to the current round mode
+Glitch	hunt	hit/fresh/prey double/lone/prey	alibi	Disable a threatening player before a direct attack
+God	survive	-	survival	Avoid displayed killers and preserve personal survival
+Hater	hunt	strike/eligible/recruit	survival	Only risk the attack against a visibly qualifying role or lover
+HeadHunter	hunt	strike/designated/marked strike/fallback/prey	alibi	Prioritize the current marked list and discard it after meetings
+HexMaster	hunt	cycle/spell hit/fresh/prey double/lone/prey	alibi	Hex unmarked players and attack in isolation
+Hookshot	ambush	hit/fresh/prey vent/remote_mark act/marked double/lone/prey	alibi	Select teleport direction before approaching a marked enemy
+Impartial	hunt	strike/quota/prey	alibi	Prioritize visible alignments that still satisfy a quota
+Infection	group	hit/traffic/prey stay/channel/last	survival	Seed in traffic and allow proximity to spread infection
+Innocent	bait	hit/witnessed/suspect	exile	Force a suspect to kill in front of other potential voters
+Investor	escort	hit/fresh/trust	partner	Spread investments among credible likely winners
+Jackal	hunt	hit/fresh/unknown strike/lone/prey	bloc	Recruit a successor when permitted before seeking majority
+Jackpot	hunt	morph/safe/unknown strike/lone/prey	alibi	Start a domain with sufficient funds before the next engagement
+Jester	bait	vent/traffic	provoke	Appear suspicious in public and encourage a vote against oneself
+Jinx	bait	strike/lone/prey	alibi	Seek counterattack opportunities while curse charges last
+Juggernaut	hunt	strike/lone/prey	alibi	Shorten the wait after each successful kill
+Lawyer	escort	stay/close/partner	partner	Defend the designated client during discussion
+Magician	hunt	card/earned strike/lone/prey	alibi	Play the displayed card between eliminations
+Magistrate	frame	act/once	court	Call court for the next meeting and use the extra votes against crew
+Maverick	survive	strike/lone/prey vent/escape	survival	Preserve survival while eliminating isolated threats
+Medusa	stealth	clean/scene strike/lone/prey	alibi	Stone unattended bodies with a ready kill timer
+Mycologist	hunt	strike/infected/marked act/traffic	alibi	Infect nearby groups and attack only an infected player
+NecroGuesser	investigate	-	necro	Compare previous claims of dead players before guessing
+Necromancer	hunt	hit/fresh/unknown	bloc	Recruit a Deathknight then signal further conversions
+Nonplus	ambush	act/traffic strike/obscured/prey strike/lone/prey	alibi	Blind nearby witnesses and close in
+NoteKiller	investigate	act/interval	deathnote	Assemble visible parts of the in-game alias before using the notebook
+Opportunist	survive	-	survival	Stay away from danger and prefer low-risk ballots
+Patroller	patrol	card/room vent/escape strike/lone/prey	alibi	Request the personal boost list, then favour cooled or extended-range rooms
+Pawn	rush	-	choose	Select an enabled role before finishing tasks and replan after promotion
+Pelican	hunt	hit/lone/prey vent/escape	alibi	Swallow away from witnesses then survive until a meeting
+Pestilence	hunt	strike/close/prey	alibi	Close on opponents after the plague transformation
+Specter	rush	bump/finished/suspect	witness	Finish tasks before deliberately seeking a dangerous contact
+Pickpocket	hunt	strike/lone/prey	weighted	Accumulate vote power and protect it with a plausible alibi
+PlagueBearer	hunt	hit/fresh/prey	alibi	Mark different opponents and wait for the confirmed transformation
+Poisoner	stealth	hit/lone/prey vent/escape	alibi	Leave a poisoned victim before the delayed death
+Postman	deliver	hit/designated/marked	survival	Deliver only to the exact named recipient then reread the route
+Predator	hunt	strike/eligible/quarry	survival	Demand a visible match between a qualifying role and the opponent
+Provocateur	hunt	hit/once/suspect	accuse	Choose a likely losing target for the single provocation
+Pulse	hunt	strike/lone/prey	alibi	Adjust pressure to the alternating delays and meeting reset
+Pursuer	survive	hit/threat/suspect	survival	Blank likely attackers before retreating
+Pyromaniac	hunt	double/marked/last hit/fresh/prey	alibi	Douse an isolated subject before taking the reduced-delay kill
+Quarry	stealth	morph/fresh/prey vent/escape strike/lone/prey	alibi	Force a hunt and avoid the selected pursuer
+QuizMaster	hunt	hit/fresh/unknown	question	Ask different opponents and await visible quiz outcomes
+Reckless	hunt	strike/lone/prey	alibi	Chain kills before the next cooldown reset
+Revolutionist	hunt	vent/ignite stay/channel/last hit/fresh/unknown	survival	Recruit by proximity and vent on reaching the required count
+Ritualist	hunt	hit/fresh/unknown double/lone/prey	alibi	Reveal subjects before using normal lethal inputs
+Rogue	hunt	pet/objective vent/objective strike/lone/prey	alibi	Follow the personal bonus objective without neglecting eliminations
+Romantic	escort	hit/once/trust hit/danger/unknown stay/close/partner	partner	Choose a partner then trigger shields against immediate danger
+RoomRusher	travel	vent/urgent	survival	Route to the displayed room before timeout and refresh on arrival
+RouleteGrandeur	stealth	vent/risk card/low_risk strike/lone/prey	alibi	Prefer a single low-risk spin before seeking the next kill
+RuthlessRomantic	hunt	strike/lone/prey	alibi	Replace the former partner objective with last-survivor play
+Samurai	hunt	stay/channel/last hit/fresh/prey	alibi	Hold a delayed strike in range for the faster cooldown
+SchrodingersCat	bait	bump/close/suspect	witness	Invite an attack and rebuild allegiances after conversion
+Seamstress	frame	morph/fresh/prey morph/second/unknown strike/lone/prey	alibi	Link distinct opponents and act on one before the link breaks
+SerialKiller	hunt	strike/lone/prey vent/escape	alibi	Seek isolated kills until no rival remains
+Sharpshooter	hunt	act/chase bump/marked/last	alibi	Aim at a seen opponent before a blind dash and reorient on return
+Shifter	investigate	hit/close/unknown	survival	Acquire a viable role and fully replace the old strategy
+Sidekick	hunt	strike/lone/prey	bloc	Help a visible Jackal and watch for succession
+Simon	hunt	card/cycle hit/fresh/prey vent/marked double/lone/prey	alibi	Vary the order between meetings then mark and vent to issue it once
+Slenderman	hunt	bump/close/prey strike/close/prey	alibi	Approach to blind a victim then attack at close range
+SoulCollector	hunt	hit/lone/prey	alibi	Treat collected targets as unavailable until a meeting
+SoulHunter	hunt	strike/designated/marked hit/once/prey	alibi	Mark an opponent and prioritize the timed post-meeting pursuit
+Spider	trap	act/room strike/trapped/prey strike/lone/prey	alibi	Return to visible web warnings before the release
+Spirit	frame	morph/fresh/prey morph/second/unknown strike/lone/prey	alibi	Place candles on two different contacts and anticipate redirection
+Spiritcaller	hunt	hit/lone/prey	alibi	Earn spirit support through attacks and protect allied spirits
+Sprayer	trap	card/room strike/lone/prey	alibi	Place repeated hazards across common task paths
+Stalker	stealth	strike/lone/prey	alibi	Use the post-kill blackout as cover without venting
+Starspawn	frame	hit/fresh/unknown	daybreak	Isolate targets and deny meeting powers during a risky vote
+Cultist	escort	hit/fresh/unknown	bloc	Charm likely non-neutral players and protect the growing group
+Sunnyboy	survive	vitals/interval	survival	Track deaths and preserve the personal end condition
+Tank	travel	vent/fresh_vent	survival	Visit every accessible vent once before revisiting
+Technician	fix	vent/escape	evidence	Prioritize distinct repairs and monitor personal points
+Terrorist	rush	bump/finished/suspect	provoke	Complete tasks before inviting a lethal attack or ejection
+Thanos	hunt	act/stone strike/lone/prey	alibi	Use collected stones when their availability is displayed
+Thief	investigate	hit/eligible/suspect	survival	Steal a supported attacking role on strong evidence
+Tiger	hunt	card/traffic strike/obscured/prey strike/lone/prey	alibi	Enrage before striking a group
+Traitor	hunt	strike/lone/prey	unmask	Avoid attacking known impostors and remove them through voting
+Tremor	hunt	bump/doom/prey strike/close/prey	alibi	Intensify contact as the doom timer expires
+Vector	travel	vent/interval	survival	Revisit an available vent once the personal delay ends
+Vengeance	hunt	strike/designated/marked strike/lone/prey	alibi	Reacquire the attacker after forced relocation
+VengefulRomantic	hunt	strike/designated/marked	accuse	Spend the only shot on the lover's identified killer
+Virus	stealth	strike/lone/prey	alibi	Leave infected bodies for crew reporters and survive the vote
+Vortex	ambush	hit/lone/prey	alibi	Prepare for a remote report near a vent
+Vulture	investigate	clean/scene	survival	Consume bodies only when the personal eating delay has ended
+Wraith	stealth	act/close/prey strike/hidden/prey strike/lone/prey	alibi	Approach invisibly before a close attack
+Werewolf	hunt	act/rampage strike/armed/prey	alibi	Activate a rampage near prey and use the short attack window
+WeaponMaster	hunt	card/weapon strike/lone/prey strike/obscured/prey	alibi	Choose an area weapon in a crowd and a single strike elsewhere
+Weatherman	trap	act/traffic	alibi	Create a disaster near traffic before retreating
+Workaholic	rush	-	survival	Route directly through the shortest remaining task chain
+Bloodmoon	hunt	protect/fresh/prey	silent	Apply delayed death to a new living opponent
+EvilSpirit	escort	protect/close/ally protect/fresh/prey	silent	Shield the known summoner or impede a visible opponent
+Facilitator	guard	protect/fresh/ally	silent	Pass the book to an eligible known Coven member
+GA	guard	protect/close/trust	silent	Intercept a threatened survivor
+Haunter	rush	-	silent	Finish ghost tasks and avoid pursuit on the last one
+MeetingAngel	guard	protect/once/trust	silent	Reduce pressure on a supported voter after the personal interval
+Minion	hunt	protect/fresh/prey	silent	Blind a living opponent during a chase
+Phantasm	rush	-	silent	Complete the entire ghost assignment
+Shade	patrol	protect/fresh/unknown	silent	Visit different living targets until every mark is applied
+Warden	guard	protect/close/trust	silent	Warn and accelerate an exposed ally

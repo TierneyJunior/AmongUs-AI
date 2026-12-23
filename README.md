@@ -1,0 +1,88 @@
+# EHR AI for Among Us
+
+**Play a round even when your friends are offline.** You can host a game on your Windows PC, add five computer-controlled players and start a six-player match. If friends join, leave seats open for them. You only need one game window on the host PC.
+
+[**Download EHR AI for Windows**](https://github.com/TierneyJunior/EHR-AI/releases/download/v0.4.0-beta.1/EHR-AI-0.4.0-beta.1-private.zip) · [Beta results](RELEASE.md) · [Help](SUPPORT.md)
+
+> **First beta · 0.4.0-beta.1**
+>
+> For private **Local** games on **The Skeld** only. Everyone in the room should know that some players are computer-controlled. Stay out of public and online matchmaking.
+
+## What am I installing?
+
+A **mod** is an add-on that changes a game. This setup uses two of them.
+
+- **Endless Host Roles (EHR)** adds roles and settings to Among Us.
+- **EHR AI** lets you fill empty seats with computer players, often called bots. They walk around, do tasks, use abilities, report bodies and vote. Each keeps its own notes about what it saw.
+
+**Ollama** is an optional app that runs a language model on your PC. A language model is a program that can write chat messages and help bots make decisions. Skip it for your first game. The bots can play silently.
+
+## Before you start
+
+You need a Windows 64-bit PC and your own copy of **Among Us, PC build 7489**. This beta checks for that specific build and **EHR 8.0.3**. Newer game versions may fail the check. The game and EHR are separate downloads.
+
+Leave **7 GiB of free disk space** for the launcher and **4 GiB of available memory**, plus room for the extra game copy below. The launcher keeps your original installation in place. Windows copies of Among Us still share saves and preferences, so keep your backups.
+
+## 1. Put EHR in a copy of your game
+
+Already have EHR 8.0.3 working with build 7489? Skip to step 2.
+
+1. Close Among Us. In your Steam Library, right-click **Among Us → Manage → Browse local files**. This opens the folder containing `Among Us.exe`. Windows may hide the `.exe` ending.
+2. Make a new folder such as `C:\Games\Among Us EHR`. **Copy** all the files and folders from the game folder into it. Leave the originals where they are.
+3. Open the [official EHR 8.0.3 download page](https://github.com/Gurge44/EndlessHostRoles/releases/tag/v8.0.3). Under **Assets**, choose **`EHR.v8.0.3_Steam_Epic-Games_Microsoft-Store.zip`** for this Steam example. You need the full ZIP, including the mod loader.
+4. Right-click the ZIP and choose **Extract All**. Copy the extracted contents into your **new game copy**. Open that folder and check that `BepInEx` and `Among Us.exe` sit side by side.
+5. Open `Among Us.exe` from that copy. The first start can take several minutes. Look for **EHR 8.0.3** on the main menu. Once you see it, quit the game and exit Steam. If you only see the ordinary menu, check the folder layout before continuing.
+
+## 2. Install the two Windows tools
+
+These let the launcher and the bots run. You don’t need to write any code.
+
+| Download | What to choose |
+| --- | --- |
+| [Python for Windows](https://www.python.org/downloads/windows/) | Find **Python 3.13** and choose **Windows installer (64-bit)**. Keep the Python launcher and Tcl/Tk options selected. |
+| [Microsoft .NET 8](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) | Find **.NET Runtime 8.0** and choose **Windows x64**. Run the installer. |
+
+## 3. Open EHR AI
+
+1. [Download the play ZIP](https://github.com/TierneyJunior/EHR-AI/releases/download/v0.4.0-beta.1/EHR-AI-0.4.0-beta.1-private.zip). Its name ends in **`-private.zip`**. This is the right file for playing. GitHub’s **Source code** downloads are for developers.
+2. Right-click the ZIP → **Extract All**. Use a new empty folder such as `C:\Games\EHR AI`, separate from both game folders.
+3. Double-click **`START.cmd`** in that folder. Click **Choose** and select the game copy where you saw EHR 8.0.3.
+4. Set **Local model** to **off**. Tick **I will host a private Local game only** and click **Copy and launch**. The launcher prepares a separate game for the bots and backs up your settings. Leave the launcher open.
+
+## 4. Play your first round
+
+1. In Among Us, select **Play → Local → Classic**. Host a room on **The Skeld**.
+2. In the lobby, select **Edit → EHR-AI**. Choose **5** and press **Add & run**.
+3. Wait about 20 seconds. When the room shows **6 players** including you, close Edit and press **Start**.
+4. For another round, choose **Play Again** within one minute. When you’re done, open **Edit → EHR-AI → End AI session** in the lobby. Wait for the guests to leave, then quit the game.
+
+**Why start with five?** Five guests finished a round and returned for another. Fourteen guests filled a 15-player room and played through two meetings, then disconnected before results. Some role abilities are still experimental.
+
+## Optional · Give the bots a voice in text chat
+
+Install [Ollama for Windows](https://ollama.com/download/windows) and open it. Open **PowerShell** from the Windows Start menu. Paste each command below and press Enter. Wait for the first download to finish before starting the second.
+
+```powershell
+ollama pull qwen3:0.6b
+ollama pull qwen3:4b
+```
+
+These download two models and need extra disk space and memory. The smaller model helps with movement and votes. The larger one can write chat messages. With only the smaller model, guests stay silent.
+
+Restart `START.cmd`, choose **hybrid**, then open **Edit → EHR-AI → Models & voting** in your lobby. Select **Qwen 4B** for lobby and meeting chat. Bots can bluff, repeat themselves or get details wrong.
+
+Playing alone with bots? **Quiet vote** can give them up to 75 seconds to vote after chat closes. Your own vote carries over.
+
+## Help and technical details
+
+- [Fix setup problems or remove the test copy](SUPPORT.md) · [Report a bug](https://github.com/TierneyJunior/EHR-AI/issues)
+- [Detailed host guide](source/successor/private_alpha/README.md) · [Test results and known issues](RELEASE.md)
+- [Build from source](source/README.md) · [File checksums](SHA256SUMS.txt)
+
+The downloads preserve the tested preview files exactly, including their original private testing labels. This public beta still supports private Local games only.
+
+## License and credits
+
+Original EHR AI contributions use [GPL-3.0-only](LICENSE). See [notices](NOTICE), the [EHR license](source/release/beta/EHR-LICENSE.txt) and [Hazel license](source/successor/third_party/impostor-hazel/LICENSE). Supply your own game, EHR installation and any model weights.
+
+This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.

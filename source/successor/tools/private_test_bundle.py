@@ -1,0 +1,3111 @@
+"""Explicit, bounded private own-project test bundle; Python standard library only.
+
+This tool reads inert bytes. It does not import project modules, execute a build,
+load a DLL, inspect a game installation, start a controller, or publish anything.
+The fixed source file list is a review boundary, never a recursive ZIP pattern.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import zipfile
+
+POLICY = "ehr-private-test-bundle-v1"
+MAX_SOURCE_FILE = 2 * 1024 * 1024
+MAX_SOURCE_TOTAL = 64 * 1024 * 1024
+MAX_BRIDGE_FILE = 64 * 1024 * 1024
+MAX_ARCHIVE = 136 * 1024 * 1024
+MAX_ENTRIES = 4096
+MAX_DEPTH = 8
+BRIDGE_INPUT = "bridge/bin/Release/net6.0/EHR-AIBridge.dll"
+BRIDGE_MEMBER = "bridge/EHR-AIBridge.dll"
+ROLE_FILE = "bot/data/roles_encyclopedia.json"
+ROLE_SHA256 = "b3acbad466c20569935ea51b5348e8969205dcb22fc704319d5a48587df53eb0"
+ROLE_SOURCE = {
+    "gitBlob": "5361e5841df550d2f632234cfd6cfacf0bb0d6e3",
+    "kind": "upstream-ehr-language",
+    "license": "GPL-3.0 upstream project data",
+    "revision": "ce23f0d050f617a59507e5bb0fbfff751d4b5134",
+    "sha256": "9bbda4cdc8b63c8133b093d42bc433246890fa7b5264b2606581cfa743813e20",
+    "url": "https://raw.githubusercontent.com/Gurge44/EndlessHostRoles/ce23f0d050f617a59507e5bb0fbfff751d4b5134/Resources/Lang/en_US.json",
+}
+# Frozen paths, case-sensitive. Updating any list is a new review checkpoint.
+SOURCE_FILES = tuple("""
+.gitattributes
+.github/workflows/build.yml
+.gitignore
+ACCEPTANCE_RECORDER.md
+ACCEPTED_STOCK_STORE_CORRECTION.md
+ACTOR_FRAME_CAPTURE_CONTRACT.md
+ADDICT_ENGINEER_INPUT_CONTRACT.md
+ADDON_GUESSER_INPUT_CONTRACT.md
+ADVENTURER_FIRST_GUN_CONTRACT.md
+ADVENTURER_FIRST_MENU_COMMIT_CONTRACT.md
+ADVENTURER_FIRST_MENU_ENTRY_CONTRACT.md
+ADVENTURER_FIRST_PORTAL_CONTRACT.md
+ADVENTURER_FIRST_PREDICTION_CONTRACT.md
+ADVENTURER_FIRST_SHIELD_CONTRACT.md
+ADVENTURER_FIRST_WEAPON_ROUND_CONTEXT_CONTRACT.md
+ADVENTURER_FIRST_WRENCH_CONTRACT.md
+ADVENTURER_PET_FIRST_RECIPE_CONTRACT.md
+ADVENTURER_RECIPE_ROUTE_CORRECTION.md
+AID_CURRENT_MARK_CONTRACT.md
+ALCHEMIST_CONSUMPTION_CONTRACT.md
+ALCHEMIST_RENDERED_REPLENISHMENT_CONTRACT.md
+ALCHEMIST_RESOURCE_CONTRACT.md
+ALCHEMIST_VENT_CONTRACT.md
+ALTRUIST_DISPLAYED_MODE_CONTRACT.md
+ALTRUIST_INPUT_CONTRACT.md
+ALTRUIST_MODE_PREPARATION_CONTRACT.md
+AMBUSHER_PET_FIRST_AMBUSH_CONTRACT.md
+AMNESIAC_INPUT_CONTRACT.md
+ANCHOR_BLIND_SHY_TASK_COMPATIBILITY_CONTRACT.md
+ANONYMOUS_INVESTIGATION_CONTRACT.md
+ARSONIST_INPUT_CONTRACT.md
+ARSONIST_RENDERED_IGNITION_CONTRACT.md
+ARSONIST_VENT_SESSION_CONTRACT.md
+ASTRAL_PET_FIRST_PROJECTION_CONTRACT.md
+ASYNC_PERCEPTION_CONTRACT.md
+BANANA_MESSENGER_NECROVIEW_TASK_COMPATIBILITY_CONTRACT.md
+BERSERKER_FORM_INPUT_CONTRACT.md
+BESTOWER_PET_GIFT_REQUEST_CONTRACT.md
+BLOODKNIGHT_INPUT_CONTRACT.md
+CAMERAMAN_PET_WARP_CONTRACT.md
+CATCHER_DELAYED_TRAP_INPUT_CONTRACT.md
+CATCHER_PET_TRAP_CONTRACT.md
+CHAMELEON_PET_INVISIBILITY_CONTRACT.md
+CHANGELING_INPUT_CONTRACT.md
+CHANGELING_PET_FIRST_SELECTION_CONTRACT.md
+CHAT_FRAME_CAPTURE_CONTRACT.md
+CHEMIST_AIR_CRAFT_CONTRACT.md
+CHEMIST_ELECTROLYSIS_WORKFLOW_CONTRACT.md
+CHEMIST_WATER_PURIFICATION_CONTRACT.md
+CHEROKIOUS_RENDERED_CHARGE_CONTRACT.md
+COMMON_ACTION_PERMISSION_CONTRACT.md
+COMMON_ASYNC_INTENTION_CONTRACT.md
+COMMON_PET_ORIGINAL_KILL_PERMISSION_CONTRACT.md
+COMPELLED_ONBOUND_TALKATIVE_TASK_COMPATIBILITY_CONTRACT.md
+CONVENER_GATHERING_CONTRACT.md
+CONVENER_VENT_CONTRACT.md
+COPYCAT_PET_COPY_REQUEST_CONTRACT.md
+COUNCILLOR_INPUT_CONTRACT.md
+CREW_DEFENSIVE_VENT_CONTRACT.md
+CREW_UTILITY_ENGINEER_CONTRACT.md
+CREW_VENT_ABILITY_CONTRACT.md
+CRUSADER_PET_PROTECTION_REQUEST_CONTRACT.md
+DATA_INPUT_CONTRACT.md
+DEADLINED_RENDERED_SEGMENT_CONTRACT.md
+DELAYED_ROLE_INTENTION_CONTRACT.md
+DELAYED_THREAT_INPUT_CONTRACT.md
+DEMON_NORMAL_INPUT_CONTRACT.md
+DEPUTY_PET_HANDCUFF_REQUEST_CONTRACT.md
+DONUT_DELIVERY_PET_REQUEST_CONTRACT.md
+DOOMSAYER_CHOOSER_INPUT_CONTRACT.md
+DRUID_DELAYED_TRIGGER_INPUT_CONTRACT.md
+DRUID_PET_TRIGGER_CONTRACT.md
+ECLIPSE_INPUT_CONTRACT.md
+EHR_Independent_Runtime.pyw
+EMPRESS_PET_FIRST_COVERAGE_CONTRACT.md
+ENDERMAN_PET_RETURN_CONTRACT.md
+ENGINEER_INPUT_CONTRACT.md
+ESCORT_PET_ROLEBLOCK_REQUEST_CONTRACT.md
+EVIL_GUESSER_FLASH_COMPOSITION_CONTRACT.md
+EVIL_GUESSER_INPUT_CONTRACT.md
+EXISTING_TACTIC_GUIDANCE_CONTRACT.md
+EXPLOSIVIST_PET_DEPLOYMENT_REQUEST_CONTRACT.md
+FARMER_PRESPAWN_INPUT_CONTRACT.md
+FINDER_NORMAL_INPUT_CONTRACT.md
+FOLLOWER_BET_INPUT_CONTRACT.md
+FOOL_SEVEN_TASK_COMPATIBILITY_CONTRACT.md
+FREEZER_SESSION_INTEGRATION.md
+GAMEPLAY_COVERAGE.md
+GAME_VIEW_CAPTURE.md
+GAULOIS_PET_SPEED_REQUEST_CONTRACT.md
+GHOST_PROTECT_INPUT_CONTRACT.md
+HISTORICAL_PET_PROMPT_SELECTOR_COMPATIBILITY.md
+HOOKSHOT_PET_EXECUTION_CONTRACT.md
+HUD_ACTION_CONTRACT.md
+IMITATOR_NORMAL_INPUT_CONTRACT.md
+INQUIRER_NORMAL_CHOOSER_CONTRACT.md
+INSPECTOR_NORMAL_PAIR_CONTRACT.md
+INVESTIGATOR_PET_REVEAL_REQUEST_CONTRACT.md
+JACKAL_RENDERED_STAGE_INPUT_CONTRACT.md
+JAILOR_PET_SELECTION_REQUEST_CONTRACT.md
+JUGGERNAUT_INPUT_CONTRACT.md
+LAST_SEEN_NATIVE_CONTRACT.md
+LIGHTER_VISION_CONTRACT.md
+LOCAL_VISION_PROVIDER_CONTRACT.md
+LOOKOUT_PET_REQUEST_CONTRACT.md
+LOYAL_TASK_COMPATIBILITY_CONTRACT.md
+MAGICIAN_CARD10_CONTRACT.md
+MAGICIAN_CARD1_CONTRACT.md
+MAGICIAN_CARD2_CONTRACT.md
+MAGICIAN_CARD3_CONTRACT.md
+MAGICIAN_CARD5_CONTRACT.md
+MAGICIAN_CARD6_CONTRACT.md
+MAGICIAN_CARD7_CONTRACT.md
+MAGICIAN_CARD8_CONTRACT.md
+MAGICIAN_CARD9_CONTRACT.md
+MAGICIAN_INITIALIZATION_SEQUENCE_CONTRACT.md
+MAGISTRATE_PET_COURT_CONTRACT.md
+MAP_ADAPTERS.md
+MARKSEEKER_NORMAL_INPUT_CONTRACT.md
+MAVERICK_INPUT_CONTRACT.md
+MAYOR_PET_MEETING_CONTRACT.md
+MAYOR_PORTABLE_MEETING_CONTRACT.md
+MECHANIC_CANVENT_CONFIGURATION_CONTRACT.md
+MECHANIC_REMOTE_REPAIR_CONTRACT.md
+MECHANIC_REMOTE_RESOURCE_PROOF.md
+MEDIC_SHIELD_ATTEMPT_CONTRACT.md
+MEETING_ROLE_CONTRACT.md
+MEMORY_INPUT_CONTRACT.md
+MODEL_ONLY_KILL_PERMISSION_CONTRACT.md
+MONARCH_PET_KNIGHT_REQUEST_CONTRACT.md
+NEMESIS_INPUT_CONTRACT.md
+NEUTRAL_ENGINEER_INPUT_CONTRACT.md
+NEUTRAL_PET_INPUT_CONTRACT.md
+NICE_GUESSER_FLASH_COMPOSITION_CONTRACT.md
+NICE_GUESSER_INPUT_CONTRACT.md
+NIMBLE_INPUT_CONTRACT.md
+NINJA_PET_TAKE_CONTRACT.md
+NORMAL_PET_GUIDANCE_IDENTITY_CORRECTION.md
+NORMAL_TASK_INPUT_RECOVERY.md
+NOTEKILLER_PET_CLUE_REQUEST_CONTRACT.md
+NOTEKILLER_STARTUP_COHORT_CONTRACT.md
+OCCULTIST_DISPLAYED_MODE_CONTRACT.md
+OCCULTIST_PET_MODE_SWITCH_CONTRACT.md
+OCCULTIST_VENT_INPUT_CONTRACT.md
+OCT20_ACCEPTANCE.md
+OPERATIVE_ENGINEER_INPUT_CONTRACT.md
+OWNED_SHAPESHIFT_CANCEL_CONTRACT.md
+OWNED_VITALS_VISUAL_CONTRACT.md
+OWN_LIFECYCLE_RECONSTRUCTION_CONTRACT.md
+OWN_OBJECTIVE_POLICY.md
+OWN_RENDERED_FEEDBACK_CONTRACT.md
+OWN_WORLD_NAME_PERCEPTION_CONTRACT.md
+OWN_WORLD_NAME_ROLE_MANIFEST.json
+OXYMAN_ENGINEER_INPUT_CONTRACT.md
+PACIFIST_DISRUPTION_CONTRACT.md
+PARANOID_PANIC_INPUT_CONTRACT.md
+PARANOID_PET_MEETING_CONTRACT.md
+PARANOID_PRODUCER_DECLARATION_CORRECTION.md
+PASSIVE_TASK_SOURCE_AUDIT.md
+PATROLLER_DISPLAYED_ROOM_ROUTE_CONTRACT.md
+PATROLLER_PET_REQUEST_CONTRACT.md
+PATROLLER_ROOM_INFORMATION_CONTRACT.md
+PELICAN_INPUT_CONTRACT.md
+PERCEIVER_COUNT_INPUT_CONTRACT.md
+PERCEIVER_ORIGINAL_ADD_STORE_CORRECTION.md
+PERCEIVER_PET_REQUEST_CONTRACT.md
+PESTILENCE_INPUT_CONTRACT.md
+PET_INPUT_CONTRACT.md
+PHANTOM_INPUT_CONTRACT.md
+PHYSICIST_INPUT_CONTRACT.md
+PHYSICIST_SHARED_INTEGRATION.md
+PICKPOCKET_INPUT_CONTRACT.md
+PLAGUEBEARER_INPUT_CONTRACT.md
+PLAIN_CREW_GOAL_VIEW_CONTRACT.md
+POISONER_NORMAL_INPUT_CONTRACT.md
+PRIVATE_TEST_RUNBOOK.md
+PROFILE_CONTEXT_ADMISSION_CORRECTION.md
+PROVENANCE_MEMORY_CONTRACT.md
+PULSE_INPUT_CONTRACT.md
+PURSUER_INPUT_CONTRACT.md
+PYROMANIAC_NORMAL_INPUT_CONTRACT.md
+README.md
+README_HISTORY.md
+RECKLESS_INPUT_CONTRACT.md
+REGISTERED_CREW_TASK_COMPATIBILITY_CONTRACT.md
+REMAINING_TASK_INPUT_CONTRACT.md
+REPAIR_ACTION_CONTRACT.md
+RESOURCE_PRODUCER_CALLER_CONTRACT.md
+RETRIBUTIONIST_INPUT_CONTRACT.md
+RHAPSODE_ENGINEER_INPUT_CONTRACT.md
+ROLE_COVERAGE_BASELINE.csv
+ROLE_IMPLEMENTATION_STATUS.csv
+ROLE_IMPLEMENTATION_STATUS.md
+ROLE_SOURCE_PROGRESS.json
+ROLE_SOURCE_PROGRESS.md
+ROOMRUSHER_DISPLAYED_ROUTE_CONTRACT.md
+ROULETE_PET_FIRST_ROLL_CONTRACT.md
+ROULETE_PHANTOM_PERMISSION_CORRECTION.md
+ROULETE_RENDERED_ROLL_CONTRACT.md
+SAMPLE_CLOSED_PROCESSING_HANDOFF.md
+SCANNER_NORMAL_SCAN_CONTRACT.md
+SCAN_INPUT_CONTRACT.md
+SCREEN_OBSERVATION_DESIGN.md
+SECURITYGUARD_PREVENTION_CONTRACT.md
+SECURITYGUARD_VENT_CONTRACT.md
+SEMANTIC_PERCEPTION_CONTRACT.md
+SENTRY_DISPLAYED_RESPONSE_CONTRACT.md
+SENTRY_RENDERED_LIFECYCLE_CONTRACT.md
+SERIAL_KILLER_INPUT_CONTRACT.md
+SHAPESHIFT_INPUT_CONTRACT.md
+SHARED_WORLD_WRITER_CONTRACT.md
+SHARPSHOOTER_PET_ASSAULT_REQUEST_CONTRACT.md
+SHARPSHOOTER_PHANTOM_PERMISSION_CONTRACT.md
+SHERIFF_INPUT_CONTRACT.md
+SHIELDS_INPUT_CONTRACT.md
+SHIFTER_ENTRY_CORRECTION_CONTRACT.md
+SHIFTER_PET_SWAP_REQUEST_CONTRACT.md
+SHIFTER_SHIFT_INPUT_CONTRACT.md
+SIDEKICK_INPUT_CONTRACT.md
+SILENCER_PHANTOM_SILENCE_CONTRACT.md
+SIMON_PET_MODE_CONTRACT.md
+SIMON_RENDERED_INPUT_CONTRACT.md
+SNIPER_AIM_SHOT_WORKFLOW_CONTRACT.md
+SNIPER_ASSIGNMENT_SEQUENCE_CONTRACT.md
+SNIPER_INITIAL_ADMISSION_CONTRACT.md
+SOCIALITE_PET_MARK_REQUEST_CONTRACT.md
+SOCIAL_STRATEGY.md
+SONAR_RENDERED_GLYPH_CONTRACT.md
+SUPPORT_PET_LIFECYCLE_CONTRACT.md
+SWAPPER_INPUT_CONTRACT.md
+SWEEP_RENDERED_INPUT_CONTRACT.md
+SWOOPER_PET_INVISIBILITY_CONTRACT.md
+TANK_ENGINEER_INPUT_CONTRACT.md
+TAR_PET_DEFENSE_CONTRACT.md
+TECHNICIAN_REPAIR_INPUT_CONTRACT.md
+TELEKINETIC_MODE_INPUT_CONTRACT.md
+TELEKINETIC_PET_FIRST_POWER_CONTRACT.md
+TERRORIST_SELF_VOTE_INTENTION_CONTRACT.md
+TETHER_PET_EXECUTION_CONTRACT.md
+THANOS_PET_FIRST_STONE_CONTRACT.md
+TIEBREAKER_TASK_COMPATIBILITY_CONTRACT.md
+TIGER_PET_ENRAGE_CONTRACT.md
+TOILETMASTER_PET_REQUEST_BUDGET_CONTRACT.md
+TRACKER_HISTORY_CORRECTION.md
+TRACKER_NORMAL_INPUT_CONTRACT.md
+TREMOR_STAGE_INPUT_CONTRACT.md
+TUNNELER_RENDERED_STAGE_CONTRACT.md
+UTILITY_PERMISSION_HISTORY_CORRECTION.md
+VACUUM_COLLECTION_INPUT_CONTRACT.md
+VAMPIRE_INPUT_CONTRACT.md
+VENTGUARD_BLOCK_INPUT_CONTRACT.md
+VETERAN_PET_TACTIC_CONTRACT.md
+VORTEX_NORMAL_INPUT_CONTRACT.md
+VULTURE_INPUT_CONTRACT.md
+VULTURE_RESOURCE_SESSION_CONTRACT.md
+WEATHERMAN_PET_DELAYED_REQUEST_CONTRACT.md
+WEATHERMAN_PHANTOM_PERMISSION_CONTRACT.md
+WEREWOLF_INPUT_CONTRACT.md
+WEREWOLF_RENDERED_LIFECYCLE_CONTRACT.md
+WITCH_SHARED_INTEGRATION.md
+WITNESS_PET_CHECK_REQUEST_CONTRACT.md
+WRAITH_PET_INVISIBILITY_CONTRACT.md
+bot/DEPUTY_PLANNING_VIEW.md
+bot/EPISODE_STOCK_PLANNING_VIEW.md
+bot/FAMILY_PLANNING_VIEW.md
+bot/LOCAL_ROLE_REFERENCES.md
+bot/OBJECTIVE_PLANNING_EVIDENCE.md
+bot/abyssbringer_pet_place.py
+bot/acceptance_manifest.py
+bot/acceptance_recorder.py
+bot/acceptance_session.py
+bot/accumulator_commit.py
+bot/action_transport.py
+bot/actor_frame_source.py
+bot/addon_guesser_policy.py
+bot/addon_guesser_skill.py
+bot/addon_objective_evidence.py
+bot/adventurer_commit_first_menu.py
+bot/adventurer_enter_first_menu.py
+bot/adventurer_pet_first_gun.py
+bot/adventurer_pet_first_portal.py
+bot/adventurer_pet_first_prediction.py
+bot/adventurer_pet_first_shield.py
+bot/adventurer_pet_first_wrench.py
+bot/adventurer_pet_next_recipe.py
+bot/ai_loop.py
+bot/aid_current_mark.py
+bot/alchemist_consumption.py
+bot/alchemist_resource.py
+bot/alchemist_vent.py
+bot/altruist_displayed_mode.py
+bot/altruist_mode_preparation.py
+bot/ambusher_pet_ambush.py
+bot/amogus_observation.py
+bot/anchor_blind_shy_task_compatibility.py
+bot/anonymous_investigation.py
+bot/antiadminer_pet_alert.py
+bot/arsonist_ignite.py
+bot/arsonist_progress.py
+bot/arsonist_vent_ignite.py
+bot/astral_pet_projection.py
+bot/async_perception.py
+bot/auditor_mode.py
+bot/banana_man_messenger_necroview_task_compatibility.py
+bot/berserker_input.py
+bot/bestower_pet_gift_request.py
+bot/blockade_place.py
+bot/body_awareness.py
+bot/bomber_nuker.py
+bot/bomber_nuker_pet_blast.py
+bot/bouncer_pet_guard.py
+bot/bridge_artifact.py
+bot/bridge_compatibility.py
+bot/cameraman_pet_warp.py
+bot/camouflager_pet_activate.py
+bot/catcher_pet_trap.py
+bot/catcher_schedule_trap.py
+bot/centralizer_pet_control.py
+bot/chainbinder_bind.py
+bot/chainbinder_pet_rebind.py
+bot/chameleon_pet_invisibility.py
+bot/changeling_pet_selection.py
+bot/changeling_skill.py
+bot/chat_awareness.py
+bot/chat_reasoning.py
+bot/chemist_pet_air_separation.py
+bot/chemist_pet_electrolysis.py
+bot/chemist_pet_water_purification.py
+bot/cherokious_charge_attack.py
+bot/chronomancer_observation.py
+bot/clairvoyant_pet_request.py
+bot/commander_mode.py
+bot/common_action_intention.py
+bot/convener_vent.py
+bot/copycat_pet_copy_request.py
+bot/coven_book_display.py
+bot/crew_ai.py
+bot/crew_controller.py
+bot/crew_defensive_vent.py
+bot/crew_task_compatibility_specs.py
+bot/crew_utility_engineer.py
+bot/crew_vent_ability.py
+bot/crusader_pet_protection_request.py
+bot/dad_selection.py
+bot/dash_hole.py
+bot/data/.gitattributes
+bot/data/addon_objective_evidence.json
+bot/data/disperser_role_contract.json
+bot/data/episode_stock_contracts.json
+bot/data/family_planning_contracts.json
+bot/data/gatekeeper_role_contract.json
+bot/data/librarian_role_contract.json
+bot/data/overheat_role_contract.json
+bot/data/quickshooter_role_contract.json
+bot/data/reasoning.example.json
+bot/data/role_contracts/composed_special.json
+bot/data/role_contracts/crewmate.json
+bot/data/role_contracts/impostor_coven.json
+bot/data/role_contracts/neutral.json
+bot/data/roles_encyclopedia.json
+bot/data/twister_role_contract.json
+bot/data/venerer_role_contract.json
+bot/data/wiper_role_contract.json
+bot/data_solver.py
+bot/data_task_stage.py
+bot/deadlined_feedback.py
+bot/deadlined_policy.py
+bot/decryptor_observation.py
+bot/defensive_pet_tactics.py
+bot/delayed_threat_input.py
+bot/deliberate_task_choice.py
+bot/demon_input.py
+bot/deputy_pet_handcuff_request.py
+bot/direct_task_target.py
+bot/disperser_pet_scatter.py
+bot/disperser_resource.py
+bot/disperser_scatter.py
+bot/donut_delivery_pet_request.py
+bot/doomsayer_skill.py
+bot/doorjammer_observation.py
+bot/druid_pet_trigger.py
+bot/druid_schedule_trigger.py
+bot/empress_pet_coverage.py
+bot/enderman_pet_return.py
+bot/enderman_return.py
+bot/engineer_skill.py
+bot/episode_stock_planning_view.py
+bot/escapist_pet_control.py
+bot/escort_pet_roleblock_request.py
+bot/evil_guesser_skill.py
+bot/evolver_selection.py
+bot/execution_freshness.py
+bot/existing_tactic_guidance.py
+bot/explosivist_countdown.py
+bot/explosivist_deploy.py
+bot/explosivist_pet_deploy.py
+bot/fair_navigation.py
+bot/family_planning_view.py
+bot/farmer_planting.py
+bot/finder_policy.py
+bot/fireworker_actions.py
+bot/fireworker_stage.py
+bot/fixtures/altruist_diagnostic_rows.json.zlib
+bot/fixtures/shared_model_diagnostic_rows.json.zlib
+bot/fixtures/shifter_donut_deltas.json.zlib
+bot/fixtures/shifter_investigator_deltas.json.zlib
+bot/fixtures/sniper_deputy_deltas.json.zlib
+bot/fixtures/sniper_donut_deltas.json.zlib
+bot/follower_bet.py
+bot/fool_task_input.py
+bot/freezer_freeze.py
+bot/freezer_repeat.py
+bot/game_view_check.py
+bot/gardener_pet_plant.py
+bot/gatekeeper_mark.py
+bot/gatekeeper_pet_mark.py
+bot/gatekeeper_resource.py
+bot/gatekeeper_rooms.py
+bot/gaulois_pet_speed_request.py
+bot/ghost_objectives.py
+bot/ghost_protect_skill.py
+bot/ghost_role_policy.py
+bot/ghost_task_reset_observation.py
+bot/goddess_guard.py
+bot/headless_supervisor.py
+bot/historical_pet_prompt_source_contract.py
+bot/hookshot_pet_execute.py
+bot/hud_actions.py
+bot/hypnotist_pet_veto.py
+bot/independent_runtime.py
+bot/independent_runtime_launcher.py
+bot/independent_runtime_owner.py
+bot/inquirer_skill.py
+bot/inspector_skill.py
+bot/investigator_pet_reveal_request.py
+bot/jackal_input.py
+bot/jailor_pet_selection_request.py
+bot/last_seen_admission.py
+bot/last_seen_frame_source.py
+bot/last_seen_projection.py
+bot/legacy_cli_startup.py
+bot/librarian_actions.py
+bot/librarian_mode.py
+bot/librarian_pet_toggle.py
+bot/live_acceptance.py
+bot/lobby_ai.py
+bot/lobby_navigation.py
+bot/local_role_references.py
+bot/local_runtime_verifier.py
+bot/local_vision_controller.py
+bot/local_vision_frames.py
+bot/local_vision_provider.py
+bot/lookout_pet_request.py
+bot/loyal_task_compatibility.py
+bot/magician_pet_card1.py
+bot/magician_pet_card10.py
+bot/magician_pet_card2.py
+bot/magician_pet_card3.py
+bot/magician_pet_card5.py
+bot/magician_pet_card6.py
+bot/magician_pet_card7.py
+bot/magician_pet_card8.py
+bot/magician_pet_card9.py
+bot/magistrate_pet_court.py
+bot/main.py
+bot/manual_ui_observer.py
+bot/map_profiles.py
+bot/mayor_pet_meeting.py
+bot/mayor_portable_meeting.py
+bot/meeting_ai.py
+bot/meeting_awareness.py
+bot/memory_provenance.py
+bot/miner_pet_warp.py
+bot/mole_pet_warp.py
+bot/monarch_pet_knight_request.py
+bot/native_intent.py
+bot/native_task_solver.py
+bot/nav_test.py
+bot/navigation.py
+bot/neutral_engineer_policy.py
+bot/neutral_pet_policy.py
+bot/nice_guesser_skill.py
+bot/nimble_policy.py
+bot/ninja_pet_take.py
+bot/nonplus_displayed_resource.py
+bot/normal_pet_guidance_source_contract.py
+bot/normal_role_inputs.py
+bot/notekiller_pet_clues.py
+bot/objective_planning_evidence.py
+bot/occultist_displayed_mode.py
+bot/occultist_pet_switch.py
+bot/occultist_report_policy.py
+bot/occultist_vent_observation.py
+bot/ollama_client.py
+bot/operative_pet_reset.py
+bot/overheat_cool.py
+bot/overheat_pet_cool.py
+bot/overheat_temperature.py
+bot/own_objective_policy.py
+bot/own_pending_observation.py
+bot/own_pending_observation_history.py
+bot/own_rendered_feedback.py
+bot/own_world_name_perception_manifest.py
+bot/paranoid_panic_meeting.py
+bot/paranoid_pet_meeting.py
+bot/patroller_displayed_rooms.py
+bot/patroller_inspect_rooms.py
+bot/patroller_pet_request.py
+bot/patroller_room_route.py
+bot/peer_sidecar_contract.py
+bot/perceiver_pet_request.py
+bot/perceiver_request_count.py
+bot/perception_admission.py
+bot/perception_configuration.py
+bot/perception_provenance.py
+bot/perception_test_fixtures.py
+bot/pestilence_intention.py
+bot/pet_input_permissions.py
+bot/pet_skill.py
+bot/phantom_skill.py
+bot/physicist_policy.py
+bot/plaguebearer_intention.py
+bot/plain_crew_conditional_input.json
+bot/plain_crew_goal_view.py
+bot/plain_crew_goal_view_contract.py
+bot/poache_poison.py
+bot/poisoner_input.py
+bot/portalmaker_pet_control.py
+bot/producer_planning_view.py
+bot/prompt_budget_diagnostics.py
+bot/provenance_test_fixtures.py
+bot/pyromaniac_input.py
+bot/quickshooter_pet_store.py
+bot/quickshooter_shots.py
+bot/quickshooter_store.py
+bot/reaper_curse.py
+bot/reasoning_configuration.py
+bot/registered_crew_task_compatibility.py
+bot/repair_skill.py
+bot/rhapsode_pet_suppress.py
+bot/riftmaker_marks.py
+bot/riftmaker_pet_control.py
+bot/riftmaker_stage.py
+bot/rogue_observation.py
+bot/role_ai.py
+bot/role_awareness.py
+bot/role_contract_registry.py
+bot/role_encyclopedia.py
+bot/role_family_backend.py
+bot/role_family_controller.py
+bot/role_family_observations.py
+bot/role_tactics.py
+bot/roomrusher_route.py
+bot/roulete_pet_roll.py
+bot/roulete_roll.py
+bot/runtime_compatibility.py
+bot/sabotage_awareness.py
+bot/sabotage_skill.py
+bot/safeguard_observation.py
+bot/sample_handoff.py
+bot/sample_solver.py
+bot/sapper_bomb.py
+bot/sapper_pet_plant.py
+bot/sapper_resource.py
+bot/scan_solver.py
+bot/scanner_scan.py
+bot/scene_observation.py
+bot/securityguard_vent.py
+bot/sentry_displayed_response.py
+bot/sentry_displayed_room.py
+bot/sentry_lifecycle.py
+bot/sentry_response_route.py
+bot/session_controller.py
+bot/session_io.py
+bot/session_policy.py
+bot/session_skills.py
+bot/session_startup.py
+bot/session_state.py
+bot/setup_preflight.py
+bot/shapeshift_cancel.py
+bot/shapeshift_skill.py
+bot/shared_model_fixture_history.py
+bot/shared_model_runtime.py
+bot/shared_model_scheduler.py
+bot/shared_role_contracts.py
+bot/sharpshooter_pet_assault.py
+bot/shields_solver.py
+bot/shifter_fixture_history.py
+bot/shifter_pet_swap_request.py
+bot/shifter_shift.py
+bot/silencer_phantom_silence.py
+bot/simon_pet_mode.py
+bot/simon_solver.py
+bot/skeld_ai.py
+bot/skeld_ai_v2.py
+bot/skeld_navigation.py
+bot/skeld_navigation_smoothing.py
+bot/skeld_policy_strict.py
+bot/skeld_route_layout_v4.py
+bot/skeld_route_layout_v5.py
+bot/skeld_route_recovery.py
+bot/skeld_strict_retry_fix.py
+bot/skeld_telemetry_retry.py
+bot/skeld_topology_v2.py
+bot/sniper_pet_aim_shot.py
+bot/social_reasoning.py
+bot/socialite_pet_mark_request.py
+bot/sonar_feedback.py
+bot/sonar_policy.py
+bot/spellcaster_hex.py
+bot/sprayer_pet_trap.py
+bot/sprayer_place.py
+bot/sprayer_resource.py
+bot/stasis_freeze.py
+bot/stasis_pet_freeze.py
+bot/stealth_blackout.py
+bot/stealth_pet_blackout.py
+bot/strategic_policy.py
+bot/support_pet_lifecycle.py
+bot/swapper_skill.py
+bot/sweep_solver.py
+bot/swiftclaw_pet_dash.py
+bot/swooper_pet_invisibility.py
+bot/tank_vent_observation.py
+bot/tar_pet_defend.py
+bot/task_console_creep.py
+bot/task_observation.py
+bot/task_runtime.py
+bot/technician_repair.py
+bot/technician_session_policy.py
+bot/telekinetic_mode.py
+bot/telekinetic_pet_power.py
+bot/terrorist_self_vote.py
+bot/test_abyssbringer_pet_place.py
+bot/test_acceptance_manifest.py
+bot/test_acceptance_recorder.py
+bot/test_acceptance_semantic_registry.py
+bot/test_acceptance_session.py
+bot/test_acceptance_shutdown_cleanup.py
+bot/test_accumulator_commit.py
+bot/test_action_permission_primitive.py
+bot/test_actor_admission_release.py
+bot/test_actor_frame_source.py
+bot/test_addon_guesser_skill.py
+bot/test_addon_objective_evidence.py
+bot/test_adventurer_commit_first_menu.py
+bot/test_adventurer_enter_first_menu.py
+bot/test_adventurer_first_weapon_round_context.py
+bot/test_adventurer_pet_first_gun.py
+bot/test_adventurer_pet_first_portal.py
+bot/test_adventurer_pet_first_prediction.py
+bot/test_adventurer_pet_first_shield.py
+bot/test_adventurer_pet_first_wrench.py
+bot/test_adventurer_pet_next_recipe.py
+bot/test_adventurer_recipe_transport_route.py
+bot/test_alchemist_consumption.py
+bot/test_alchemist_consumption_integration.py
+bot/test_alchemist_resource.py
+bot/test_alchemist_vent.py
+bot/test_alchemist_vent_integration.py
+bot/test_alchemist_vent_native_fixture.py
+bot/test_altruist_displayed_mode.py
+bot/test_altruist_mode_preparation.py
+bot/test_altruist_report.py
+bot/test_ambusher_pet_ambush.py
+bot/test_amnesiac_report.py
+bot/test_amogus_observation.py
+bot/test_anchor_blind_shy_task_compatibility.py
+bot/test_anonymous_investigation.py
+bot/test_anonymous_investigation_release.py
+bot/test_antiadminer_pet_alert.py
+bot/test_arsonist_ignite.py
+bot/test_arsonist_input.py
+bot/test_arsonist_native_fixture.py
+bot/test_astral_pet_projection.py
+bot/test_async_perception.py
+bot/test_au19_compatibility.py
+bot/test_auditor_mode.py
+bot/test_banana_man_messenger_necroview_task_compatibility.py
+bot/test_bestower_pet_gift_request.py
+bot/test_bloodknight_input.py
+bot/test_body_awareness.py
+bot/test_bomber_nuker_pet_blast.py
+bot/test_bouncer_pet_guard.py
+bot/test_bridge_compatibility.py
+bot/test_cameraman_pet_warp.py
+bot/test_camouflager_pet_activate.py
+bot/test_catcher_pet_trap.py
+bot/test_centralizer_pet_control.py
+bot/test_chainbinder_pet_rebind.py
+bot/test_chameleon_pet_invisibility.py
+bot/test_changeling_lifecycle_session.py
+bot/test_changeling_payload_lifecycle.py
+bot/test_changeling_pet_selection.py
+bot/test_changeling_skill.py
+bot/test_chat_awareness.py
+bot/test_chat_execution.py
+bot/test_chat_frame_native_contract.py
+bot/test_chat_reasoning.py
+bot/test_chemist_pet_air_separation.py
+bot/test_chemist_pet_electrolysis.py
+bot/test_chemist_pet_water_purification.py
+bot/test_cherokious_charge_attack.py
+bot/test_chronomancer_observation.py
+bot/test_clairvoyant_pet_request.py
+bot/test_combined_planning_view.py
+bot/test_commander_mode.py
+bot/test_common_action_permission_history.py
+bot/test_common_async_intentions.py
+bot/test_common_permission_lifecycle.py
+bot/test_common_return_retirement.py
+bot/test_convener_gathering_lifecycle.py
+bot/test_copycat_pet_copy_request.py
+bot/test_councillor_button_input.py
+bot/test_crew_ai_target_selection.py
+bot/test_crusader_pet_protection_request.py
+bot/test_dad_selection.py
+bot/test_data_probe_contract.py
+bot/test_data_solver.py
+bot/test_data_task_stage.py
+bot/test_deadlined_feedback.py
+bot/test_decryptor_observation.py
+bot/test_dedicated_permission_restoration.py
+bot/test_defensive_pet_tactics.py
+bot/test_delayed_role_intentions.py
+bot/test_deliberate_task_choice.py
+bot/test_deputy_admission_diagnostics.py
+bot/test_deputy_finite_continuation.py
+bot/test_deputy_pet_handcuff_request.py
+bot/test_deputy_planning_history.py
+bot/test_deterministic_preflight.py
+bot/test_diagnostic_runtime_startup.py
+bot/test_disperser_pet_scatter.py
+bot/test_distributor_probe_contract.py
+bot/test_donut_delivery_pet_request.py
+bot/test_donut_finite_continuation.py
+bot/test_doorjammer_observation.py
+bot/test_druid_pet_trigger.py
+bot/test_eclipse_input.py
+bot/test_eclipse_native_contract.py
+bot/test_empress_pet_coverage.py
+bot/test_enderman_pet_return.py
+bot/test_engineer_skill.py
+bot/test_episode_stock_planning_view.py
+bot/test_escapist_pet_control.py
+bot/test_escort_finite_continuation.py
+bot/test_escort_pet_roleblock_request.py
+bot/test_evil_guesser_skill.py
+bot/test_evolver_selection.py
+bot/test_execution_freshness.py
+bot/test_existing_tactic_guidance.py
+bot/test_explosivist_pet_deploy.py
+bot/test_fair_navigation.py
+bot/test_fair_navigation_alternative.py
+bot/test_family_planning_view.py
+bot/test_finder_policy.py
+bot/test_fool_task_input.py
+bot/test_game_view_check.py
+bot/test_game_view_contract.py
+bot/test_gameplay_permission_restoration.py
+bot/test_gardener_pet_plant.py
+bot/test_gatekeeper_pet_mark.py
+bot/test_gaulois_finite_continuation.py
+bot/test_gaulois_pet_speed_request.py
+bot/test_ghost_objectives.py
+bot/test_ghost_protect_skill.py
+bot/test_ghost_role_policy.py
+bot/test_ghost_task_reset_observation.py
+bot/test_guesser_unopened_lifecycle.py
+bot/test_headless_supervisor.py
+bot/test_historical_pet_prompt_source_contract.py
+bot/test_hookshot_pet_execute.py
+bot/test_host_native_participant_probe.py
+bot/test_hud_actions.py
+bot/test_hypnotist_pet_veto.py
+bot/test_investigator_pet_reveal_request.py
+bot/test_jailor_pet_selection_request.py
+bot/test_juggernaut_input.py
+bot/test_kill_configuration_revocation.py
+bot/test_known_objective_strategy.py
+bot/test_last_seen_configuration.py
+bot/test_last_seen_frame_source.py
+bot/test_legacy_cli_startup.py
+bot/test_librarian_pet_toggle.py
+bot/test_lighter_vision_lifecycle.py
+bot/test_live_acceptance.py
+bot/test_local_role_references.py
+bot/test_local_runtime_verifier.py
+bot/test_local_vision_frames.py
+bot/test_local_vision_freshness.py
+bot/test_local_vision_pipeline.py
+bot/test_local_vision_release.py
+bot/test_local_vision_runtime.py
+bot/test_local_vision_transform.py
+bot/test_lookout_pet_request.py
+bot/test_loyal_task_compatibility.py
+bot/test_magician_initialization_sequence.py
+bot/test_magician_pet_card1.py
+bot/test_magician_pet_card10.py
+bot/test_magician_pet_card2.py
+bot/test_magician_pet_card3.py
+bot/test_magician_pet_card5.py
+bot/test_magician_pet_card6.py
+bot/test_magician_pet_card7.py
+bot/test_magician_pet_card8.py
+bot/test_magician_pet_card9.py
+bot/test_magistrate_pet_court.py
+bot/test_manual_ui_observer.py
+bot/test_map_profiles.py
+bot/test_maverick_input.py
+bot/test_mayor_pet_meeting.py
+bot/test_mechanic_remote_repair.py
+bot/test_medic_shield_lifecycle.py
+bot/test_meeting_ai.py
+bot/test_meeting_awareness.py
+bot/test_meeting_role_permission_session.py
+bot/test_meeting_role_session.py
+bot/test_memory_feedback_contract.py
+bot/test_memory_probe_contract.py
+bot/test_memory_provenance.py
+bot/test_memory_sequence_foundation.py
+bot/test_miner_pet_warp.py
+bot/test_minigame_inventory_contract.py
+bot/test_model_only_kill_permission_history.py
+bot/test_mole_pet_warp.py
+bot/test_monarch_finite_continuation.py
+bot/test_monarch_pet_knight_request.py
+bot/test_movement_lease_contract.py
+bot/test_native_intent.py
+bot/test_nemesis_button_input.py
+bot/test_nice_guesser_skill.py
+bot/test_nimble_input.py
+bot/test_ninja_pet_take.py
+bot/test_normal_role_inputs.py
+bot/test_normal_task_inputs.py
+bot/test_notekiller_pet_clues.py
+bot/test_notekiller_startup_cohort.py
+bot/test_objective_planning_evidence.py
+bot/test_occultist_pet_switch.py
+bot/test_ollama.py
+bot/test_operative_pet_reset.py
+bot/test_overheat_pet_cool.py
+bot/test_own_objective_policy.py
+bot/test_own_pending_observation.py
+bot/test_own_rendered_feedback.py
+bot/test_own_rendered_feedback_native_fixture.py
+bot/test_own_world_name_perception.py
+bot/test_owned_shapeshift_cancel.py
+bot/test_pacifist_disruption_lifecycle.py
+bot/test_paranoid_pet_meeting.py
+bot/test_paranoid_pet_producer.py
+bot/test_patroller_pet_request.py
+bot/test_pelican_input.py
+bot/test_perceiver_pet_request.py
+bot/test_perception_admission.py
+bot/test_perception_configuration.py
+bot/test_perception_consumers.py
+bot/test_pestilence_input.py
+bot/test_pet_input_permissions.py
+bot/test_pet_skill.py
+bot/test_phantom_skill.py
+bot/test_physicist_policy.py
+bot/test_pickpocket_input.py
+bot/test_pickpocket_native_contract.py
+bot/test_plaguebearer_input.py
+bot/test_plain_crew_goal_view.py
+bot/test_portable_startup.py
+bot/test_portalmaker_pet_control.py
+bot/test_producer_planning_view.py
+bot/test_prompt_budget_diagnostics.py
+bot/test_prosecutor_button_input.py
+bot/test_provenance_release.py
+bot/test_pulse_input.py
+bot/test_pulse_native_contract.py
+bot/test_pursuer_input.py
+bot/test_quickshooter_pet_store.py
+bot/test_reckless_input.py
+bot/test_reckless_native_contract.py
+bot/test_registered_crew_task_compatibility.py
+bot/test_remaining_task_probe_contract.py
+bot/test_repair_skill.py
+bot/test_resource_producer_caller.py
+bot/test_retributionist_button_input.py
+bot/test_returned_role_retirement.py
+bot/test_rhapsode_pet_suppress.py
+bot/test_riftmaker_pet_control.py
+bot/test_rogue_observation.py
+bot/test_role_awareness.py
+bot/test_role_bridge_static.py
+bot/test_role_build_check.py
+bot/test_role_normalization_cache.py
+bot/test_role_tactics.py
+bot/test_roulete_kill_permission_history.py
+bot/test_roulete_pet_roll.py
+bot/test_sabotage_awareness.py
+bot/test_sabotage_skill.py
+bot/test_safeguard_observation.py
+bot/test_sample_handoff.py
+bot/test_sapper_pet_plant.py
+bot/test_scan_native_contract.py
+bot/test_scan_solver.py
+bot/test_scene_geometry.py
+bot/test_scene_observation.py
+bot/test_securityguard_prevention_lifecycle.py
+bot/test_semantic_navigation_recovery.py
+bot/test_sentry_lifecycle.py
+bot/test_sentry_lifecycle_integration.py
+bot/test_serial_killer_input.py
+bot/test_session_adapters.py
+bot/test_session_controller.py
+bot/test_session_execute_revocation.py
+bot/test_session_io.py
+bot/test_session_version_layers.py
+bot/test_setup_preflight.py
+bot/test_shapeshift_skill.py
+bot/test_shared_model_fixture_history.py
+bot/test_shared_model_runtime.py
+bot/test_shared_model_scheduler.py
+bot/test_shared_model_serialization.py
+bot/test_sharpshooter_pet_assault.py
+bot/test_sharpshooter_phantom_permission.py
+bot/test_sheriff_shot.py
+bot/test_shields_memory_probe_contract.py
+bot/test_shields_native_contract.py
+bot/test_shields_solver.py
+bot/test_shifter_entry_correction.py
+bot/test_shifter_fixture_history.py
+bot/test_shifter_pet_swap_request.py
+bot/test_sidekick_input.py
+bot/test_silencer_phantom_silence.py
+bot/test_simon_pet_mode.py
+bot/test_simon_solver.py
+bot/test_skeld_navigation.py
+bot/test_skeld_topology_v2.py
+bot/test_sniper_initial_admission.py
+bot/test_sniper_initialization_sequence.py
+bot/test_sniper_pet_aim_shot.py
+bot/test_social_reasoning.py
+bot/test_socialite_pet_mark_request.py
+bot/test_sonar_feedback.py
+bot/test_sprayer_pet_trap.py
+bot/test_stasis_pet_freeze.py
+bot/test_stealth_pet_blackout.py
+bot/test_strategic_policy.py
+bot/test_strict_task_intentions.py
+bot/test_support_pet_integration.py
+bot/test_support_pet_lifecycle.py
+bot/test_swapper_button_input.py
+bot/test_swapper_permission_session.py
+bot/test_sweep_probe_contract.py
+bot/test_sweep_solver.py
+bot/test_swiftclaw_pet_dash.py
+bot/test_swooper_pet_invisibility.py
+bot/test_tar_pet_defend.py
+bot/test_task_cleanup_boundary.py
+bot/test_task_click_solver.py
+bot/test_task_consequence_role_tactics.py
+bot/test_task_console_approach.py
+bot/test_task_console_creep.py
+bot/test_task_coupled_role_tactics.py
+bot/test_task_effect_role_tactics.py
+bot/test_task_living_admission.py
+bot/test_task_living_input_boundary.py
+bot/test_task_receipt_validation.py
+bot/test_task_runtime.py
+bot/test_telekinetic_pet_power.py
+bot/test_terrorist_self_vote.py
+bot/test_tether_pet_execute.py
+bot/test_thanos_pet_stone.py
+bot/test_tiebreaker_task_compatibility.py
+bot/test_tiger_pet_enrage.py
+bot/test_toiletmaster_pet_deploy.py
+bot/test_tornado_pet_spawn.py
+bot/test_twister_pet_swap.py
+bot/test_undertaker_pet_take.py
+bot/test_unselected_task_permission_history.py
+bot/test_vacuum_pet_collect.py
+bot/test_vampire_input.py
+bot/test_venerer_pet_activate.py
+bot/test_vent_skill.py
+bot/test_veteran_alert_lifecycle.py
+bot/test_vulture_report.py
+bot/test_warlock_pet_curse.py
+bot/test_weaponmaster_observation.py
+bot/test_weatherman_pet_disaster.py
+bot/test_weatherman_phantom_permission.py
+bot/test_werewolf_display_fixture.py
+bot/test_werewolf_input.py
+bot/test_werewolf_lifecycle.py
+bot/test_whisperer_observation.py
+bot/test_wiper_pet_wipe.py
+bot/test_witness_pet_check_request.py
+bot/test_wizard_selection.py
+bot/test_world_goal_prompt.py
+bot/test_world_handoff.py
+bot/test_wraith_pet_invisibility.py
+bot/tether_pet_execute.py
+bot/thanos_pet_stone.py
+bot/tiebreaker_task_compatibility.py
+bot/tiger_pet_enrage.py
+bot/time_thief_policy.py
+bot/toiletmaster_pet_deploy.py
+bot/tornado_pet_spawn.py
+bot/tracker_role_policy.py
+bot/tracker_skill.py
+bot/tremor_input.py
+bot/tunneler_stage.py
+bot/twister_pet_swap.py
+bot/twister_resource.py
+bot/twister_swap.py
+bot/undertaker_pet_take.py
+bot/vacuum_collect_native.py
+bot/vacuum_pet_collect.py
+bot/vector_vent_progress.py
+bot/venerer_actions.py
+bot/venerer_pet_activate.py
+bot/venerer_stage.py
+bot/vent_skill.py
+bot/ventguard_block_native_vent.py
+bot/vitals_role_policy.py
+bot/vitals_skill.py
+bot/vitals_vision.py
+bot/vortex_input.py
+bot/vulture_resource.py
+bot/warlock_pet_curse.py
+bot/weaponmaster_observation.py
+bot/weatherman_pet_disaster.py
+bot/werewolf_intention.py
+bot/werewolf_lifecycle.py
+bot/whisperer_observation.py
+bot/wiper_pet_wipe.py
+bot/wiper_room.py
+bot/wiper_wipe.py
+bot/wiring_solver.py
+bot/wiring_task_stage.py
+bot/witch_resource.py
+bot/witch_spell.py
+bot/witness_pet_check_request.py
+bot/wizard_selection.py
+bot/world_model.py
+bot/wraith_pet_invisibility.py
+bridge/.gitattributes
+bridge/AbyssbringerPetActions.cs
+bridge/AbyssbringerPetCallbackLedger.cs
+bridge/AbyssbringerPetInitialization.cs
+bridge/AbyssbringerPetProfile.cs
+bridge/AbyssbringerPetReadiness.cs
+bridge/AcceptedStockStoreProof.cs
+bridge/AccumulatorCommitActions.cs
+bridge/AccumulatorCommitProfile.cs
+bridge/AccumulatorDisplayedCooldown.cs
+bridge/AccumulatorInitialization.cs
+bridge/ActorFrameCapture.cs
+bridge/ActorFrameContract.cs
+bridge/AddictEngineerProfile.cs
+bridge/AddonGuesserChooserPolicy.cs
+bridge/AdventurerCraftingPetActions.cs
+bridge/AdventurerCraftingPetCallbackLedger.cs
+bridge/AdventurerCraftingPetDispatchGuard.cs
+bridge/AdventurerCraftingPetDisplayedRecipe.cs
+bridge/AdventurerCraftingPetInitialization.cs
+bridge/AdventurerCraftingPetProfile.cs
+bridge/AdventurerCraftingPetReadiness.cs
+bridge/AdventurerFirstShieldActions.cs
+bridge/AdventurerFirstShieldCallbackLedger.cs
+bridge/AdventurerFirstShieldCraftProof.cs
+bridge/AdventurerFirstShieldDispatchGuard.cs
+bridge/AdventurerFirstShieldDisplayedNotification.cs
+bridge/AdventurerFirstShieldInitialization.cs
+bridge/AdventurerFirstShieldProfile.cs
+bridge/AdventurerFirstShieldReadiness.cs
+bridge/AdventurerMenuCommitActions.cs
+bridge/AdventurerMenuCommitDisplayedRecipe.cs
+bridge/AdventurerMenuCommitProfile.cs
+bridge/AdventurerMenuEntryActions.cs
+bridge/AdventurerMenuEntryDisplayedPrompt.cs
+bridge/AdventurerMenuEntryProfile.cs
+bridge/AidMarkAttemptBudget.cs
+bridge/AidOwnMarkEpoch.cs
+bridge/AidVentProfile.cs
+bridge/AlchemistDisplayedResourcePolicy.cs
+bridge/AlchemistDisplayedResourceProfile.cs
+bridge/AlchemistDrinkInputSafety.cs
+bridge/AlchemistRenderedReplenishment.cs
+bridge/AlchemistVentInputSafety.cs
+bridge/AltruistDisplayedModeObservation.cs
+bridge/AltruistDisplayedModePolicy.cs
+bridge/AltruistInputSafety.cs
+bridge/AltruistModePatchProof.cs
+bridge/AmbusherPetActions.cs
+bridge/AmbusherPetCallbackLedger.cs
+bridge/AmbusherPetInitialization.cs
+bridge/AmbusherPetProfile.cs
+bridge/AmbusherPetReadiness.cs
+bridge/AmnesiacInputSafety.cs
+bridge/AmogusInitialization.cs
+bridge/AmogusObservationProfile.cs
+bridge/AmogusRenderedProgression.cs
+bridge/AnchorBlindShyTaskCompatibility.cs
+bridge/AnonymousInvestigationLease.cs
+bridge/AnonymousInvestigationMovement.cs
+bridge/AnonymousSceneGeometry.cs
+bridge/AnonymousScenePixels.cs
+bridge/AntiAdminerPetActions.cs
+bridge/AntiAdminerPetCallbackLedger.cs
+bridge/AntiAdminerPetInitialization.cs
+bridge/AntiAdminerPetProfile.cs
+bridge/AntiAdminerPetRenderedLabel.cs
+bridge/AntiAdminerPetTimerProof.cs
+bridge/ArsonistDisplayedProgressObservation.cs
+bridge/ArsonistDisplayedProgressPolicy.cs
+bridge/ArsonistIgniteInputPolicy.cs
+bridge/ArsonistInputSafety.cs
+bridge/ArsonistSharedIgnitionBudget.cs
+bridge/ArsonistVentProfile.cs
+bridge/ArsonistVentProgressInitialization.cs
+bridge/ArsonistVentProgressObservation.cs
+bridge/ArsonistVentProgressPolicy.cs
+bridge/AstralDisplayedResource.cs
+bridge/AstralPetActions.cs
+bridge/AstralPetCallbackLedger.cs
+bridge/AstralPetInitialization.cs
+bridge/AstralPetProfile.cs
+bridge/AstralPetReadiness.cs
+bridge/AuditorInitialization.cs
+bridge/AuditorModeActions.cs
+bridge/AuditorObservationProfile.cs
+bridge/AuditorRenderedMode.cs
+bridge/BananaManMessengerNecroviewTaskCompatibility.cs
+bridge/BerserkerDisplayedStage.cs
+bridge/BerserkerInitialization.cs
+bridge/BerserkerInputAdmission.cs
+bridge/BerserkerInputEpisode.cs
+bridge/BerserkerInputProfile.cs
+bridge/BestowerDisplayedResource.cs
+bridge/BestowerPetActions.cs
+bridge/BestowerPetCallbackLedger.cs
+bridge/BestowerPetDebitStoreProof.cs
+bridge/BestowerPetDispatchGuard.cs
+bridge/BestowerPetFunding.cs
+bridge/BestowerPetInitialization.cs
+bridge/BestowerPetProfile.cs
+bridge/BestowerPetReadiness.cs
+bridge/BestowerPetSourceProof.cs
+bridge/BestowerPetWorkflow.cs
+bridge/BlockadeDisplayedResource.cs
+bridge/BlockadeInitialization.cs
+bridge/BlockadePetProfile.cs
+bridge/BlockadeRenderedAdmission.cs
+bridge/BlockadeResourceEpisodes.cs
+bridge/BloodKnightInputSafety.cs
+bridge/BodyAwarenessPatch.cs
+bridge/BomberNukerEpisodes.cs
+bridge/BomberNukerInitialization.cs
+bridge/BomberNukerPetActions.cs
+bridge/BomberNukerPetCallbackLedger.cs
+bridge/BomberNukerPetInitialization.cs
+bridge/BomberNukerPetIteratorProof.cs
+bridge/BomberNukerPetProfile.cs
+bridge/BomberNukerPetRenderedLabel.cs
+bridge/BomberNukerPhantomProfile.cs
+bridge/BouncerDisplayedResource.cs
+bridge/BouncerPetActions.cs
+bridge/BouncerPetCallbackLedger.cs
+bridge/BouncerPetInitialization.cs
+bridge/BouncerPetProfile.cs
+bridge/BouncerPetTimerProof.cs
+bridge/CameraManDisplayedResource.cs
+bridge/CameraManPetActions.cs
+bridge/CameraManPetCallbackLedger.cs
+bridge/CameraManPetInitialization.cs
+bridge/CameraManPetProfile.cs
+bridge/CamouflagerDisplayedResource.cs
+bridge/CamouflagerPetActions.cs
+bridge/CamouflagerPetCallbackLedger.cs
+bridge/CamouflagerPetInitialization.cs
+bridge/CamouflagerPetIteratorProof.cs
+bridge/CamouflagerPetProfile.cs
+bridge/CamouflagerPetRenderedResource.cs
+bridge/CamouflagerRenderedAdmission.cs
+bridge/CatcherDisplayedResource.cs
+bridge/CatcherInitialization.cs
+bridge/CatcherPetActions.cs
+bridge/CatcherPetCallbackLedger.cs
+bridge/CatcherPetInitialization.cs
+bridge/CatcherPetProfile.cs
+bridge/CatcherTrapProfile.cs
+bridge/CentralizerDisplayedResource.cs
+bridge/CentralizerPetActions.cs
+bridge/CentralizerPetCallbackLedger.cs
+bridge/CentralizerPetInitialization.cs
+bridge/CentralizerPetProfile.cs
+bridge/ChainbinderEpisodes.cs
+bridge/ChainbinderInitialization.cs
+bridge/ChainbinderPetActions.cs
+bridge/ChainbinderPetCallbackLedger.cs
+bridge/ChainbinderPetInitialization.cs
+bridge/ChainbinderPetProfile.cs
+bridge/ChainbinderPetRenderedLabel.cs
+bridge/ChainbinderPhantomProfile.cs
+bridge/ChameleonDisplayedResource.cs
+bridge/ChameleonPetActions.cs
+bridge/ChameleonPetCallbackLedger.cs
+bridge/ChameleonPetDebitStoreProof.cs
+bridge/ChameleonPetInitialization.cs
+bridge/ChameleonPetProfile.cs
+bridge/ChameleonPetRenderedReadiness.cs
+bridge/ChameleonPetTimerProof.cs
+bridge/ChangelingChooserPolicy.cs
+bridge/ChangelingPetActions.cs
+bridge/ChangelingPetCallbackLedger.cs
+bridge/ChangelingPetDispatchGuard.cs
+bridge/ChangelingPetDisplayedSelection.cs
+bridge/ChangelingPetInitialization.cs
+bridge/ChangelingPetProfile.cs
+bridge/ChatActionPatch.cs
+bridge/ChatAwarenessPatch.cs
+bridge/ChatFrameCapture.cs
+bridge/ChatFrameContract.cs
+bridge/ChemistAirCraftActions.cs
+bridge/ChemistAirCraftCallbackLedger.cs
+bridge/ChemistAirCraftDispatchGuard.cs
+bridge/ChemistAirCraftDisplayedRecipe.cs
+bridge/ChemistAirCraftInitialization.cs
+bridge/ChemistAirCraftMutationProof.cs
+bridge/ChemistAirCraftProfile.cs
+bridge/ChemistAirCraftReadiness.cs
+bridge/ChemistElectrolysisWorkflow.cs
+bridge/CherokiousDisplayedResource.cs
+bridge/CherokiousInitialization.cs
+bridge/CherokiousPetProfile.cs
+bridge/CherokiousResourceEpisodes.cs
+bridge/ChronomancerInitialization.cs
+bridge/ChronomancerObservationProfile.cs
+bridge/ChronomancerRenderedCharge.cs
+bridge/ClairvoyantPetActions.cs
+bridge/ClairvoyantPetCallbackLedger.cs
+bridge/ClairvoyantPetInitialization.cs
+bridge/ClairvoyantPetProfile.cs
+bridge/ClairvoyantPetReadiness.cs
+bridge/CleanO2FilterCounterPolicyPatch.cs
+bridge/CommanderInitialization.cs
+bridge/CommanderModeActions.cs
+bridge/CommanderObservationProfile.cs
+bridge/CommanderRenderedMode.cs
+bridge/ConvenerVentProfile.cs
+bridge/CopyCatPetActions.cs
+bridge/CopyCatPetCallbackLedger.cs
+bridge/CopyCatPetDispatchGuard.cs
+bridge/CopyCatPetInitialization.cs
+bridge/CopyCatPetProfile.cs
+bridge/CopyCatPetReadiness.cs
+bridge/CopyCatPetSourceProof.cs
+bridge/CoroutineCompileContract.cs
+bridge/CouncillorButtonPolicy.cs
+bridge/CovenBookInitialization.cs
+bridge/CovenBookObservation.cs
+bridge/CovenBookPolicy.cs
+bridge/CrewDefensiveVentProfile.cs
+bridge/CrewTaskCompatibilitySpecs.cs
+bridge/CrewUtilityEngineerProfile.cs
+bridge/CrewVentAbilityPolicy.cs
+bridge/CrusaderDisplayedResource.cs
+bridge/CrusaderPetActions.cs
+bridge/CrusaderPetCallbackLedger.cs
+bridge/CrusaderPetDispatchGuard.cs
+bridge/CrusaderPetFunding.cs
+bridge/CrusaderPetInitialization.cs
+bridge/CrusaderPetProfile.cs
+bridge/CrusaderPetReadiness.cs
+bridge/CrusaderPetSourceProof.cs
+bridge/DadInitialization.cs
+bridge/DadObservationProfile.cs
+bridge/DadRenderedSelection.cs
+bridge/DadSelectionActions.cs
+bridge/DashHoleEpisodes.cs
+bridge/DashHoleInitialization.cs
+bridge/DashHolePhantomProfile.cs
+bridge/DataMinigameSolverPatch.cs
+bridge/DataTransferAttempt.cs
+bridge/DeadlinedRenderedSegment.cs
+bridge/DecryptorInitialization.cs
+bridge/DecryptorObservationProfile.cs
+bridge/DecryptorRenderedTaskCountdown.cs
+bridge/DelayedThreatInitialization.cs
+bridge/DelayedThreatInputAdmission.cs
+bridge/DelayedThreatInputEpisode.cs
+bridge/DelayedThreatInputProfile.cs
+bridge/DemonInitialization.cs
+bridge/DemonInputAdmission.cs
+bridge/DemonInputEpisode.cs
+bridge/DemonInputProfile.cs
+bridge/DeputyAdmissionDiagnostics.cs
+bridge/DeputyDisplayedResource.cs
+bridge/DeputyPetActions.cs
+bridge/DeputyPetCallbackLedger.cs
+bridge/DeputyPetDebitStoreProof.cs
+bridge/DeputyPetDispatchGuard.cs
+bridge/DeputyPetFunding.cs
+bridge/DeputyPetInitialization.cs
+bridge/DeputyPetProfile.cs
+bridge/DeputyPetReadiness.cs
+bridge/DeputyPetSourceProof.cs
+bridge/DeputyPetWorkflow.cs
+bridge/DeputySchedulerCompositionCertificate.cs
+bridge/DeputySchedulerCompositionEpoch.cs
+bridge/DeputySchedulerCompositionManifest.cs
+bridge/DeputySchedulerExactPeImage.cs
+bridge/DeputySchedulerObservation.cs
+bridge/DeputySchedulerSourceProof.cs
+bridge/DisperserDisplayedResource.cs
+bridge/DisperserPetActions.cs
+bridge/DisperserPetCallbackLedger.cs
+bridge/DisperserPetInitialization.cs
+bridge/DisperserPetProfile.cs
+bridge/DisperserPetRenderedResource.cs
+bridge/DisperserPhantomProfile.cs
+bridge/DisperserResourceEpisodes.cs
+bridge/DonutDeliveryPetActions.cs
+bridge/DonutDeliveryPetCallbackLedger.cs
+bridge/DonutDeliveryPetDebitStoreProof.cs
+bridge/DonutDeliveryPetDispatchGuard.cs
+bridge/DonutDeliveryPetFunding.cs
+bridge/DonutDeliveryPetInitialization.cs
+bridge/DonutDeliveryPetProfile.cs
+bridge/DonutDeliveryPetReadiness.cs
+bridge/DonutDeliveryPetSourceProof.cs
+bridge/DonutDeliveryPetWorkflow.cs
+bridge/DonutDisplayedResource.cs
+bridge/DoomsayerChooserPolicy.cs
+bridge/DoomsayerChooserSettings.cs
+bridge/DoorjammerInitialization.cs
+bridge/DoorjammerObservationProfile.cs
+bridge/DoorjammerRenderedQueue.cs
+bridge/DruidDisplayedResource.cs
+bridge/DruidPetActions.cs
+bridge/DruidPetCallbackLedger.cs
+bridge/DruidPetInitialization.cs
+bridge/DruidPetProfile.cs
+bridge/DruidTriggerProfile.cs
+bridge/EHR-AIBridge.csproj
+bridge/EclipseInputSafety.cs
+bridge/EhrAiMenu.cs
+bridge/EhrAiMenuModel.cs
+bridge/EmpressPetActions.cs
+bridge/EmpressPetCallbackLedger.cs
+bridge/EmpressPetInitialization.cs
+bridge/EmpressPetProfile.cs
+bridge/EmpressPetReadiness.cs
+bridge/EndermanEpisodes.cs
+bridge/EndermanInitialization.cs
+bridge/EndermanPetActions.cs
+bridge/EndermanPetCallbackLedger.cs
+bridge/EndermanPetInitialization.cs
+bridge/EndermanPetIteratorProof.cs
+bridge/EndermanPetProfile.cs
+bridge/EndermanPetReadiness.cs
+bridge/EndermanPhantomProfile.cs
+bridge/EngineerAttemptState.cs
+bridge/EnhancedTelemetryPatch.cs
+bridge/EscapistPetActions.cs
+bridge/EscapistPetCallbackLedger.cs
+bridge/EscapistPetInitialization.cs
+bridge/EscapistPetProfile.cs
+bridge/EscapistPetRenderedLabel.cs
+bridge/EscortDisplayedResource.cs
+bridge/EscortPetActions.cs
+bridge/EscortPetCallbackLedger.cs
+bridge/EscortPetDebitStoreProof.cs
+bridge/EscortPetDispatchGuard.cs
+bridge/EscortPetFunding.cs
+bridge/EscortPetInitialization.cs
+bridge/EscortPetProfile.cs
+bridge/EscortPetReadiness.cs
+bridge/EscortPetSourceProof.cs
+bridge/EscortPetWorkflow.cs
+bridge/EvilGuesserChooserPolicy.cs
+bridge/EvilGuesserFlashCompositionPolicy.cs
+bridge/EvolverInitialization.cs
+bridge/EvolverObservationProfile.cs
+bridge/EvolverRenderedOffer.cs
+bridge/EvolverSelectionActions.cs
+bridge/ExplosivistDisplayedCountdown.cs
+bridge/ExplosivistEpisodes.cs
+bridge/ExplosivistInitialization.cs
+bridge/ExplosivistPetActions.cs
+bridge/ExplosivistPetCallbackLedger.cs
+bridge/ExplosivistPetInitialization.cs
+bridge/ExplosivistPetProfile.cs
+bridge/ExplosivistPetReadiness.cs
+bridge/ExplosivistPhantomProfile.cs
+bridge/FairLocalView.cs
+bridge/FairNavigationContract.cs
+bridge/FarmerDisplayedSeedPolicy.cs
+bridge/FarmerDisplayedSeedProfile.cs
+bridge/FarmerPreSpawnProof.cs
+bridge/FarmerRenderedReplenishment.cs
+bridge/FinderTrackerProof.cs
+bridge/FireworkerDisplayedPhasePolicy.cs
+bridge/FireworkerPhantomProfile.cs
+bridge/FireworkerStageEpisodes.cs
+bridge/FireworkerStagePolicy.cs
+bridge/FollowerBetPolicy.cs
+bridge/FoolTaskInputGuard.cs
+bridge/FreezerRepeatBudget.cs
+bridge/FreezerSelectorIntent.cs
+bridge/FreezerSelectorProfile.cs
+bridge/GameStateAwareness.cs
+bridge/GameViewCapture.cs
+bridge/GameViewCaptureLease.cs
+bridge/GameViewCompileContract.cs
+bridge/GardenerDisplayedResource.cs
+bridge/GardenerPetActions.cs
+bridge/GardenerPetCallbackLedger.cs
+bridge/GardenerPetInitialization.cs
+bridge/GardenerPetProfile.cs
+bridge/GatekeeperDisplayedResource.cs
+bridge/GatekeeperDisplayedRooms.cs
+bridge/GatekeeperInitialization.cs
+bridge/GatekeeperPetActions.cs
+bridge/GatekeeperPetCallbackLedger.cs
+bridge/GatekeeperPetInitialization.cs
+bridge/GatekeeperPetProfile.cs
+bridge/GatekeeperPhantomProfile.cs
+bridge/GatekeeperResourceEpisodes.cs
+bridge/GauloisDisplayedResource.cs
+bridge/GauloisPetActions.cs
+bridge/GauloisPetCallbackLedger.cs
+bridge/GauloisPetDebitStoreProof.cs
+bridge/GauloisPetDispatchGuard.cs
+bridge/GauloisPetFunding.cs
+bridge/GauloisPetInitialization.cs
+bridge/GauloisPetProfile.cs
+bridge/GauloisPetReadiness.cs
+bridge/GauloisPetSourceProof.cs
+bridge/GauloisPetWorkflow.cs
+bridge/GhostProtectAttemptState.cs
+bridge/GhostTaskResetObservation.cs
+bridge/GhostTaskResetState.cs
+bridge/GoddessPhantomProfile.cs
+bridge/GuesserMeetingOwnership.cs
+bridge/HookshotPetActions.cs
+bridge/HookshotPetCallbackLedger.cs
+bridge/HookshotPetDisplayedMode.cs
+bridge/HookshotPetInitialization.cs
+bridge/HookshotPetProfile.cs
+bridge/HudInputSafety.cs
+bridge/HypnotistDisplayedResource.cs
+bridge/HypnotistPetActions.cs
+bridge/HypnotistPetCallbackLedger.cs
+bridge/HypnotistPetInitialization.cs
+bridge/HypnotistPetProfile.cs
+bridge/HypnotistPetRenderedResource.cs
+bridge/HypnotistPetTimerProof.cs
+bridge/ImitatorButtonAdmission.cs
+bridge/ImitatorButtonPolicy.cs
+bridge/InitializedRoleOwner.cs
+bridge/InquirerChooserPolicy.cs
+bridge/InspectorButtonPolicy.cs
+bridge/InspectorOwnSequence.cs
+bridge/InvestigatorPetActions.cs
+bridge/InvestigatorPetCallbackLedger.cs
+bridge/InvestigatorPetDispatchGuard.cs
+bridge/InvestigatorPetInitialization.cs
+bridge/InvestigatorPetProfile.cs
+bridge/InvestigatorPetReadiness.cs
+bridge/InvestigatorPetSourceProof.cs
+bridge/JackalInputAdmission.cs
+bridge/JackalInputEpisode.cs
+bridge/JackalInputProfile.cs
+bridge/JailorPetActions.cs
+bridge/JailorPetCallbackLedger.cs
+bridge/JailorPetDispatchGuard.cs
+bridge/JailorPetInitialization.cs
+bridge/JailorPetProfile.cs
+bridge/JailorPetReadiness.cs
+bridge/JailorPetSourceProof.cs
+bridge/JuggernautInputSafety.cs
+bridge/KnownNativeObserverComposition.cs
+bridge/LanDiagnosticCapture.cs
+bridge/LanDiagnosticRecorder.cs
+bridge/LastSeenFrameCapture.cs
+bridge/LastSeenFrameContract.cs
+bridge/LastSeenProjection.cs
+bridge/LastSeenProjectionCompileContract.cs
+bridge/LibrarianDisplayedModePolicy.cs
+bridge/LibrarianInitialization.cs
+bridge/LibrarianModeEpisodes.cs
+bridge/LibrarianPetActions.cs
+bridge/LibrarianPetCallbackLedger.cs
+bridge/LibrarianPetInitialization.cs
+bridge/LibrarianPetProfile.cs
+bridge/LibrarianPetRenderedMode.cs
+bridge/LibrarianPhantomProfile.cs
+bridge/LightsSabotageActions.cs
+bridge/LocalHudActions.cs
+bridge/LocalHudCompileContract.cs
+bridge/LocalUiVisibility.cs
+bridge/LookoutPetActions.cs
+bridge/LookoutPetCallbackLedger.cs
+bridge/LookoutPetInitialization.cs
+bridge/LookoutPetProfile.cs
+bridge/LookoutPetReadiness.cs
+bridge/LoyalTaskCompatibility.cs
+bridge/MagicianCard2Actions.cs
+bridge/MagicianCard2CallbackLedger.cs
+bridge/MagicianCard2DealProof.cs
+bridge/MagicianCard2DispatchGuard.cs
+bridge/MagicianCard2DisplayedNotification.cs
+bridge/MagicianCard2Initialization.cs
+bridge/MagicianCard2Profile.cs
+bridge/MagicianCard2Readiness.cs
+bridge/MagicianCard5MarkProof.cs
+bridge/MagicianCard5Workflow.cs
+bridge/MagistrateDisplayedResource.cs
+bridge/MagistratePetActions.cs
+bridge/MagistratePetCallbackLedger.cs
+bridge/MagistratePetInitialization.cs
+bridge/MagistratePetProfile.cs
+bridge/ManualUiObservation.cs
+bridge/ManualUiObserver.cs
+bridge/MarkseekerButtonPolicy.cs
+bridge/MaverickInputSafety.cs
+bridge/MayorPetActions.cs
+bridge/MayorPetCallbackLedger.cs
+bridge/MayorPetInitialization.cs
+bridge/MayorPetProfile.cs
+bridge/MayorPetReadiness.cs
+bridge/MayorPortableProfile.cs
+bridge/MechanicRemoteResourceProof.cs
+bridge/MeetingAwarenessPatch.cs
+bridge/MeetingButtonAdmission.cs
+bridge/MeetingNameVisibility.cs
+bridge/MeetingRenderedName.cs
+bridge/MeetingRoleSafety.cs
+bridge/MeetingVoteVisibility.cs
+bridge/MemoryCaptureContext.cs
+bridge/MemoryPlaybackSequence.cs
+bridge/MinerPetActions.cs
+bridge/MinerPetCallbackLedger.cs
+bridge/MinerPetInitialization.cs
+bridge/MinerPetProfile.cs
+bridge/MinerPetRenderedLabel.cs
+bridge/MolePetActions.cs
+bridge/MolePetCallbackLedger.cs
+bridge/MolePetInitialization.cs
+bridge/MolePetProfile.cs
+bridge/MolePetReadiness.cs
+bridge/MonarchDisplayedResource.cs
+bridge/MonarchPetActions.cs
+bridge/MonarchPetCallbackLedger.cs
+bridge/MonarchPetDebitStoreProof.cs
+bridge/MonarchPetDispatchGuard.cs
+bridge/MonarchPetFunding.cs
+bridge/MonarchPetInitialization.cs
+bridge/MonarchPetProfile.cs
+bridge/MonarchPetReadiness.cs
+bridge/MonarchPetSourceProof.cs
+bridge/MonarchPetWorkflow.cs
+bridge/MovementLeaseState.cs
+bridge/NativeActionIntent.cs
+bridge/NativeGuesserMeetingOwnership.cs
+bridge/NativeTaskSolverPatch.cs
+bridge/NavCollisionMaskPatch.cs
+bridge/NavOccupancyPatch.cs
+bridge/NemesisButtonPolicy.cs
+bridge/NeutralEngineerProfile.cs
+bridge/NeutralPetProfile.cs
+bridge/NiceGuesserChooserPolicy.cs
+bridge/NiceGuesserFlashCompositionPolicy.cs
+bridge/NimbleInputSafety.cs
+bridge/NinjaPetActions.cs
+bridge/NinjaPetCallbackLedger.cs
+bridge/NinjaPetInitialization.cs
+bridge/NinjaPetProfile.cs
+bridge/NinjaPetRenderedLabel.cs
+bridge/NonplusDisplayedResource.cs
+bridge/NormalAddonGuesserChooser.cs
+bridge/NormalAlchemistDrinkActions.cs
+bridge/NormalAlchemistVentActions.cs
+bridge/NormalAltruistReportActions.cs
+bridge/NormalAmnesiacReportActions.cs
+bridge/NormalArsonistActions.cs
+bridge/NormalArsonistIgniteActions.cs
+bridge/NormalArsonistVentIgniteActions.cs
+bridge/NormalBerserkerActions.cs
+bridge/NormalBloodKnightActions.cs
+bridge/NormalChangelingChooser.cs
+bridge/NormalCouncillorInput.cs
+bridge/NormalDelayedThreatActions.cs
+bridge/NormalDemonActions.cs
+bridge/NormalDoomsayerChooser.cs
+bridge/NormalEclipseActions.cs
+bridge/NormalEngineerActions.cs
+bridge/NormalEvilGuesserChooser.cs
+bridge/NormalFollowerActions.cs
+bridge/NormalGhostProtectActions.cs
+bridge/NormalImitatorInput.cs
+bridge/NormalInquirerChooser.cs
+bridge/NormalInspectorInput.cs
+bridge/NormalJackalActions.cs
+bridge/NormalJuggernautActions.cs
+bridge/NormalMarkseekerInput.cs
+bridge/NormalMaverickActions.cs
+bridge/NormalNemesisInput.cs
+bridge/NormalNiceGuesserChooser.cs
+bridge/NormalOccultistReportActions.cs
+bridge/NormalPelicanActions.cs
+bridge/NormalPestilenceActions.cs
+bridge/NormalPetActions.cs
+bridge/NormalPhantomActions.cs
+bridge/NormalPickpocketActions.cs
+bridge/NormalPlagueBearerActions.cs
+bridge/NormalPoacheActions.cs
+bridge/NormalPoisonerActions.cs
+bridge/NormalProsecutorInput.cs
+bridge/NormalPulseActions.cs
+bridge/NormalPursuerActions.cs
+bridge/NormalPyromaniacActions.cs
+bridge/NormalReaperActions.cs
+bridge/NormalRecklessActions.cs
+bridge/NormalRetributionistInput.cs
+bridge/NormalSampleClickInputs.cs
+bridge/NormalScanObservation.cs
+bridge/NormalSerialKillerActions.cs
+bridge/NormalShapeshiftActions.cs
+bridge/NormalSheriffActions.cs
+bridge/NormalShifterActions.cs
+bridge/NormalSidekickActions.cs
+bridge/NormalSimonInput.cs
+bridge/NormalSpellCasterActions.cs
+bridge/NormalSwapperInput.cs
+bridge/NormalSweepInput.cs
+bridge/NormalTaskClickInputs.cs
+bridge/NormalTerroristSelfVote.cs
+bridge/NormalTimeThiefActions.cs
+bridge/NormalTrackerActions.cs
+bridge/NormalTremorActions.cs
+bridge/NormalVampireActions.cs
+bridge/NormalVentActions.cs
+bridge/NormalVentCompileContract.cs
+bridge/NormalVitalsActions.cs
+bridge/NormalVortexActions.cs
+bridge/NormalVultureReportActions.cs
+bridge/NormalWerewolfActions.cs
+bridge/NoteKillerPetActions.cs
+bridge/NoteKillerPetCallbackLedger.cs
+bridge/NoteKillerPetInitialization.cs
+bridge/NoteKillerPetInitializationJobs.cs
+bridge/NoteKillerPetProfile.cs
+bridge/NoteKillerPetReadiness.cs
+bridge/NoteKillerPetStartupCohort.cs
+bridge/NoteKillerPetTimerProof.cs
+bridge/OccultistDisplayedModePolicy.cs
+bridge/OccultistPetActions.cs
+bridge/OccultistPetCallbackLedger.cs
+bridge/OccultistPetDisplayedMode.cs
+bridge/OccultistPetInitialization.cs
+bridge/OccultistPetProfile.cs
+bridge/OccultistReportProfile.cs
+bridge/OccultistVentAttemptState.cs
+bridge/OccultistVentObservation.cs
+bridge/OccultistVentPolicy.cs
+bridge/OpaqueObservationHandles.cs
+bridge/OperativeEngineerProfile.cs
+bridge/OperativePetActions.cs
+bridge/OperativePetCacheInitialization.cs
+bridge/OperativePetCallbackLedger.cs
+bridge/OperativePetInitialization.cs
+bridge/OperativePetProfile.cs
+bridge/OperativePetReadiness.cs
+bridge/OverheatCoolingEpisodes.cs
+bridge/OverheatPetActions.cs
+bridge/OverheatPetCallbackLedger.cs
+bridge/OverheatPetInitialization.cs
+bridge/OverheatPetProfile.cs
+bridge/OverheatPetRenderedTemperature.cs
+bridge/OverheatPhantomProfile.cs
+bridge/OverheatTemperaturePolicy.cs
+bridge/OwnLocalSchedulerObservation.cs
+bridge/OwnPendingObservationCoverage.cs
+bridge/OwnRenderedFeedbackGeometryPolicy.cs
+bridge/OwnRenderedFeedbackMeshPolicy.cs
+bridge/OwnRenderedFeedbackObservation.Bestower.cs
+bridge/OwnRenderedFeedbackObservation.Crusader.cs
+bridge/OwnRenderedFeedbackObservation.Deputy.cs
+bridge/OwnRenderedFeedbackObservation.Donut.cs
+bridge/OwnRenderedFeedbackObservation.Escort.cs
+bridge/OwnRenderedFeedbackObservation.Gaulois.cs
+bridge/OwnRenderedFeedbackObservation.Monarch.cs
+bridge/OwnRenderedFeedbackObservation.cs
+bridge/OwnRenderedFeedbackPolicy.cs
+bridge/OwnWorldNameAssignmentState.cs
+bridge/OwnWorldNameLifecycle.cs
+bridge/OwnWorldNamePerceptionManifest.cs
+bridge/OwnWorldNamePerceptionPolicy.cs
+bridge/OwnWorldNamePerceptionProfile.cs
+bridge/OxymanEngineerEpisodes.cs
+bridge/OxymanEngineerProfile.cs
+bridge/ParanoidDisplayedResource.cs
+bridge/ParanoidPanicProfile.cs
+bridge/ParanoidPetActions.cs
+bridge/ParanoidPetCallbackLedger.cs
+bridge/ParanoidPetInitialization.cs
+bridge/ParanoidPetProfile.cs
+bridge/PatrollerInfoAdmission.cs
+bridge/PatrollerPetActions.cs
+bridge/PatrollerPetCallbackLedger.cs
+bridge/PatrollerPetInitialization.cs
+bridge/PatrollerPetProfile.cs
+bridge/PatrollerPetReadiness.cs
+bridge/PatrollerPhantomProfile.cs
+bridge/PatrollerRoomMovement.cs
+bridge/PatrollerRoomsInitialization.cs
+bridge/PatrollerRoomsObservation.cs
+bridge/PatrollerRoomsPolicy.cs
+bridge/PelicanInputSafety.cs
+bridge/PerceiverCountProfile.cs
+bridge/PerceiverDisplayedResource.cs
+bridge/PerceiverPetActions.cs
+bridge/PerceiverPetCallbackLedger.cs
+bridge/PerceiverPetInitialization.cs
+bridge/PerceiverPetProfile.cs
+bridge/PerceiverRenderedCount.cs
+bridge/PestilenceInputSafety.cs
+bridge/PetAttemptState.cs
+bridge/PetDispatchObservation.cs
+bridge/PhantomAttemptState.cs
+bridge/PhysicistVitalsPolicy.cs
+bridge/PhysicistVitalsProof.cs
+bridge/PickpocketInputSafety.cs
+bridge/PlagueBearerInputSafety.cs
+bridge/Plugin.cs
+bridge/PoacheInputSafety.cs
+bridge/PoisonerInitialization.cs
+bridge/PoisonerInputAdmission.cs
+bridge/PoisonerInputEpisode.cs
+bridge/PoisonerInputProfile.cs
+bridge/PortalMakerDisplayedStage.cs
+bridge/PortalMakerPetActions.cs
+bridge/PortalMakerPetCallbackLedger.cs
+bridge/PortalMakerPetInitialization.cs
+bridge/PortalMakerPetProfile.cs
+bridge/PulseInputSafety.cs
+bridge/PursuerInputSafety.cs
+bridge/PyromaniacInitialization.cs
+bridge/PyromaniacInputAdmission.cs
+bridge/PyromaniacInputEpisode.cs
+bridge/PyromaniacInputProfile.cs
+bridge/QuickShooterDisplayedShots.cs
+bridge/QuickShooterInitialization.cs
+bridge/QuickShooterKillReadiness.cs
+bridge/QuickShooterPetActions.cs
+bridge/QuickShooterPetCallbackLedger.cs
+bridge/QuickShooterPetInitialization.cs
+bridge/QuickShooterPetKillReadiness.cs
+bridge/QuickShooterPetProfile.cs
+bridge/QuickShooterPetRenderedShots.cs
+bridge/QuickShooterPhantomProfile.cs
+bridge/QuickShooterShotsEpisodes.cs
+bridge/ReaperInputSafety.cs
+bridge/RecklessInputSafety.cs
+bridge/RedactedChatCapture.cs
+bridge/RegisteredCrewTaskCompatibility.cs
+bridge/RenderedResourcePhantomAdmission.cs
+bridge/RepairActionServer.cs
+bridge/RepairPanelEpoch.cs
+bridge/RepairPanelLifecyclePatch.cs
+bridge/RepairPanelOwnership.cs
+bridge/RepairUiCompileContract.cs
+bridge/RepairUiFeedback.cs
+bridge/RepairUiRules.cs
+bridge/ReportVisibilityGuard.cs
+bridge/RetributionistButtonPolicy.cs
+bridge/ReviewedUnaryRule.cs
+bridge/RhapsodeEngineerProfile.cs
+bridge/RhapsodePetActions.cs
+bridge/RhapsodePetCallbackLedger.cs
+bridge/RhapsodePetInitialization.cs
+bridge/RhapsodePetProfile.cs
+bridge/RhapsodePetReadiness.cs
+bridge/RhapsodePetTimerProof.cs
+bridge/RiftMakerDisplayedStage.cs
+bridge/RiftMakerPetActions.cs
+bridge/RiftMakerPetCallbackLedger.cs
+bridge/RiftMakerPetInitialization.cs
+bridge/RiftMakerPetProfile.cs
+bridge/RiftMakerPhantomProfile.cs
+bridge/RiftMakerStageEpisodes.cs
+bridge/RiftMakerStagePolicy.cs
+bridge/RogueInitialization.cs
+bridge/RogueObservationProfile.cs
+bridge/RogueRenderedBoard.cs
+bridge/RoleAwarenessPatch.cs
+bridge/RoleFamilyCapabilities.cs
+bridge/RoleFamilyOwnSettings.cs
+bridge/RoleInputPolicy.cs
+bridge/RoomRusherDisplayedDestinationPolicy.cs
+bridge/RoomRusherDisplayedDestinationProfile.cs
+bridge/RoomRusherRouteMovement.cs
+bridge/RouleteDisplayedBulletsPolicy.cs
+bridge/RouletePetActions.cs
+bridge/RouletePetCallbackLedger.cs
+bridge/RouletePetDispatchGuard.cs
+bridge/RouletePetDisplayedBullets.cs
+bridge/RouletePetInitialization.cs
+bridge/RouletePetProfile.cs
+bridge/RouletePhantomProfile.cs
+bridge/RouleteRollAdmission.cs
+bridge/RuntimeEnvironmentTelemetry.cs
+bridge/SabotageAwarenessPatch.cs
+bridge/SabotageUiState.cs
+bridge/SafeguardInitialization.cs
+bridge/SafeguardObservationProfile.cs
+bridge/SafeguardRenderedSeconds.cs
+bridge/SampleClickSequence.cs
+bridge/SampleUiRules.cs
+bridge/SapperDisplayedResource.cs
+bridge/SapperPetActions.cs
+bridge/SapperPetCallbackLedger.cs
+bridge/SapperPetInitialization.cs
+bridge/SapperPetIteratorProof.cs
+bridge/SapperPetProfile.cs
+bridge/SapperPetRenderedLabel.cs
+bridge/SapperPetTimerProof.cs
+bridge/SapperPhantomProfile.cs
+bridge/SapperResourceEpisodes.cs
+bridge/ScanObservationAttempt.cs
+bridge/ScannerPhantomProfile.cs
+bridge/SchedulerOwnReaderBinding.cs
+bridge/SchedulerOwnReaders.cs
+bridge/SchedulerPatchCache.cs
+bridge/SecurityGuardVentProfile.cs
+bridge/SemanticTaskConsoleFamilyPatch.cs
+bridge/SentryDisplayedRoomPolicy.cs
+bridge/SentryDisplayedRoomProfile.cs
+bridge/SentryResponseInitialization.cs
+bridge/SentryResponseMovement.cs
+bridge/SentryResponseObservation.cs
+bridge/SentryResponsePolicy.cs
+bridge/SerialKillerInputSafety.cs
+bridge/ShapeshiftAttemptState.cs
+bridge/SharedWorldNameWriterPatch.cs
+bridge/SharpshooterPetActions.cs
+bridge/SharpshooterPetCallbackLedger.cs
+bridge/SharpshooterPetInitialization.cs
+bridge/SharpshooterPetProfile.cs
+bridge/SharpshooterPetReadiness.cs
+bridge/SheriffInputSafety.cs
+bridge/ShieldsInputAttempt.cs
+bridge/ShieldsMinigameInputPatch.cs
+bridge/ShifterPetActions.cs
+bridge/ShifterPetCallbackLedger.cs
+bridge/ShifterPetDispatchGuard.cs
+bridge/ShifterPetInitialization.cs
+bridge/ShifterPetProfile.cs
+bridge/ShifterPetReadiness.cs
+bridge/ShifterPetSourceProof.cs
+bridge/ShifterShiftPolicy.cs
+bridge/SidekickInputSafety.cs
+bridge/SilencerPhantomActions.cs
+bridge/SilencerPhantomDispatchGuard.cs
+bridge/SilencerPhantomInitialization.cs
+bridge/SilencerPhantomProfile.cs
+bridge/SilencerPhantomReadiness.cs
+bridge/SilencerPhantomSourceProof.cs
+bridge/SimonPetActions.cs
+bridge/SimonPetCallbackLedger.cs
+bridge/SimonPetDisplayedMode.cs
+bridge/SimonPetInitialization.cs
+bridge/SimonPetProfile.cs
+bridge/SimonRenderedProfile.cs
+bridge/SimonRenderedSequence.cs
+bridge/SkeldRepairActions.cs
+bridge/SniperAimShotActions.cs
+bridge/SniperAimShotCallbackLedger.cs
+bridge/SniperAimShotDispatchGuard.cs
+bridge/SniperAimShotDisplayedCue.cs
+bridge/SniperAimShotInitialization.cs
+bridge/SniperAimShotProfile.cs
+bridge/SniperAimShotReadiness.cs
+bridge/SniperAimShotSourceProof.cs
+bridge/SniperAimShotWorkflow.cs
+bridge/SocialDecisionGuard.cs
+bridge/SocialitePetActions.cs
+bridge/SocialitePetCallbackLedger.cs
+bridge/SocialitePetDispatchGuard.cs
+bridge/SocialitePetInitialization.cs
+bridge/SocialitePetProfile.cs
+bridge/SocialitePetReadiness.cs
+bridge/SocialitePetSourceProof.cs
+bridge/SonarRenderedGlyph.cs
+bridge/SpellCasterInputSafety.cs
+bridge/SprayerDisplayedResource.cs
+bridge/SprayerInitialization.cs
+bridge/SprayerPetActions.cs
+bridge/SprayerPetCallbackLedger.cs
+bridge/SprayerPetInitialization.cs
+bridge/SprayerPetProfile.cs
+bridge/SprayerPetRenderedResource.cs
+bridge/SprayerPhantomProfile.cs
+bridge/SprayerResourceEpisodes.cs
+bridge/StasisPetActions.cs
+bridge/StasisPetCallbackLedger.cs
+bridge/StasisPetInitialization.cs
+bridge/StasisPetIteratorProof.cs
+bridge/StasisPetProfile.cs
+bridge/StasisPetReadiness.cs
+bridge/StasisPhantomProfile.cs
+bridge/StealthBlackoutEpisodes.cs
+bridge/StealthBlackoutInitialization.cs
+bridge/StealthBlackoutPhantomProfile.cs
+bridge/StealthPetActions.cs
+bridge/StealthPetCallbackLedger.cs
+bridge/StealthPetInitialization.cs
+bridge/StealthPetIteratorProof.cs
+bridge/StealthPetProfile.cs
+bridge/StealthPetReadiness.cs
+bridge/SupportPetPolicy.cs
+bridge/SupportPetProfile.cs
+bridge/SupportedMapScope.cs
+bridge/SwapperButtonPolicy.cs
+bridge/SweepRenderedProfile.cs
+bridge/SweepRenderedSequence.cs
+bridge/SwiftclawPetActions.cs
+bridge/SwiftclawPetCallbackLedger.cs
+bridge/SwiftclawPetInitialization.cs
+bridge/SwiftclawPetIteratorProof.cs
+bridge/SwiftclawPetProfile.cs
+bridge/SwiftclawPetRenderedLabel.cs
+bridge/SwooperDisplayedResource.cs
+bridge/SwooperPetActions.cs
+bridge/SwooperPetCallbackLedger.cs
+bridge/SwooperPetDebitStoreProof.cs
+bridge/SwooperPetInitialization.cs
+bridge/SwooperPetProfile.cs
+bridge/SwooperPetRenderedReadiness.cs
+bridge/SwooperPetTimerProof.cs
+bridge/TankEngineerPolicy.cs
+bridge/TankVentObservation.cs
+bridge/TarDisplayedResource.cs
+bridge/TarPetActions.cs
+bridge/TarPetCallbackLedger.cs
+bridge/TarPetInitialization.cs
+bridge/TarPetProfile.cs
+bridge/TarPetTimerProof.cs
+bridge/TargetedTaskInteractionPatch.cs
+bridge/TaskActionLease.cs
+bridge/TaskAwarenessPatch.cs
+bridge/TaskClickSequence.cs
+bridge/TaskConsoleCatalogPatch.cs
+bridge/TaskConsoleIdentityV2Patch.cs
+bridge/TaskConsoleLocatorPatch.cs
+bridge/TaskExecutionContext.cs
+bridge/TaskPanelOwnership.cs
+bridge/TaskTargetedOpening.cs
+bridge/TechnicianRepairProfile.cs
+bridge/TelekineticDisplayedModePolicy.cs
+bridge/TelekineticEngineerProfile.cs
+bridge/TelekineticModeEpisodes.cs
+bridge/TelekineticPetActions.cs
+bridge/TelekineticPetCallbackLedger.cs
+bridge/TelekineticPetInitialization.cs
+bridge/TelekineticPetProfile.cs
+bridge/TelekineticPetReadiness.cs
+bridge/TerroristSelfVoteIntent.cs
+bridge/TetherPetActions.cs
+bridge/TetherPetCallbackLedger.cs
+bridge/TetherPetDisplayedTarget.cs
+bridge/TetherPetInitialization.cs
+bridge/TetherPetIteratorProof.cs
+bridge/TetherPetProfile.cs
+bridge/ThanosPetActions.cs
+bridge/ThanosPetCallbackLedger.cs
+bridge/ThanosPetDisplayedQueuedStone.cs
+bridge/ThanosPetInitialization.cs
+bridge/ThanosPetProfile.cs
+bridge/ThanosPetReadiness.cs
+bridge/TiebreakerTaskCompatibility.cs
+bridge/TigerPetActions.cs
+bridge/TigerPetCallbackLedger.cs
+bridge/TigerPetInitialization.cs
+bridge/TigerPetProfile.cs
+bridge/TigerPetReadiness.cs
+bridge/TigerPetTimerProof.cs
+bridge/TimeThiefInputSafety.cs
+bridge/ToiletMasterDisplayedResource.cs
+bridge/ToiletMasterPetActions.cs
+bridge/ToiletMasterPetCallbackLedger.cs
+bridge/ToiletMasterPetDebitStoreProof.cs
+bridge/ToiletMasterPetInitialization.cs
+bridge/ToiletMasterPetProfile.cs
+bridge/ToiletMasterPetReadiness.cs
+bridge/TornadoPetActions.cs
+bridge/TornadoPetCallbackLedger.cs
+bridge/TornadoPetInitialization.cs
+bridge/TornadoPetProfile.cs
+bridge/TornadoPetReadiness.cs
+bridge/TrackerInputState.cs
+bridge/TremorDisplayedStage.cs
+bridge/TremorInitialization.cs
+bridge/TremorInputAdmission.cs
+bridge/TremorInputEpisode.cs
+bridge/TremorInputProfile.cs
+bridge/TunnelerDisplayedStage.cs
+bridge/TunnelerPetProfile.cs
+bridge/TunnelerStageEpisodes.cs
+bridge/TunnelerStagePolicy.cs
+bridge/TwisterDisplayedResource.cs
+bridge/TwisterPetActions.cs
+bridge/TwisterPetCallbackLedger.cs
+bridge/TwisterPetInitialization.cs
+bridge/TwisterPetProfile.cs
+bridge/TwisterPetRenderedResource.cs
+bridge/TwisterPhantomProfile.cs
+bridge/TwisterResourceEpisodes.cs
+bridge/UndertakerPetActions.cs
+bridge/UndertakerPetCallbackLedger.cs
+bridge/UndertakerPetInitialization.cs
+bridge/UndertakerPetProfile.cs
+bridge/UndertakerPetRenderedLabel.cs
+bridge/UploadDataRoomStageTargetPatch.cs
+bridge/VacuumCollectProfile.cs
+bridge/VacuumDisplayedResource.cs
+bridge/VacuumInitialization.cs
+bridge/VacuumPetActions.cs
+bridge/VacuumPetCallbackLedger.cs
+bridge/VacuumPetInitialization.cs
+bridge/VacuumPetProfile.cs
+bridge/VacuumPetTimerProof.cs
+bridge/VampireInputSafety.cs
+bridge/VectorDisplayedProgress.cs
+bridge/VectorEngineerProfile.cs
+bridge/VectorInitialization.cs
+bridge/VectorProgressEpisodes.cs
+bridge/VenererDisplayedStage.cs
+bridge/VenererInitialization.cs
+bridge/VenererPetActions.cs
+bridge/VenererPetCallbackLedger.cs
+bridge/VenererPetInitialization.cs
+bridge/VenererPetIteratorProof.cs
+bridge/VenererPetProfile.cs
+bridge/VenererPetRenderedStage.cs
+bridge/VenererPhantomProfile.cs
+bridge/VenererStageEpisodes.cs
+bridge/VentAttemptState.cs
+bridge/VentguardBlockProfile.cs
+bridge/VitalsFrameCapture.cs
+bridge/VitalsInputState.cs
+bridge/VitalsRenderedObservation.cs
+bridge/VortexInitialization.cs
+bridge/VortexInputAdmission.cs
+bridge/VortexInputEpisode.cs
+bridge/VortexInputProfile.cs
+bridge/VultureDisplayedResource.cs
+bridge/VultureInputSafety.cs
+bridge/VultureResourceLifecycle.cs
+bridge/WarlockPetActions.cs
+bridge/WarlockPetCallbackLedger.cs
+bridge/WarlockPetInitialization.cs
+bridge/WarlockPetProfile.cs
+bridge/WarlockPetReadiness.cs
+bridge/WeaponMasterInitialization.cs
+bridge/WeaponMasterObservationProfile.cs
+bridge/WeaponMasterRenderedMode.cs
+bridge/WeathermanPetActions.cs
+bridge/WeathermanPetCallbackLedger.cs
+bridge/WeathermanPetInitialization.cs
+bridge/WeathermanPetIteratorProof.cs
+bridge/WeathermanPetProfile.cs
+bridge/WeathermanPetReadiness.cs
+bridge/WeathermanPetWorldInitialization.cs
+bridge/WerewolfDisplayedStatePolicy.cs
+bridge/WerewolfInputSafety.cs
+bridge/WhispererInitialization.cs
+bridge/WhispererObservationProfile.cs
+bridge/WhispererRenderedClaims.cs
+bridge/WiperInitialization.cs
+bridge/WiperPetActions.cs
+bridge/WiperPetCallbackLedger.cs
+bridge/WiperPetInitialization.cs
+bridge/WiperPetProfile.cs
+bridge/WiperPetRenderedRoom.cs
+bridge/WiperPhantomProfile.cs
+bridge/WiperRoomEpisodes.cs
+bridge/WiperRoomPolicy.cs
+bridge/WiringMinigameTelemetryPatch.cs
+bridge/WiringNormalPlayerTaskCastHotfix.cs
+bridge/WitchDisplayedModePolicy.cs
+bridge/WitchDisplayedResource.cs
+bridge/WitchInitialization.cs
+bridge/WitchPhantomProfile.cs
+bridge/WitchResourceEpisodes.cs
+bridge/WitnessPetActions.cs
+bridge/WitnessPetCallbackLedger.cs
+bridge/WitnessPetDispatchGuard.cs
+bridge/WitnessPetInitialization.cs
+bridge/WitnessPetProfile.cs
+bridge/WitnessPetReadiness.cs
+bridge/WitnessPetSourceProof.cs
+bridge/WizardDisplayedSelection.cs
+bridge/WizardInitialization.cs
+bridge/WizardSelectionProfile.cs
+bridge/WizardSelectionTransactions.cs
+bridge/WorldNameObserverInitialization.cs
+bridge/WraithPetActions.cs
+bridge/WraithPetCallbackLedger.cs
+bridge/WraithPetInitialization.cs
+bridge/WraithPetProfile.cs
+bridge/WraithPetRenderedReadiness.cs
+bridge/WraithPetTimerProof.cs
+bridge/packages.lock.json
+contracts/accumulator-phase-commit-v1.md
+contracts/amogus-visible-progression-v1.md
+contracts/auditor-visible-desired-mode-v1.md
+contracts/chronomancer-visible-charge-v1.md
+contracts/commander-visible-next-mode-v1.md
+contracts/dad-visible-next-ability-pet-v1.md
+contracts/decryptor-visible-task-countdown-v1.md
+contracts/disperser-pet-scatter.md
+contracts/doorjammer-visible-queue-v1.md
+contracts/evolver-visible-next-option-v1.md
+contracts/overheat-pet-self-cooling.md
+contracts/quickshooter-pet-storage.md
+contracts/rogue-visible-objective-v1.md
+contracts/safeguard-visible-seconds-v1.md
+contracts/sprayer-pet-trap.md
+contracts/stealth-pet-blackout.md
+contracts/weaponmaster-visible-mode-v1.md
+contracts/whisperer-visible-claims-v1.md
+contracts/wizard-visible-selection-v1.md
+docs/ARSONIST_VENT_IGNITION_INPUT.md
+docs/BLOCKADE_RENDERED_PET_LIFECYCLE.md
+docs/BOMBER_NUKER_NORMAL_BLAST_LIFECYCLE.md
+docs/BOUNCER_PET_GUARD_CONTRACT.md
+docs/CAMOUFLAGER_PET_ACTIVATION_CONTRACT.md
+docs/CHAINBINDER_NORMAL_PAIR_LIFECYCLE.md
+docs/CHAINBINDER_PET_REBIND_CONTRACT.md
+docs/CLAIRVOYANT_PET_REQUEST_CONTRACT.md
+docs/DELIBERATE_TASK_SELECTION.md
+docs/DEPUTY_ADMISSION_DIAGNOSTICS.md
+docs/DEPUTY_SCHEDULER_OBSERVATION.md
+docs/DISPERSER_RENDERED_RESOURCE_LIFECYCLE.md
+docs/EHR_AI_INSTALLATION.md
+docs/EHR_AI_MENU.md
+docs/ENDERMAN_NORMAL_RETURN_LIFECYCLE.md
+docs/EXPERIMENTAL_LAN_ADMISSION.md
+docs/EXPLOSIVIST_NORMAL_DEPLOYMENT.md
+docs/FAIR_STATIC_NAVIGATION.md
+docs/FIREWORKER_RENDERED_PHASE_LIFECYCLE.md
+docs/FREEZER_OWNED_SELECTOR_INPUT.md
+docs/FREEZER_REPEAT_SELECTOR_LIFECYCLE.md
+docs/GARDENER_PET_CONTRACT.md
+docs/GATEKEEPER_RENDERED_MARK_COUNTS.md
+docs/GHOST_OBJECTIVE_COMPOSITION.md
+docs/GHOST_TASK_RESET_OBSERVATION.md
+docs/GHOST_TASK_RESET_SOURCE_PINS.json
+docs/GODDESS_NORMAL_GUARD_INPUT.md
+docs/HEADLESS_CONNECTED_BOOTSTRAP.md
+docs/HEADLESS_INDEPENDENT_MOVEMENT.md
+docs/HEADLESS_INDEPENDENT_RESTART.md
+docs/HEADLESS_INDEPENDENT_RUNTIME.md
+docs/HEADLESS_INDEPENDENT_RUNTIME_PYTHON.md
+docs/HEADLESS_OPTIONS_MOTION_OBSERVATIONS.md
+docs/HYPNOTIST_PET_VETO_CONTRACT.md
+docs/INDEPENDENT_RUNTIME_DESKTOP.md
+docs/INHERITED_PHANTOM_RESOURCE_PRODUCER_ADMISSION.md
+docs/LEGACY_LAUNCHERS.md
+docs/LIBRARIAN_PET_TOGGLE_CONTRACT.md
+docs/LIBRARIAN_RENDERED_MODE_LIFECYCLE.md
+docs/MOLE_PET_CONTRACT.md
+docs/NATIVE_ROLE_INPUT_INTEGRATION_CHECKLIST.md
+docs/OPERATIVE_PET_CONTRACT.md
+docs/OVERHEAT_RENDERED_COOLING_LIFECYCLE.md
+docs/PEER_LOBBY_COSMETICS.md
+docs/PEER_OWN_ACTOR_STATE.md
+docs/PEER_OWN_PRIMARY_ROLE.md
+docs/PEER_OWN_TASK_ASSIGNMENT.md
+docs/PEER_ROUND_LIFECYCLE.md
+docs/PEER_SUBJECT_INFO_OBSERVATION.md
+docs/POACHE_RENDERED_BOOK_INPUT.md
+docs/PORTABLE_STARTUP.md
+docs/PORTALMAKER_PET_CONTRACT.md
+docs/PROMPT_BUDGET_DIAGNOSTICS.md
+docs/QUICKSHOOTER_RENDERED_STORAGE_LIFECYCLE.md
+docs/REAPER_NORMAL_CURSE_INPUT.md
+docs/RENDERED_LABEL_EXTERNAL_SETTER_REVOCATION.md
+docs/RHAPSODE_PET_CONTRACT.md
+docs/RHAPSODE_SHARED_GUIDANCE_CORRECTION.md
+docs/RIFTMAKER_STAGE_LIFECYCLE_DESIGN.md
+docs/ROLE_TACTICS.md
+docs/SAPPER_NORMAL_BOMB_INPUT.md
+docs/SAPPER_RENDERED_RESOURCE_EPISODES.md
+docs/SEMANTIC_ROUTE_RECOVERY.md
+docs/SHARED_MODEL_RUNTIME.md
+docs/SHARED_MODEL_SCHEDULER.md
+docs/SHARED_MODEL_SERIALIZATION.md
+docs/SPELLCASTER_NORMAL_HEX_INPUT.md
+docs/SPRAYER_RENDERED_PLACEMENT_LIFECYCLE.md
+docs/STASIS_NORMAL_FREEZE_INPUT.md
+docs/STASIS_PET_FREEZE_CONTRACT.md
+docs/STEALTH_CACHED_BLACKOUT_LIFECYCLE.md
+docs/SWIFTCLAW_ABYSSBRINGER_NORMAL_ABILITY_LIFECYCLE.md
+docs/SWIFTCLAW_PET_DASH_CONTRACT.md
+docs/TASK_CONSEQUENCE_ROLE_TACTICS.md
+docs/TASK_CONSEQUENCE_SOURCE_MANIFEST.json
+docs/TASK_COUPLED_ROLE_TACTICS.md
+docs/TASK_EFFECT_ROLE_TACTICS.md
+docs/TASK_LIVING_INPUT_BOUNDARY.md
+docs/TIME_THIEF_NORMAL_INPUT.md
+docs/TRANSPORT_ACTOR_FIXTURES.md
+docs/TRANSPORT_ROUND_LIFECYCLE.md
+docs/TWISTER_PET_SWAP_CONTRACT.md
+docs/TWISTER_RENDERED_PAIR_SWAP_LIFECYCLE.md
+docs/VACUUM_PET_COLLECTION_CONTRACT.md
+docs/VECTOR_RENDERED_VENT_OBJECTIVE.md
+docs/VENERER_PET_ACTIVATION_CONTRACT.md
+docs/VENERER_RENDERED_STAGE_LIFECYCLE.md
+docs/VULTURE_RENDERED_RESOURCE_LIFECYCLE.md
+docs/WIPER_PET_WIPE_CONTRACT.md
+docs/WIPER_RENDERED_ROOM_LIFECYCLE.md
+docs/WITCH_VANISH_SPELL_LIFECYCLE.md
+docs/abyssbringer-pet-hazard-contract.md
+docs/antiadminer-pet-alert-contract.md
+docs/bomber-nuker-pet-blast-contract.md
+docs/centralizer-pet-control-contract.md
+docs/data/engineer-input-api-metadata.json
+docs/data/host-native-participant-api-metadata.json
+docs/engineer-input-discovery.md
+docs/escapist-pet-control-contract.md
+docs/evidence/abyssbringer-place-catalog-row.json
+docs/evidence/alchemist-input-routes-source-audit.json
+docs/evidence/arsonist-vent-owned-source-sha256.txt
+docs/evidence/berserker-label-language-source.json
+docs/evidence/blockade-rendered-resource-source.json
+docs/evidence/bomber-blast-catalog-row.json
+docs/evidence/bomber-nuker-owned-source-sha256.txt
+docs/evidence/chainbinder-bind-catalog-row.json
+docs/evidence/chainbinder-owned-source-sha256.txt
+docs/evidence/dash-hole-owned-source-sha256.txt
+docs/evidence/delayed-threat-label-language-source.json
+docs/evidence/demon-label-language-source.json
+docs/evidence/disperser-owned-manifest.json
+docs/evidence/enderman-native-return-source.json
+docs/evidence/explosivist-pinned-english.json
+docs/evidence/explosivist-source.json
+docs/evidence/fireworker-catalog-row.json
+docs/evidence/fireworker-pinned-english.json
+docs/evidence/fireworker-stage-owned-source-sha256.txt
+docs/evidence/freezer-catalog-row.json
+docs/evidence/freezer-owned-source-sha256.txt
+docs/evidence/freezer-repeat-owned-source-sha256.txt
+docs/evidence/gatekeeper-owned-manifest.json
+docs/evidence/gatekeeper-pinned-english.json
+docs/evidence/goddess-owned-source-sha256.txt
+docs/evidence/jackal-label-language-source.json
+docs/evidence/librarian-owned-manifest.json
+docs/evidence/librarian-pinned-english.json
+docs/evidence/medic-shield-source-audit.json
+docs/evidence/nuker-blast-catalog-row.json
+docs/evidence/occultist-display-language-source.json
+docs/evidence/overheat-owned-manifest.json
+docs/evidence/overheat-pinned-english.json
+docs/evidence/own-task-assignment-20261020.json
+docs/evidence/patroller-room-language-source.json
+docs/evidence/pestilence-source-audit.json
+docs/evidence/poache-book-owned-source-sha256.txt
+docs/evidence/poisoner-label-language-source.json
+docs/evidence/pyromaniac-label-language-source.json
+docs/evidence/quickshooter-owned-manifest.json
+docs/evidence/quickshooter-pinned-english.json
+docs/evidence/reaper-owned-source-sha256.txt
+docs/evidence/remaining-task-input-20261019.json
+docs/evidence/riftmaker-catalog-row.json
+docs/evidence/riftmaker-stage-owned-source-sha256.txt
+docs/evidence/roulete-display-language-source.json
+docs/evidence/sapper-catalog-row.json
+docs/evidence/sapper-owned-source-sha256.txt
+docs/evidence/sapper-resource-owned-source-sha256.txt
+docs/evidence/sentry-response-language-source.json
+docs/evidence/sentry-source-audit.json
+docs/evidence/spellcaster-owned-source-sha256.txt
+docs/evidence/sprayer-rendered-resource-source.json
+docs/evidence/stasis-catalog-row.json
+docs/evidence/stasis-owned-source-sha256.txt
+docs/evidence/stealth-blackout-catalog-row.json
+docs/evidence/stealth-blackout-owned-source-sha256.txt
+docs/evidence/subject-info-observation-20261020.json
+docs/evidence/support-pet-source-audit.json
+docs/evidence/swiftclaw-dash-catalog-row.json
+docs/evidence/time-thief-owned-source-sha256.txt
+docs/evidence/tremor-stage-source.json
+docs/evidence/twister-owned-manifest.json
+docs/evidence/twister-pinned-english.json
+docs/evidence/vector-vent-progress-source.json
+docs/evidence/venerer-owned-manifest.json
+docs/evidence/venerer-pinned-english.json
+docs/evidence/vortex-label-language-source.json
+docs/evidence/vulture-resource-owned-source-sha256.txt
+docs/evidence/wiper-owned-manifest.json
+docs/evidence/wiper-pinned-english.json
+docs/gatekeeper-pet-mark-contract.md
+docs/headless-participant-feasibility.md
+docs/historical-last-seen-source.md
+docs/miner-pet-warp-contract.md
+docs/native-lan-structural-diagnostics.md
+docs/riftmaker-pet-control-contract.md
+docs/role-family-native-input-contract.md
+docs/sapper-pet-plant-contract.md
+docs/tornado-pet-spawn-contract.md
+docs/twister-pet-thread-fence-correction.md
+docs/undertaker-pet-take-contract.md
+docs/warlock-pet-curse-contract.md
+nuget.config
+third_party/impostor-hazel/CHANGELOG.local.md
+third_party/impostor-hazel/Directory.Build.props
+third_party/impostor-hazel/Directory.Build.targets
+third_party/impostor-hazel/Hazel/ByteSpan.cs
+third_party/impostor-hazel/Hazel/ByteSpanExtensions.cs
+third_party/impostor-hazel/Hazel/Connection.cs
+third_party/impostor-hazel/Hazel/ConnectionListener.cs
+third_party/impostor-hazel/Hazel/ConnectionState.cs
+third_party/impostor-hazel/Hazel/ConnectionStatistics.cs
+third_party/impostor-hazel/Hazel/Crypto/AesGcm.cs
+third_party/impostor-hazel/Hazel/Crypto/Const.cs
+third_party/impostor-hazel/Hazel/Crypto/CryptoProvider.cs
+third_party/impostor-hazel/Hazel/Crypto/DefaultAes.cs
+third_party/impostor-hazel/Hazel/Crypto/IAes.cs
+third_party/impostor-hazel/Hazel/Crypto/Sha256Stream.cs
+third_party/impostor-hazel/Hazel/Crypto/SpanCryptoExtensions.cs
+third_party/impostor-hazel/Hazel/Crypto/X25519.cs
+third_party/impostor-hazel/Hazel/DataReceivedEventArgs.cs
+third_party/impostor-hazel/Hazel/DisconnectedEventArgs.cs
+third_party/impostor-hazel/Hazel/Dtls/AesGcmRecordProtection.cs
+third_party/impostor-hazel/Hazel/Dtls/ConnectionId.cs
+third_party/impostor-hazel/Hazel/Dtls/DtlsConnectionListener.cs
+third_party/impostor-hazel/Hazel/Dtls/Handshake.cs
+third_party/impostor-hazel/Hazel/Dtls/IHandshakeCipherSuite.cs
+third_party/impostor-hazel/Hazel/Dtls/IRecordProtection.cs
+third_party/impostor-hazel/Hazel/Dtls/NullRecordProtection.cs
+third_party/impostor-hazel/Hazel/Dtls/PrfSha256.cs
+third_party/impostor-hazel/Hazel/Dtls/Record.cs
+third_party/impostor-hazel/Hazel/Dtls/X25519EcdheRsaSha256.cs
+third_party/impostor-hazel/Hazel/Extensions/ServiceProviderExtensions.cs
+third_party/impostor-hazel/Hazel/FewerThreads/ThreadLimitedUdpConnectionListener.cs
+third_party/impostor-hazel/Hazel/Hazel.csproj
+third_party/impostor-hazel/Hazel/Hazel.nuspec
+third_party/impostor-hazel/Hazel/HazelException.cs
+third_party/impostor-hazel/Hazel/IPMode.cs
+third_party/impostor-hazel/Hazel/IRecyclable.cs
+third_party/impostor-hazel/Hazel/MessageReader.cs
+third_party/impostor-hazel/Hazel/MessageReaderPolicy.cs
+third_party/impostor-hazel/Hazel/MessageWriter.cs
+third_party/impostor-hazel/Hazel/NetworkConnection.cs
+third_party/impostor-hazel/Hazel/NetworkConnectionListener.cs
+third_party/impostor-hazel/Hazel/NewConnectionEventArgs.cs
+third_party/impostor-hazel/Hazel/ObjectPoolCustom.cs
+third_party/impostor-hazel/Hazel/UPnP/ILogger.cs
+third_party/impostor-hazel/Hazel/UPnP/NetUtility.cs
+third_party/impostor-hazel/Hazel/UPnP/UPnPHelper.cs
+third_party/impostor-hazel/Hazel/Udp/ClientLifetime.cs
+third_party/impostor-hazel/Hazel/Udp/SendOptionInternal.cs
+third_party/impostor-hazel/Hazel/Udp/UdpBroadcastListener.cs
+third_party/impostor-hazel/Hazel/Udp/UdpBroadcaster.cs
+third_party/impostor-hazel/Hazel/Udp/UdpClientConnection.cs
+third_party/impostor-hazel/Hazel/Udp/UdpConnection.KeepAlive.cs
+third_party/impostor-hazel/Hazel/Udp/UdpConnection.Reliable.cs
+third_party/impostor-hazel/Hazel/Udp/UdpConnection.cs
+third_party/impostor-hazel/Hazel/Udp/UdpConnectionListener.cs
+third_party/impostor-hazel/Hazel/Udp/UdpConnectionRateLimit.cs
+third_party/impostor-hazel/Hazel/Udp/UdpServerConnection.cs
+third_party/impostor-hazel/Hazel/packages.lock.json
+third_party/impostor-hazel/Impostor.Hazel.Abstractions/IMessageReader.cs
+third_party/impostor-hazel/Impostor.Hazel.Abstractions/IMessageWriter.cs
+third_party/impostor-hazel/Impostor.Hazel.Abstractions/IMessageWriterProvider.cs
+third_party/impostor-hazel/Impostor.Hazel.Abstractions/Impostor.Hazel.Abstractions.csproj
+third_party/impostor-hazel/Impostor.Hazel.Abstractions/MessageType.cs
+third_party/impostor-hazel/Impostor.Hazel.Abstractions/packages.lock.json
+third_party/impostor-hazel/LICENSE
+third_party/impostor-hazel/UPSTREAM.md
+third_party/impostor-hazel/_provenance/DEPENDENCY_SOURCE_CLOSURE.json
+third_party/impostor-hazel/_provenance/LOCAL_PATCH_MANIFEST.json
+third_party/impostor-hazel/_provenance/OMITTED_FILES.json
+third_party/impostor-hazel/_provenance/SHA256SUMS
+third_party/impostor-hazel/_provenance/SOURCE_MANIFEST.json
+third_party/impostor-hazel/_provenance/STATIC_VALIDATION.json
+third_party/impostor-hazel/_provenance/UPSTREAM_COMMIT.json
+third_party/impostor-hazel/_provenance/UPSTREAM_TREE.json
+third_party/impostor-hazel/patches/0001-owned-client-lifetime.patch
+tools/actor_frame_tests/ActorFrameTests.csproj
+tools/actor_frame_tests/Program.cs
+tools/alchemist_drink_tests/AlchemistDrinkTests.csproj
+tools/alchemist_drink_tests/Program.cs
+tools/alchemist_resource_tests/AlchemistResourceTests.csproj
+tools/alchemist_resource_tests/Program.cs
+tools/alchemist_vent_tests/AlchemistVentTests.csproj
+tools/alchemist_vent_tests/Program.cs
+tools/altruist_input_tests/AltruistInputTests.csproj
+tools/altruist_input_tests/Program.cs
+tools/altruist_mode_tests/AltruistModeTests.csproj
+tools/altruist_mode_tests/Program.cs
+tools/altruist_preparation_tests/AltruistPreparationTests.csproj
+tools/altruist_preparation_tests/Program.cs
+tools/anonymous_investigation_tests/AnonymousInvestigationTests.csproj
+tools/anonymous_investigation_tests/Program.cs
+tools/anonymous_investigation_tests/test_native_static.py
+tools/arsonist_display_tests/ArsonistDisplayTests.csproj
+tools/arsonist_display_tests/Program.cs
+tools/arsonist_ignite_tests/ArsonistIgniteTests.csproj
+tools/arsonist_ignite_tests/Program.cs
+tools/arsonist_lifecycle_tests/test_source_safety.py
+tools/changeling_input_tests/ChangelingInputTests.csproj
+tools/changeling_input_tests/Program.cs
+tools/changeling_input_tests/test_native_static.py
+tools/chat_frame_tests/ChatFrameTests.csproj
+tools/chat_frame_tests/Program.cs
+tools/convener_profile_tests/ConvenerProfileTests.csproj
+tools/convener_profile_tests/Program.cs
+tools/convener_profile_tests/SourceContract.cs
+tools/convener_profile_tests/Stubs.cs
+tools/deputy_admission_diagnostic_tests/Baseline.cs
+tools/deputy_admission_diagnostic_tests/BaselineWire.cs
+tools/deputy_admission_diagnostic_tests/Program.cs
+tools/deputy_admission_diagnostic_tests/README.md
+tools/deputy_admission_diagnostic_tests/run_offline.py
+tools/ehr_menu_tests/EhrMenuTests.csproj
+tools/ehr_menu_tests/Program.cs
+tools/ehr_menu_tests/test_source_safety.py
+tools/engineer_input_tests/EngineerInputTests.csproj
+tools/engineer_input_tests/NimbleTests.cs
+tools/engineer_input_tests/Program.cs
+tools/engineer_input_tests/test_native_static.py
+tools/engineer_input_tests/test_nimble_static.py
+tools/evil_guesser_input_tests/EvilGuesserInputTests.csproj
+tools/evil_guesser_input_tests/Program.cs
+tools/evil_guesser_input_tests/test_native_static.py
+tools/fair_navigation_tests/FairNavigationTests.csproj
+tools/fair_navigation_tests/Program.cs
+tools/fair_player_api_probe/FairPlayerApiProbe.csproj
+tools/fair_player_api_probe/ProbeFixtures.cs
+tools/fair_player_api_probe/Program.cs
+tools/fair_player_api_probe/README.md
+tools/fair_player_api_probe/RemainingTaskProbe.cs
+tools/game_view_tests/GameViewTests.csproj
+tools/game_view_tests/GeometryTests.cs
+tools/game_view_tests/OutlineEvaluationTests.cs
+tools/game_view_tests/OutlineTests.cs
+tools/game_view_tests/Program.cs
+tools/game_view_tests/fixtures/heldout/.gitattributes
+tools/game_view_tests/fixtures/heldout/README.md
+tools/game_view_tests/fixtures/heldout/SHA256SUMS
+tools/game_view_tests/fixtures/heldout/fixtures.json
+tools/game_view_tests/fixtures/heldout/generate_fixtures.py
+tools/game_view_tests/fixtures/heldout/manifest.json
+tools/game_view_tests/fixtures/outline-development/.gitattributes
+tools/game_view_tests/fixtures/outline-development/README.md
+tools/game_view_tests/fixtures/outline-development/SHA256SUMS
+tools/game_view_tests/fixtures/outline-development/fixtures.json
+tools/game_view_tests/fixtures/outline-development/generate_fixtures.py
+tools/game_view_tests/fixtures/outline-development/manifest.json
+tools/game_view_tests/fixtures/outline-development/validate_fixtures.py
+tools/game_view_tests/fixtures/outline-development/validation_report.json
+tools/game_view_tests/fixtures/outline-evaluation/.gitattributes
+tools/game_view_tests/fixtures/outline-evaluation/README.md
+tools/game_view_tests/fixtures/outline-evaluation/SHA256SUMS
+tools/game_view_tests/fixtures/outline-evaluation/fixtures.json
+tools/game_view_tests/fixtures/outline-evaluation/generate.py
+tools/game_view_tests/fixtures/outline-evaluation/manifest.json
+tools/ghost_protect_tests/GhostProtectTests.csproj
+tools/ghost_protect_tests/Program.cs
+tools/ghost_reset_observer_tests/GhostResetObserverTests.csproj
+tools/ghost_reset_observer_tests/HarmonySimulation.cs
+tools/ghost_reset_observer_tests/NativeSimulation.cs
+tools/ghost_reset_observer_tests/Program.cs
+tools/ghost_reset_observer_tests/README.md
+tools/ghost_reset_tests/GhostResetTests.csproj
+tools/ghost_reset_tests/Program.cs
+tools/ghost_reset_tests/README.md
+tools/hazel_client_lifecycle_tests/Fakes.cs
+tools/hazel_client_lifecycle_tests/Hazel.ClientLifecycle.Tests.csproj
+tools/hazel_client_lifecycle_tests/Program.cs
+tools/hazel_client_lifecycle_tests/README.md
+tools/hazel_client_lifecycle_tests/packages.lock.json
+tools/hazel_loopback_integration_tests/Hazel.LoopbackIntegration.Tests.csproj
+tools/hazel_loopback_integration_tests/Program.cs
+tools/hazel_loopback_integration_tests/README.md
+tools/hazel_loopback_integration_tests/packages.lock.json
+tools/headless_runtime_host/HeadlessRuntimeHost.csproj
+tools/headless_runtime_host/IndependentParticipant.cs
+tools/headless_runtime_host/IndependentParticipantMovement.cs
+tools/headless_runtime_host/IndependentRuntimeHost.cs
+tools/headless_runtime_host/ParticipantActor.cs
+tools/headless_runtime_host/Program.cs
+tools/headless_runtime_host/ReplaySource.cs
+tools/headless_runtime_host/SelfTests.cs
+tools/headless_runtime_host/packages.lock.json
+tools/headless_runtime_host/test_source_safety.py
+tools/hud_input_tests/AmnesiacTests.cs
+tools/hud_input_tests/ArsonistTests.cs
+tools/hud_input_tests/BloodKnightTests.cs
+tools/hud_input_tests/EclipseTests.cs
+tools/hud_input_tests/HudInputTests.csproj
+tools/hud_input_tests/JuggernautTests.cs
+tools/hud_input_tests/MaverickTests.cs
+tools/hud_input_tests/PelicanTests.cs
+tools/hud_input_tests/PestilenceTests.cs
+tools/hud_input_tests/PickpocketTests.cs
+tools/hud_input_tests/PlagueBearerTests.cs
+tools/hud_input_tests/Program.cs
+tools/hud_input_tests/PulseTests.cs
+tools/hud_input_tests/PursuerTests.cs
+tools/hud_input_tests/RecklessTests.cs
+tools/hud_input_tests/SerialKillerTests.cs
+tools/hud_input_tests/SheriffTests.cs
+tools/hud_input_tests/SidekickTests.cs
+tools/hud_input_tests/VampireTests.cs
+tools/hud_input_tests/VultureTests.cs
+tools/hud_input_tests/WerewolfTests.cs
+tools/import_ehr_role_encyclopedia.py
+tools/lan_admission_probe/LanAdmissionProbe.csproj
+tools/lan_admission_probe/Program.cs
+tools/lan_admission_probe/packages.lock.json
+tools/lan_admission_probe_tests/Fakes.cs
+tools/lan_admission_probe_tests/LanAdmissionProbe.Tests.csproj
+tools/lan_admission_probe_tests/Program.cs
+tools/lan_admission_probe_tests/test_source_safety.py
+tools/lan_diagnostic_tests/LanDiagnosticTests.csproj
+tools/lan_diagnostic_tests/Program.cs
+tools/lan_diagnostic_tests/test_source_safety.py
+tools/lighter_profile_tests/LighterProfileTests.csproj
+tools/lighter_profile_tests/Program.cs
+tools/lighter_profile_tests/SourceContract.cs
+tools/lighter_profile_tests/Stubs.cs
+tools/lightweight_peer/BoundedWire.cs
+tools/lightweight_peer/CHAT_RECEIPT_SOURCE_PROVENANCE.md
+tools/lightweight_peer/EHR_SETTINGS_RECEIPT_SOURCE_PROVENANCE.md
+tools/lightweight_peer/EXILE_RECEIPT_SOURCE_PROVENANCE.md
+tools/lightweight_peer/HazelEnvelopeCodec.cs
+tools/lightweight_peer/LOBBY_SOURCE_PROVENANCE.md
+tools/lightweight_peer/LightweightPeer.csproj
+tools/lightweight_peer/LobbyPayloads.cs
+tools/lightweight_peer/MEETING_OBSERVATION_SOURCE_PROVENANCE.md
+tools/lightweight_peer/ORDINARY_RECEIPT_SOURCE_PROVENANCE.md
+tools/lightweight_peer/OfflineMeetingObservation.cs
+tools/lightweight_peer/OfflineOwnActorObservation.cs
+tools/lightweight_peer/OfflineOwnGeneralOptionsObservation.cs
+tools/lightweight_peer/OfflineOwnSubjectObservation.cs
+tools/lightweight_peer/OfflineOwnTaskAssignment.cs
+tools/lightweight_peer/OfflineOwnTraversalObservation.cs
+tools/lightweight_peer/OfflinePeerSession.cs
+tools/lightweight_peer/OfflineTransport.cs
+tools/lightweight_peer/PARTICIPANT_BOOTSTRAP_SOURCE_PROVENANCE.md
+tools/lightweight_peer/PET_RECEIPT_SOURCE_PROVENANCE.md
+tools/lightweight_peer/PRESENTATION_RECEIPT_SOURCE_PROVENANCE.md
+tools/lightweight_peer/ParticipantBootstrap.cs
+tools/lightweight_peer/ParticipantBootstrapPayloads.cs
+tools/lightweight_peer/ParticipantMeetingPayloads.cs
+tools/lightweight_peer/ParticipantMovement.cs
+tools/lightweight_peer/PeerCodec.cs
+tools/lightweight_peer/ProtocolProfile.cs
+tools/lightweight_peer/ROLE_EFFECT_RECEIPT_SOURCE_PROVENANCE.md
+tools/lightweight_peer/SOURCE_PROVENANCE.md
+tools/lightweight_peer/TRANSIT_RECEIPT_SOURCE_PROVENANCE.md
+tools/lightweight_peer/TRAVERSAL_OBSERVATION_SOURCE_PROVENANCE.md
+tools/lightweight_peer_tests/BootstrapFixtures.cs
+tools/lightweight_peer_tests/LightweightPeerTests.csproj
+tools/lightweight_peer_tests/LobbyFixtures.cs
+tools/lightweight_peer_tests/Program.GeneralOptions.cs
+tools/lightweight_peer_tests/Program.Lobby.cs
+tools/lightweight_peer_tests/Program.LobbyCosmetics.cs
+tools/lightweight_peer_tests/Program.OwnRole.cs
+tools/lightweight_peer_tests/Program.OwnState.cs
+tools/lightweight_peer_tests/Program.OwnTasks.cs
+tools/lightweight_peer_tests/Program.ParticipantBootstrap.cs
+tools/lightweight_peer_tests/Program.RoundLifecycle.cs
+tools/lightweight_peer_tests/Program.SubjectInfo.cs
+tools/lightweight_peer_tests/Program.cs
+tools/lightweight_peer_tests/test_lobby_source_safety.py
+tools/lightweight_peer_tests/test_own_task_source_safety.py
+tools/lightweight_peer_tests/test_round_source_safety.py
+tools/lightweight_peer_tests/test_source_safety.py
+tools/lightweight_transport/ExperimentalLanAdmissionProbe.cs
+tools/lightweight_transport/LightweightTransport.csproj
+tools/lightweight_transport/ParticipantMovementTransport.cs
+tools/lightweight_transport/TRANSPORT_CHECKPOINT.md
+tools/lightweight_transport/TransportContracts.cs
+tools/lightweight_transport/TransportController.cs
+tools/lightweight_transport_hazel/DEPENDENCY_PROVENANCE.md
+tools/lightweight_transport_hazel/DisabledHazelTransport.cs
+tools/lightweight_transport_hazel/ExperimentalLanAdmission.cs
+tools/lightweight_transport_hazel/LightweightTransport.Hazel.csproj
+tools/lightweight_transport_hazel/licenses/Impostor.Hazel.MIT.txt
+tools/lightweight_transport_hazel/licenses/Microsoft.MIT.txt
+tools/lightweight_transport_hazel/licenses/Serilog.APACHE-2.0.txt
+tools/lightweight_transport_hazel/packages.lock.json
+tools/lightweight_transport_tests/LightweightTransport.Tests.csproj
+tools/lightweight_transport_tests/Program.GameplayRouting.cs
+tools/lightweight_transport_tests/Program.OwnRole.cs
+tools/lightweight_transport_tests/Program.OwnState.cs
+tools/lightweight_transport_tests/Program.OwnTasks.cs
+tools/lightweight_transport_tests/Program.ParticipantBootstrap.cs
+tools/lightweight_transport_tests/Program.Removal.cs
+tools/lightweight_transport_tests/Program.RoundLifecycle.cs
+tools/lightweight_transport_tests/Program.SubjectInfo.cs
+tools/lightweight_transport_tests/Program.cs
+tools/lightweight_transport_tests/test_actor_source_safety.py
+tools/lightweight_transport_tests/test_round_source_safety.py
+tools/mechanic_profile_tests/MechanicProfileTests.csproj
+tools/mechanic_profile_tests/Program.cs
+tools/mechanic_profile_tests/SourceContract.cs
+tools/mechanic_profile_tests/Stubs.cs
+tools/medic_profile_tests/MedicProfileTests.csproj
+tools/medic_profile_tests/Program.cs
+tools/medic_profile_tests/Stubs.cs
+tools/movement_lease_tests/MovementLeaseTests.csproj
+tools/movement_lease_tests/Program.cs
+tools/nice_guesser_input_tests/NiceGuesserInputTests.csproj
+tools/nice_guesser_input_tests/Program.cs
+tools/nice_guesser_input_tests/test_native_static.py
+tools/own_pending_observation_tests/OwnPendingObservationTests.csproj
+tools/own_pending_observation_tests/Program.cs
+tools/own_pending_observation_tests/README.md
+tools/own_pending_observation_tests/prepare_integration.py
+tools/own_pending_observation_tests/run_offline.py
+tools/own_pending_observation_tests/test_source_contract.py
+tools/own_rendered_feedback_tests/OwnRenderedFeedbackTests.csproj
+tools/own_rendered_feedback_tests/Program.cs
+tools/own_rendered_feedback_tests/README.md
+tools/own_world_name_perception/generate_tables.py
+tools/own_world_name_perception/source_audit/AUDIT_NOTES.md
+tools/own_world_name_perception/source_audit/audit.sh
+tools/own_world_name_perception/source_audit/extractor/Extractor.csproj
+tools/own_world_name_perception/source_audit/extractor/NuGet.Config
+tools/own_world_name_perception/source_audit/extractor/Program.cs
+tools/own_world_name_perception/source_audit/generate_manifest.py
+tools/pacifist_profile_tests/PacifistProfileTests.csproj
+tools/pacifist_profile_tests/Program.cs
+tools/pacifist_profile_tests/SourceContract.cs
+tools/pacifist_profile_tests/Stubs.cs
+tools/phantom_input_tests/PhantomInputTests.csproj
+tools/phantom_input_tests/Program.cs
+tools/private_test_bundle.py
+tools/provenance_memory_tests/Program.cs
+tools/provenance_memory_tests/ProvenanceMemoryTests.csproj
+tools/provenance_memory_tests/Stubs.cs
+tools/repair_panel_tests/Program.cs
+tools/repair_panel_tests/RepairPanelTests.csproj
+tools/role_owner_tests/Fixtures.cs
+tools/role_owner_tests/Program.cs
+tools/role_owner_tests/RetributionistTests.cs
+tools/role_owner_tests/RoleOwnerTests.csproj
+tools/securityguard_profile_tests/Program.cs
+tools/securityguard_profile_tests/SecurityGuardProfileTests.csproj
+tools/securityguard_profile_tests/SourceContract.cs
+tools/securityguard_profile_tests/Stubs.cs
+tools/sentry_display_tests/Program.cs
+tools/sentry_display_tests/SentryDisplayTests.csproj
+tools/shapeshift_input_tests/Program.cs
+tools/shapeshift_input_tests/ShapeshiftInputTests.csproj
+tools/shared_world_writer_tests/Program.cs
+tools/shared_world_writer_tests/README.md
+tools/shared_world_writer_tests/SharedWorldWriterTests.csproj
+tools/shared_world_writer_tests/Stubs.cs
+tools/shared_world_writer_tests/test_source_safety.py
+tools/simon_render_tests/Program.cs
+tools/simon_render_tests/SimonRenderTests.csproj
+tools/simon_render_tests/build_profile.py
+tools/simon_render_tests/test_native_static.py
+tools/support_pet_tests/Program.cs
+tools/support_pet_tests/SupportPetTests.csproj
+tools/swapper_input_tests/Program.cs
+tools/swapper_input_tests/SwapperInputTests.csproj
+tools/swapper_input_tests/test_native_static.py
+tools/sweep_render_tests/Program.cs
+tools/sweep_render_tests/SweepRenderTests.csproj
+tools/sweep_render_tests/build_profile.py
+tools/sweep_render_tests/test_calibration_profile.py
+tools/sweep_render_tests/test_native_static.py
+tools/task_action_tests/MemorySequenceTests.cs
+tools/task_action_tests/Program.cs
+tools/task_action_tests/TaskActionTests.csproj
+tools/terrorist_self_vote_tests/Program.cs
+tools/terrorist_self_vote_tests/README.md
+tools/terrorist_self_vote_tests/TerroristSelfVoteTests.csproj
+tools/test_patched_hazel_source.py
+tools/test_private_test_bundle.py
+tools/veteran_profile_tests/Program.cs
+tools/veteran_profile_tests/Stubs.cs
+tools/veteran_profile_tests/VeteranProfileTests.csproj
+tools/veteran_profile_tests/source_contract.py
+tools/werewolf_display_tests/Program.cs
+tools/werewolf_display_tests/WerewolfDisplayTests.csproj
+""".split())
+OMITTED_FILES = frozenset({
+    "DELIVERY_PLAN_2026-10.md", "PUBLIC_RELEASE_CHECKLIST.md",
+    "SETUP_PROVENANCE.md",
+    "bridge/local.props.example",
+})
+BUILD_PROJECTS = (
+    "tools/mechanic_profile_tests",
+    "tools/shared_world_writer_tests",
+    "tools/support_pet_tests",
+    "tools/medic_profile_tests",
+    "tools/veteran_profile_tests",
+    "tools/lighter_profile_tests",
+    "tools/pacifist_profile_tests",
+    "tools/convener_profile_tests",
+    "tools/securityguard_profile_tests",
+    "tools/sentry_display_tests",
+    "tools/own_rendered_feedback_tests",
+    "tools/ghost_reset_tests", "tools/ghost_reset_observer_tests",
+
+    "tools/arsonist_display_tests",
+    "tools/arsonist_ignite_tests",
+    "tools/terrorist_self_vote_tests",
+    "tools/headless_runtime_host",
+    "tools/ehr_menu_tests",
+    "tools/hazel_loopback_integration_tests",
+    "tools/evil_guesser_input_tests",
+    "tools/altruist_preparation_tests",
+    "tools/altruist_mode_tests",
+    "tools/werewolf_display_tests",
+    "tools/alchemist_resource_tests",
+    "tools/alchemist_drink_tests",
+    "tools/alchemist_vent_tests",
+    "tools/altruist_input_tests",
+    "tools/nice_guesser_input_tests",
+    "tools/fair_navigation_tests",
+    "tools/lan_diagnostic_tests",
+    "tools/lan_admission_probe", "tools/lan_admission_probe_tests",
+    "third_party/impostor-hazel/Hazel", "third_party/impostor-hazel/Impostor.Hazel.Abstractions", "tools/hazel_client_lifecycle_tests",
+    "tools/lightweight_transport", "tools/lightweight_transport_hazel", "tools/lightweight_transport_tests",
+    "tools/lightweight_peer", "tools/lightweight_peer_tests",
+    "bridge", "tools/engineer_input_tests", "tools/changeling_input_tests", "tools/swapper_input_tests", "tools/sweep_render_tests", "tools/simon_render_tests", "tools/anonymous_investigation_tests", "tools/actor_frame_tests", "tools/chat_frame_tests", "tools/fair_player_api_probe", "tools/game_view_tests",
+    "tools/hud_input_tests", "tools/movement_lease_tests", "tools/repair_panel_tests",
+    "tools/provenance_memory_tests", "tools/role_owner_tests", "tools/task_action_tests", "tools/phantom_input_tests", "tools/shapeshift_input_tests", "tools/ghost_protect_tests",
+)
+OMITTED_DIRS = frozenset({"tools/mechanic_profile_tests/__pycache__", "tools/convener_profile_tests/__pycache__", "tools/securityguard_profile_tests/__pycache__", "tools/pacifist_profile_tests/__pycache__", "tools/lighter_profile_tests/__pycache__", "tools/veteran_profile_tests/__pycache__", "tools/shared_world_writer_tests/__pycache__", "tools/own_world_name_perception/__pycache__", "tools/own_world_name_perception/source_audit/__pycache__","tools/arsonist_lifecycle_tests/__pycache__","tools/headless_runtime_host/__pycache__","tools/ehr_menu_tests/__pycache__","tools/evil_guesser_input_tests/__pycache__","tools/nice_guesser_input_tests/__pycache__","tools/lightweight_transport_tests/__pycache__","tools/lan_diagnostic_tests/__pycache__","tools/lightweight_peer_tests/__pycache__", ".git", "bot/__pycache__", "tools/__pycache__",
+    "tools/anonymous_investigation_tests/__pycache__",
+    "tools/lan_admission_probe_tests/__pycache__",
+    "tools/simon_render_tests/__pycache__",
+    "tools/sweep_render_tests/__pycache__",
+    "tools/changeling_input_tests/__pycache__",
+    "tools/engineer_input_tests/__pycache__",
+    "tools/swapper_input_tests/__pycache__",
+    "tools/game_view_tests/fixtures/heldout/__pycache__",
+    "tools/game_view_tests/fixtures/outline-development/__pycache__",
+    "tools/game_view_tests/fixtures/outline-evaluation/__pycache__"} | {
+    f"{project}/{leaf}" for project in BUILD_PROJECTS for leaf in ("bin", "obj")
+})
+NOTICE = ("EHR-derived role data provenance\n\n"
+    "Only source/bot/data/roles_encyclopedia.json contains the pinned imported role handbook.\n"
+    "Its original source label is preserved: GPL-3.0 upstream project data.\n"
+    "The addon objective evidence file contains analyst summaries, source paths and hashes, not upstream game source bodies.\n"
+    "Upstream: Gurge44/EndlessHostRoles, revision ce23f0d050f617a59507e5bb0fbfff751d4b5134.\n"
+    "Raw language Git blob: 5361e5841df550d2f632234cfd6cfacf0bb0d6e3.\n"
+    "Raw language SHA-256: 9bbda4cdc8b63c8133b093d42bc433246890fa7b5264b2606581cfa743813e20.\n"
+    "Handbook SHA-256: b3acbad466c20569935ea51b5348e8969205dcb22fc704319d5a48587df53eb0.\n"
+    "Pinned upstream license: https://github.com/Gurge44/EndlessHostRoles/blob/"
+    "ce23f0d050f617a59507e5bb0fbfff751d4b5134/LICENSE\n"
+    "Importer: source/tools/import_ehr_role_encyclopedia.py. It selects InfoLong entries,\n"
+    "cleans formatting, derives aliases/categories/summaries, and records source metadata.\n"
+    "This notice does not assign a license to original project code or settle redistribution\n"
+    "obligations. Private same-project testing only; broader distribution requires separate\n"
+    "license/notice/source-obligation review and explicit authorization. No dependency, game,\n"
+    "EHR, interop, loader, model, or other third-party binaries are included.\n").encode("ascii")
+
+
+class BundleError(ValueError):
+    """Fixed reason codes only: do not disclose paths or raw input in CLI output."""
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical(value):
+    return (json.dumps(value, sort_keys=True, ensure_ascii=True, separators=(",", ":")) + "\n").encode("ascii")
+
+
+def _absolute(value):
+    try:
+        value = os.fspath(value)
+        if not isinstance(value, str) or not value or "\x00" in value:
+            raise BundleError("unsafe-path")
+        path = Path(value)
+        # Also reject Windows separators/traversal on POSIX. Never resolve links.
+        if ".." in path.parts or (os.name != "nt" and ("\\" in value or ":" in value)):
+            raise BundleError("unsafe-path")
+        return path.absolute()
+    except (TypeError, ValueError, OSError):
+        raise BundleError("unsafe-path") from None
+
+
+def _is_link(info):
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
+
+
+def _check_chain(path):
+    for item in (*reversed(path.parents), path):
+        info = item.lstat()
+        if _is_link(info):
+            raise BundleError("link-rejected")
+
+
+def _open(path, flags, mode=0o600):
+    # Handle-relative POSIX walk rejects parent-link swaps at open time.
+    # Windows uses pre/post reparse checks; see the exclusive-directory threat model.
+    if os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW"):
+        directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        handle = os.open(path.anchor, directory_flags)
+        try:
+            for segment in path.parts[1:-1]:
+                child = os.open(segment, directory_flags, dir_fd=handle)
+                os.close(handle)
+                handle = child
+            return os.open(path.name, flags | os.O_NOFOLLOW, mode, dir_fd=handle)
+        finally:
+            os.close(handle)
+    _check_chain(path.parent)
+    try:
+        if _is_link(path.lstat()):
+            raise BundleError("link-rejected")
+    except FileNotFoundError:
+        pass
+    return os.open(path, flags, mode)
+
+
+def _stamp(info):
+    return info.st_dev, info.st_ino, info.st_mode, info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _cross_api_stamp(info, *, windows=None):
+    # Windows lstat(path) and fstat(fd) may expose creation and change time,
+    # respectively, in ctime: https://github.com/python/cpython/issues/157671.
+    # Keep ctime, mode and link-count mutation checks within the same API.
+    if windows is None:
+        windows = os.name == "nt"
+    if windows:
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+    return _stamp(info)
+
+
+def _read(path, limit):
+    _check_chain(path)
+    before = path.lstat()
+    if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+        raise BundleError("nonregular-input")
+    if not 0 <= before.st_size <= limit:
+        raise BundleError("file-size-limit")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(_open(path, flags), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1:
+            raise BundleError("nonregular-input")
+        if _cross_api_stamp(opened) != _cross_api_stamp(before):
+            raise BundleError("input-changed")
+        data = stream.read(limit + 1)
+        if len(data) > limit:
+            raise BundleError("file-size-limit")
+        if len(data) != before.st_size or _stamp(os.fstat(stream.fileno())) != _stamp(opened):
+            raise BundleError("input-changed")
+    _check_chain(path)
+    if _stamp(path.lstat()) != _stamp(before):
+        raise BundleError("input-changed")
+    return data
+
+
+def _scan(root):
+    """Permit only fixed paths and omit only explicit non-payload locations.
+
+    Omitted build/cache/Git directories are not recursively inspected or read.
+    They cannot contribute an archive member. The exact bridge DLL is separately
+    read from its fixed build location, through the same no-link checks.
+    """
+    approved = set(SOURCE_FILES) | set(OMITTED_FILES)
+    directories = {p.as_posix() for item in approved | set(OMITTED_DIRS)
+                   for p in Path(item).parents if p.as_posix() != "."}
+    count = 0
+    found = set()
+
+    def visit(directory, depth):
+        nonlocal count
+        if depth > MAX_DEPTH:
+            raise BundleError("depth-limit")
+        _check_chain(directory)
+        before = _stamp(directory.lstat())
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                count += 1
+                if count > MAX_ENTRIES:
+                    raise BundleError("entry-limit")
+                path = directory / entry.name
+                rel = path.relative_to(root).as_posix()
+                # Windows DirEntry.stat caches zero dev/ino/nlink fields.
+                # Fresh no-follow path metadata is required for these checks.
+                info = path.lstat()
+                if _is_link(info):
+                    raise BundleError("link-rejected")
+                if stat.S_ISDIR(info.st_mode):
+                    if rel in OMITTED_DIRS:
+                        continue
+                    if rel not in directories:
+                        raise BundleError("unknown-artifact")
+                    visit(directory / entry.name, depth + 1)
+                elif stat.S_ISREG(info.st_mode):
+                    if rel not in approved:
+                        raise BundleError("unknown-artifact")
+                    if info.st_nlink != 1:
+                        raise BundleError("nonregular-input")
+                    if rel in SOURCE_FILES:
+                        found.add(rel)
+                else:
+                    raise BundleError("nonregular-input")
+        _check_chain(directory)
+        if _stamp(directory.lstat()) != before:
+            raise BundleError("input-changed")
+
+    visit(root, 0)
+    if found != set(SOURCE_FILES):
+        raise BundleError("missing-source")
+
+
+def _check_role(data):
+    if sha256(data) != ROLE_SHA256:
+        raise BundleError("role-data-mismatch")
+    try:
+        parsed = json.loads(data)
+        if parsed.get("source") != ROLE_SOURCE or parsed.get("version") != 1:
+            raise BundleError("role-provenance-mismatch")
+    except (UnicodeError, ValueError, AttributeError):
+        raise BundleError("role-provenance-mismatch") from None
+
+
+def inspect_inputs(source_root):
+    """Read inert bytes from the fixed reviewed tree and fixed DLL path."""
+    root = _absolute(source_root)
+    _scan(root)
+    payload = {}
+    source_records = []
+    total = 0
+    for name in SOURCE_FILES:
+        data = _read(root / name, MAX_SOURCE_FILE)
+        total += len(data)
+        if total > MAX_SOURCE_TOTAL:
+            raise BundleError("source-size-limit")
+        payload["source/" + name] = data
+        source_records.append([name, len(data), sha256(data)])
+    _check_role(payload["source/" + ROLE_FILE])
+    bridge = _read(root / BRIDGE_INPUT, MAX_BRIDGE_FILE)
+    if not bridge:
+        raise BundleError("empty-bridge")
+    payload[BRIDGE_MEMBER] = bridge
+    # A second pass catches ordinary edits during the bounded snapshot.
+    _scan(root)
+    for name in SOURCE_FILES:
+        if sha256(_read(root / name, MAX_SOURCE_FILE)) != sha256(payload["source/" + name]):
+            raise BundleError("input-changed")
+    if _read(root / BRIDGE_INPUT, MAX_BRIDGE_FILE) != bridge:
+        raise BundleError("input-changed")
+    identity = {
+        "policy": POLICY,
+        "source_sha256": sha256(canonical([POLICY, source_records])),
+        "bridge_sha256": sha256(bridge),
+        "source_file_count": len(source_records),
+        "source_byte_count": total,
+    }
+    return identity, payload
+
+
+def _digest(value):
+    if not isinstance(value, str) or re.fullmatch("[0-9a-f]{64}", value) is None:
+        raise BundleError("invalid-review-digest")
+    return value
+
+
+def _make_payload(identity, payload):
+    result = dict(payload)
+    result["RUNBOOK.md"] = payload["source/PRIVATE_TEST_RUNBOOK.md"]
+    result["THIRD_PARTY_DATA_NOTICE.txt"] = NOTICE
+    manifest = {
+        "schema_version": 1,
+        "record_kind": "PRIVATE_TEST_BUNDLE_BYTE_INVENTORY",
+        "identity": identity,
+        "acceptance_manifest_identity": "SEPARATE_REVIEW_REQUIRED_AFTER_EXTRACTION",
+        "runtime": "NOT_RUN",
+        "live_acceptance": "NOT_ASSESSED",
+        "project_license": "NOT_SELECTED",
+        "role_data_source": ROLE_SOURCE,
+        "files": [{"path": name, "bytes": len(data), "sha256": sha256(data)}
+                  for name, data in sorted(result.items())],
+    }
+    result["bundle_manifest.json"] = canonical(manifest)
+    result["SHA256SUMS"] = "".join(f"{sha256(data)}  {name}\n" for name, data in sorted(result.items())).encode("ascii")
+    if sum(map(len, result.values())) + len(result) * 512 > MAX_ARCHIVE:
+        raise BundleError("bundle-size-limit")
+    return result
+
+
+def create_bundle(source_root, output, *, create=False, expected_source_sha256=None, expected_bridge_sha256=None):
+    """No output is created without explicit opt-in and both independently reviewed hashes."""
+    if create is not True:
+        raise BundleError("creation-disabled")
+    expected_source_sha256 = _digest(expected_source_sha256)
+    expected_bridge_sha256 = _digest(expected_bridge_sha256)
+    root, destination = _absolute(source_root), _absolute(output)
+    if destination.suffix != ".zip" or destination.is_relative_to(root):
+        raise BundleError("invalid-output")
+    _check_chain(destination.parent)
+    if os.name != "nt" and destination.parent.stat().st_mode & 0o077:
+        raise BundleError("parent-not-private")
+    # Existing files, directories and links must all fail; never overwrite/delete them.
+    if os.path.lexists(destination):
+        raise BundleError("output-exists")
+    identity, payload = inspect_inputs(root)
+    if identity["source_sha256"] != expected_source_sha256 or identity["bridge_sha256"] != expected_bridge_sha256:
+        raise BundleError("review-digest-mismatch")
+    members = _make_payload(identity, payload)
+    _check_chain(destination.parent)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    with os.fdopen(_open(destination, flags), "wb") as stream:
+        with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_STORED, allowZip64=False) as archive:
+            for name, data in sorted(members.items()):
+                member = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                member.create_system = 3
+                member.external_attr = (stat.S_IFREG | 0o600) << 16
+                member.compress_type = zipfile.ZIP_STORED
+                archive.writestr(member, data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    _check_chain(destination)
+    return {**identity, "archive_sha256": sha256(_read(destination, MAX_ARCHIVE))}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Offline private own-project test-bundle proposal; no install or publication.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--inspect", action="store_true", help="read/check fixed inputs without writing")
+    mode.add_argument("--create", action="store_true", help="explicitly create one NEW private ZIP")
+    parser.add_argument("--source-root")
+    parser.add_argument("--output")
+    parser.add_argument("--expected-source-sha256")
+    parser.add_argument("--expected-bridge-sha256")
+    args = parser.parse_args(argv)
+    if not (args.inspect or args.create):
+        print("Disabled. Use --inspect first; --create also requires two reviewed hashes and a NEW output.")
+        return 2
+    try:
+        if not args.source_root:
+            raise BundleError("missing-source-root")
+        if args.inspect:
+            if args.output or args.expected_source_sha256 or args.expected_bridge_sha256:
+                raise BundleError("unexpected-inspect-option")
+            result, _ = inspect_inputs(args.source_root)
+        else:
+            if not args.output:
+                raise BundleError("missing-output")
+            result = create_bundle(args.source_root, args.output, create=True,
+                expected_source_sha256=args.expected_source_sha256,
+                expected_bridge_sha256=args.expected_bridge_sha256)
+    except BundleError as error:
+        print("Bundle operation refused: " + str(error))
+        return 2
+    except Exception:
+        print("Bundle operation failed. Check private local inputs/output; do not use an incomplete archive.")
+        return 2
+    print(canonical(result).decode("ascii"), end="")
+    print("Byte identity only. Build provenance, loaded DLL, native compatibility and live acceptance are not established.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,110 @@
+[
+  {
+    "originalPath": ".gitattributes",
+    "gitMode": "100644",
+    "gitBlobSha1": "1ff0c423042b46cb1d617b81efb715defbe8054d",
+    "sizeBytes": 2518,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/1ff0c423042b46cb1d617b81efb715defbe8054d",
+    "reason": "Repository housekeeping or general readme; not required by the selected project dependency graph.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": ".github/workflows/main.yml",
+    "gitMode": "100644",
+    "gitBlobSha1": "2fd034de66f1b987629cc3a4dc6e2e42750d2615",
+    "sizeBytes": 1071,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/2fd034de66f1b987629cc3a4dc6e2e42750d2615",
+    "reason": "Unrequested CI execution configuration.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": ".gitignore",
+    "gitMode": "100644",
+    "gitBlobSha1": "9bf6cfbd16d55ec644004ba745fb85591b6d3a59",
+    "sizeBytes": 2864,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/9bf6cfbd16d55ec644004ba745fb85591b6d3a59",
+    "reason": "Repository housekeeping or general readme; not required by the selected project dependency graph.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": "Hazel.UnitTests/ThreadLimitedUdpConnectionTests.cs",
+    "gitMode": "100644",
+    "gitBlobSha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "sizeBytes": 0,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "reason": "Unrelated upstream test project or empty legacy test source; not referenced by the two selected library projects.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": "Hazel.UnitTests/UnityUdpConnectionTests.cs",
+    "gitMode": "100644",
+    "gitBlobSha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "sizeBytes": 0,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "reason": "Unrelated upstream test project or empty legacy test source; not referenced by the two selected library projects.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": "Hazel.sln",
+    "gitMode": "100644",
+    "gitBlobSha1": "20d3480111f72661085a86e90e482f38aa371d72",
+    "sizeBytes": 2133,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/20d3480111f72661085a86e90e482f38aa371d72",
+    "reason": "Solution not needed for selected project builds; omitted to avoid an unreviewed solution-wide build.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": "Impostor.Hazel.Tests/Impostor.Hazel.Tests.csproj",
+    "gitMode": "100644",
+    "gitBlobSha1": "55caf9dda58f0ce915808243fe943f9792a03c5c",
+    "sizeBytes": 1144,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/55caf9dda58f0ce915808243fe943f9792a03c5c",
+    "reason": "Unrelated upstream test project or empty legacy test source; not referenced by the two selected library projects.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": "Impostor.Hazel.Tests/MessageReaderTests.cs",
+    "gitMode": "100644",
+    "gitBlobSha1": "efbf5025d9b79698bb86443719686e65d7c18480",
+    "sizeBytes": 10682,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/efbf5025d9b79698bb86443719686e65d7c18480",
+    "reason": "Unrelated upstream test project or empty legacy test source; not referenced by the two selected library projects.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": "Impostor.Hazel.Tests/MessageWriterTests.cs",
+    "gitMode": "100644",
+    "gitBlobSha1": "d96891ee84b238683c83b5aac80d628921499b1e",
+    "sizeBytes": 797,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/d96891ee84b238683c83b5aac80d628921499b1e",
+    "reason": "Unrelated upstream test project or empty legacy test source; not referenced by the two selected library projects.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": "Impostor.Hazel.Tests/Usings.cs",
+    "gitMode": "100644",
+    "gitBlobSha1": "c802f4480b198aad9bb8709a616c0891f99086c9",
+    "sizeBytes": 20,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/c802f4480b198aad9bb8709a616c0891f99086c9",
+    "reason": "Unrelated upstream test project or empty legacy test source; not referenced by the two selected library projects.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": "README.md",
+    "gitMode": "100644",
+    "gitBlobSha1": "6907485446b219247bf807e2916009376b7a3c8b",
+    "sizeBytes": 91,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/6907485446b219247bf807e2916009376b7a3c8b",
+    "reason": "Repository housekeeping or general readme; not required by the selected project dependency graph.",
+    "contentFetched": false
+  },
+  {
+    "originalPath": "build.cake",
+    "gitMode": "100644",
+    "gitBlobSha1": "bfac3529605c219e07a9e26c12c2c6ff6553bddf",
+    "sizeBytes": 646,
+    "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/bfac3529605c219e07a9e26c12c2c6ff6553bddf",
+    "reason": "Unrequested executable build orchestration script; neither fetched nor run.",
+    "contentFetched": false
+  }
+]

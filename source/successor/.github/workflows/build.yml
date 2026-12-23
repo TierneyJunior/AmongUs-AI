@@ -1,0 +1,413 @@
+name: Build bridge
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify patched Hazel source provenance and disabled build graph
+        run: python tools/test_patched_hazel_source.py
+      - name: Verify local LAN diagnostic privacy and source boundaries
+        run: python tools/lan_diagnostic_tests/test_source_safety.py
+      - name: Build bridge
+        run: dotnet build bridge/EHR-AIBridge.csproj --configuration Release -p:AmongUsPath=
+      - name: Verify EHR menu source-only boundaries
+        run: python tools/ehr_menu_tests/test_source_safety.py
+      - name: Run EHR menu pure-model fixtures without Unity
+        run: dotnet run --project tools/ehr_menu_tests/EhrMenuTests.csproj --configuration Release
+      - name: Run production-linked local LAN diagnostic gate and export fixtures
+        timeout-minutes: 5
+        run: dotnet run --project tools/lan_diagnostic_tests/LanDiagnosticTests.csproj --configuration Release
+      - name: Run offline lightweight peer codec and ownership fixtures
+        run: dotnet run --project tools/lightweight_peer_tests/LightweightPeerTests.csproj --configuration Release
+      - name: Compile disabled-live locally patched Hazel driver with locked dependencies
+        run: dotnet build tools/lightweight_transport_hazel/LightweightTransport.Hazel.csproj --configuration Release
+      - name: Run actual patched client lifecycle through fake datagrams only
+        timeout-minutes: 5
+        run: dotnet run --project tools/hazel_client_lifecycle_tests/Hazel.ClientLifecycle.Tests.csproj --configuration Release
+      - name: Build typed source-replay sidecar with locked dependencies
+        run: dotnet build tools/headless_runtime_host/HeadlessRuntimeHost.csproj --configuration Release
+      - name: Run connected two-actor source-replay runtime without sockets
+        timeout-minutes: 5
+        run: dotnet run --project tools/headless_runtime_host/HeadlessRuntimeHost.csproj --configuration Release --no-build -- --self-test
+      - name: Verify connected sidecar privacy and non-live boundaries
+        run: python tools/headless_runtime_host/test_source_safety.py
+      - name: Resolve installed dotnet for real inherited-pipe tests
+        shell: pwsh
+        run: '"HEADLESS_TEST_DOTNET=$((Get-Command dotnet).Source)" >> $env:GITHUB_ENV'
+      - name: Verify exact source transport locks after restore
+        run: python tools/test_patched_hazel_source.py
+      - name: Preserve four private locked source transport receipts
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: patched-hazel-dependency-locks
+          path: |
+            third_party/impostor-hazel/Hazel/packages.lock.json
+            third_party/impostor-hazel/Impostor.Hazel.Abstractions/packages.lock.json
+            tools/lightweight_transport_hazel/packages.lock.json
+            tools/hazel_client_lifecycle_tests/packages.lock.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Run socket-free transport lifecycle and race fixtures
+        timeout-minutes: 5
+        run: dotnet run --project tools/lightweight_transport_tests/LightweightTransport.Tests.csproj --configuration Release
+      - name: Run socket-free experimental LAN admission fixtures
+        timeout-minutes: 5
+        run: dotnet run --project tools/lan_admission_probe_tests/LanAdmissionProbe.Tests.csproj --configuration Release
+      - name: Compile experimental LAN probe without running it
+        run: dotnet build tools/lan_admission_probe/LanAdmissionProbe.csproj --configuration Release --warnaserror
+      - name: Verify experimental LAN opt-in privacy and source boundaries
+        run: python tools/lan_admission_probe_tests/test_source_safety.py
+      - name: Run fair static-navigation information boundary fixtures
+        run: dotnet run --project tools/fair_navigation_tests/FairNavigationTests.csproj --configuration Release
+      - name: Run production movement lease state tests
+        run: dotnet run --project tools/movement_lease_tests/MovementLeaseTests.csproj --configuration Release
+      - name: Run EHR owner and meeting visibility tests
+        run: dotnet run --project tools/role_owner_tests/RoleOwnerTests.csproj --configuration Release
+      - name: Run provenance memory and redacted chat producer tests
+        run: dotnet run --project tools/provenance_memory_tests/ProvenanceMemoryTests.csproj --configuration Release
+      - name: Run production task action lease tests
+        run: dotnet run --project tools/task_action_tests/TaskActionTests.csproj --configuration Release
+      - name: Run normal HUD input and fair-view boundary tests
+        run: dotnet run --project tools/hud_input_tests/HudInputTests.csproj --configuration Release
+      - name: Verify Arsonist producer and deliberate intent wiring
+        run: python tools/arsonist_lifecycle_tests/test_source_safety.py
+      - name: Check shared world writer composition wiring
+        run: python tools/shared_world_writer_tests/test_source_safety.py
+      - name: Run production-linked shared world writer metadata composition tests
+        run: dotnet run --project tools/shared_world_writer_tests/SharedWorldWriterTests.csproj --configuration Release
+      - name: Run Arsonist own-world display policy and native DTO fixtures
+        run: dotnet run --project tools/arsonist_display_tests/ArsonistDisplayTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/arsonist-display-native-fixture.json"
+      - name: Run Arsonist deliberate ignition policy and native DTO fixtures
+        run: dotnet run --project tools/arsonist_ignite_tests/ArsonistIgniteTests.csproj --configuration Release -- "${{ runner.temp }}/arsonist-ignite-native-fixture.json"
+      - name: Test conditional Terrorist self-vote guard (synthetic only)
+        run: dotnet run --project tools/terrorist_self_vote_tests/TerroristSelfVoteTests.csproj --configuration Release
+      - name: Run Alchemist rendered resource policy tests
+        run: dotnet run --project tools/alchemist_resource_tests/AlchemistResourceTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/alchemist-resource-native-fixture.json"
+      - name: Run distinct support Pet profile and native episode tests
+        run: dotnet run --project tools/support_pet_tests/SupportPetTests.csproj --configuration Release -- "${{ runner.temp }}/support-pet-native-fixture.json"
+      - name: Run production-linked Medic actual-basis profile and native DTO tests
+        run: dotnet run --project tools/medic_profile_tests/MedicProfileTests.csproj --configuration Release -- "${{ runner.temp }}/medic-native-fixture.json"
+      - name: Pacifist production-linked profile fixture
+        run: dotnet run --project tools/pacifist_profile_tests/PacifistProfileTests.csproj --configuration Release -- "${{ runner.temp }}/pacifist-native-fixture.json"
+      - name: Mechanic production-linked fixture and mandatory pinned source audit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $revision = 'ce23f0d050f617a59507e5bb0fbfff751d4b5134'
+          $sourceRoot = "${{ runner.temp }}/mechanic-source"
+          $paths = @('Roles/Standard/Crewmate/Support/Mechanic.cs', 'Modules/CustomRolesHelper.cs', 'Modules/Utils.cs', 'Patches/PetActionsPatch.cs', 'Patches/ShipStatusPatch.cs', 'CustomRoles.cs', 'Main.cs')
+          foreach ($path in $paths) {
+            $destination = Join-Path $sourceRoot $path
+            New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+            Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Gurge44/EndlessHostRoles/$revision/$path" -OutFile $destination
+          }
+          dotnet run --project tools/mechanic_profile_tests/MechanicProfileTests.csproj --configuration Release -- "${{ runner.temp }}/mechanic-native-fixture.json" "$sourceRoot" "$PWD"
+      - name: Convener production-linked profile fixture
+        run: dotnet run --project tools/convener_profile_tests/ConvenerProfileTests.csproj --configuration Release -- "${{ runner.temp }}/convener-native-fixture.json"
+      - name: SecurityGuard production-linked profile fixture
+        run: dotnet run --project tools/securityguard_profile_tests/SecurityGuardProfileTests.csproj --configuration Release -- "${{ runner.temp }}/securityguard-native-fixture.json"
+      - name: Lighter production-linked profile fixture
+        run: dotnet run --project tools/lighter_profile_tests/LighterProfileTests.csproj --configuration Release -- "${{ runner.temp }}/lighter-native-fixture.json"
+      - name: Veteran production-linked profile fixture
+        run: dotnet run --project tools/veteran_profile_tests/VeteranProfileTests.csproj --configuration Release -- "${{ runner.temp }}/veteran-native-fixture.json"
+      - name: Run dedicated Alchemist normal input and sticky round tests
+        run: dotnet run --project tools/alchemist_drink_tests/AlchemistDrinkTests.csproj --configuration Release
+      - name: Run Alchemist native Engineer input and sticky round fixtures
+        run: dotnet run --project tools/alchemist_vent_tests/AlchemistVentTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/alchemist-vent-native-fixture.json"
+      - name: Run production Altruist Report profile and sticky attempt tests
+        run: dotnet run --project tools/altruist_input_tests/AltruistInputTests.csproj --configuration Release
+      - name: Run production Werewolf displayed-state lifecycle and native DTO fixture tests
+        run: dotnet run --project tools/werewolf_display_tests/WerewolfDisplayTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/werewolf-display-native-fixture.json"
+      - name: Run production Altruist displayed-mode policy and native DTO fixture tests
+        run: dotnet run --project tools/altruist_mode_tests/AltruistModeTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/altruist-mode-native-fixture.json"
+      - name: Run production Altruist Pet preparation and post-attempt DTO tests
+        run: dotnet run --project tools/altruist_preparation_tests/AltruistPreparationTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/altruist-preparation-native-fixture.json"
+      - name: Run normal Engineer owned HUD pulse and replay tests
+        run: dotnet run --project tools/engineer_input_tests/EngineerInputTests.csproj --configuration Release
+      - name: Run normal Phantom phase and replay tests
+        run: dotnet run --project tools/phantom_input_tests/PhantomInputTests.csproj --configuration Release
+      - name: Run production Shapeshifter selector tests
+        run: dotnet run --project tools/shapeshift_input_tests/ShapeshiftInputTests.csproj --configuration Release
+      - name: Run production Changeling chooser view and replay tests
+        run: dotnet run --project tools/changeling_input_tests/ChangelingInputTests.csproj --configuration Release
+      - name: Run production NiceGuesser chooser ownership and lifecycle tests
+        run: dotnet run --project tools/nice_guesser_input_tests/NiceGuesserInputTests.csproj --configuration Release
+      - name: Run production EvilGuesser chooser and cross-profile ownership tests
+        run: dotnet run --project tools/evil_guesser_input_tests/EvilGuesserInputTests.csproj --configuration Release
+      - name: Run production Swapper selection and generation tests
+        run: dotnet run --project tools/swapper_input_tests/SwapperInputTests.csproj --configuration Release
+      - name: Run assigned ghost Protect input tests
+        run: dotnet run --project tools/ghost_protect_tests/GhostProtectTests.csproj --configuration Release
+      - name: Run exclusive repair panel and UI feedback tests
+        run: dotnet run --project tools/repair_panel_tests/RepairPanelTests.csproj --configuration Release
+      - name: Run one-shot game-view resource lifecycle tests
+        run: dotnet run --project tools/game_view_tests/GameViewTests.csproj --configuration Release
+      - name: Run production CHAT frame capture and ownership tests
+        run: dotnet run --project tools/chat_frame_tests/ChatFrameTests.csproj --configuration Release
+      - name: Run production FREE-ROAM actor frame contract tests
+        run: dotnet run --project tools/actor_frame_tests/ActorFrameTests.csproj --configuration Release
+      - name: Run production historical projection and movement lease tests
+        run: dotnet run --project tools/anonymous_investigation_tests/AnonymousInvestigationTests.csproj --configuration Release
+      - name: Run passive ghost reset reducer tests
+        run: dotnet run --project tools/ghost_reset_tests/GhostResetTests.csproj --configuration Release
+      - name: Run inert passive ghost observer routing and serialize diagnostic fixture
+        run: dotnet run --project tools/ghost_reset_observer_tests/GhostResetObserverTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/ghost-reset-observer-native-fixture.json"
+      - name: Generate actual native historical producer fixture (synthetic inputs only)
+        run: dotnet run --project tools/anonymous_investigation_tests/AnonymousInvestigationTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/last-seen-native-fixture.json"
+      - name: Run production rendered Simon tests and serialize synthetic native fixture
+        run: dotnet run --project tools/simon_render_tests/SimonRenderTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/simon-native-fixture.json"
+      - name: Run production rendered Sweep tests and serialize synthetic native fixture
+        run: dotnet run --project tools/sweep_render_tests/SweepRenderTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/sweep-native-fixture.json"
+      - name: Check offline lightweight peer source and golden invariants
+        run: python tools/lightweight_peer_tests/test_source_safety.py
+      - name: Check bounded offline lobby source and byte-layout invariants
+        run: python tools/lightweight_peer_tests/test_lobby_source_safety.py
+      - name: Check receive-only own task assignment source boundaries
+        run: python tools/lightweight_peer_tests/test_own_task_source_safety.py
+      - name: Check offline peer round lifecycle source and byte-layout invariants
+        run: python tools/lightweight_peer_tests/test_round_source_safety.py
+      - name: Check offline controller round lifecycle and output fences
+        run: python tools/lightweight_transport_tests/test_round_source_safety.py
+      - name: Check typed offline actor fixture routing and ownership fences
+        run: python tools/lightweight_transport_tests/test_actor_source_safety.py
+      - name: Compile Python controllers
+        run: python -m compileall -q bot tools
+      - name: Run exact Engineer native boundary checks
+        run: python tools/engineer_input_tests/test_native_static.py
+      - name: Verify standalone Nimble native source boundaries
+        run: python tools/engineer_input_tests/test_nimble_static.py
+      - name: Run exact Changeling native boundary checks
+        run: python tools/changeling_input_tests/test_native_static.py
+      - name: Run exact NiceGuesser native boundary checks
+        run: python tools/nice_guesser_input_tests/test_native_static.py
+      - name: Run exact EvilGuesser native boundary checks
+        run: python tools/evil_guesser_input_tests/test_native_static.py
+      - name: Run exact Swapper native boundary checks
+        run: python tools/swapper_input_tests/test_native_static.py
+      - name: Run exact historical native wiring checks
+        run: python tools/anonymous_investigation_tests/test_native_static.py
+      - name: Run exact Simon renderer wiring checks
+        run: python tools/simon_render_tests/test_native_static.py
+      - name: Run exact Sweep renderer and calibration checks
+        run: python tools/sweep_render_tests/test_native_static.py
+      - name: Run offline Sweep calibration refusal fixtures
+        run: python tools/sweep_render_tests/test_calibration_profile.py
+      - name: Run Sentry rendered-room and bounded input tests
+        run: dotnet run --project tools/sentry_display_tests/SentryDisplayTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/sentry-display-native-fixture.json"
+      - name: Check closed own-world-name perception tables
+        run: python tools/own_world_name_perception/generate_tables.py --check
+      - name: Run own rendered feedback policy and native DTO fixtures
+        run: dotnet run --project tools/own_rendered_feedback_tests/OwnRenderedFeedbackTests.csproj --configuration Release -- --wire-fixture "${{ runner.temp }}/own-rendered-feedback-native-fixture.json"
+      - name: Run Python regression suite
+        env:
+          OWN_RENDERED_FEEDBACK_FIXTURE: ${{ runner.temp }}/own-rendered-feedback-native-fixture.json
+          EHR_GHOST_RESET_NATIVE_FIXTURE: ${{ runner.temp }}/ghost-reset-observer-native-fixture.json
+          SWEEP_NATIVE_FIXTURE: ${{ runner.temp }}/sweep-native-fixture.json
+          SIMON_NATIVE_FIXTURE: ${{ runner.temp }}/simon-native-fixture.json
+          LAST_SEEN_NATIVE_FIXTURE: ${{ runner.temp }}/last-seen-native-fixture.json
+          EHR_ARSONIST_DISPLAY_NATIVE_FIXTURE: ${{ runner.temp }}/arsonist-display-native-fixture.json
+          EHR_ARSONIST_IGNITE_NATIVE_FIXTURE: ${{ runner.temp }}/arsonist-ignite-native-fixture.json
+          EHR_SENTRY_DISPLAY_NATIVE_FIXTURE: ${{ runner.temp }}/sentry-display-native-fixture.json
+          EHR_WEREWOLF_DISPLAY_NATIVE_FIXTURE: ${{ runner.temp }}/werewolf-display-native-fixture.json
+          EHR_MECHANIC_NATIVE_FIXTURE: ${{ runner.temp }}/mechanic-native-fixture.json
+          EHR_CONVENER_NATIVE_FIXTURE: ${{ runner.temp }}/convener-native-fixture.json
+          EHR_SECURITYGUARD_NATIVE_FIXTURE: ${{ runner.temp }}/securityguard-native-fixture.json
+          EHR_PACIFIST_NATIVE_FIXTURE: ${{ runner.temp }}/pacifist-native-fixture.json
+          EHR_LIGHTER_NATIVE_FIXTURE: ${{ runner.temp }}/lighter-native-fixture.json
+          EHR_VETERAN_NATIVE_FIXTURE: ${{ runner.temp }}/veteran-native-fixture.json
+          EHR_MEDIC_NATIVE_FIXTURE: ${{ runner.temp }}/medic-native-fixture.json
+          EHR_SUPPORT_PET_NATIVE_FIXTURE: ${{ runner.temp }}/support-pet-native-fixture.json
+          EHR_ALCHEMIST_VENT_NATIVE_FIXTURE: ${{ runner.temp }}/alchemist-vent-native-fixture.json
+          EHR_ALCHEMIST_RESOURCE_NATIVE_FIXTURE: ${{ runner.temp }}/alchemist-resource-native-fixture.json
+          EHR_ALTRUIST_MODE_NATIVE_FIXTURE: ${{ runner.temp }}/altruist-mode-native-fixture.json
+          EHR_ALTRUIST_PREPARATION_NATIVE_FIXTURE: ${{ runner.temp }}/altruist-preparation-native-fixture.json
+        run: python -m unittest discover -s bot -p 'test_*.py'
+      - name: Run private bundle packaging regressions
+        run: python -m unittest discover -s tools -p 'test_private_test_bundle.py' -v
+      - name: Check metadata-only perception probe
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --self-test
+      - name: Inspect exact remaining task rendered declarations
+        if: ${{ github.event.repository.private }}
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile remaining-task-input --output "${{ runner.temp }}/remaining-task-input-api-metadata.json"
+      - name: Preserve private remaining task declarations
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: remaining-task-input-api-metadata
+          path: ${{ runner.temp }}/remaining-task-input-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Inspect pinned game API metadata without loading game code
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --output "${{ runner.temp }}/fair-player-api-metadata.json"
+      - name: Preserve private signature-only diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: fair-player-api-metadata
+          path: ${{ runner.temp }}/fair-player-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Inspect bounded vent and sabotage UI signatures
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile vent-sabotage --output "${{ runner.temp }}/vent-sabotage-api-metadata.json"
+      - name: Preserve private vent and sabotage signature diagnostic
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vent-sabotage-api-metadata
+          path: ${{ runner.temp }}/vent-sabotage-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Inspect bounded role ability UI signatures
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile role-ability --output "${{ runner.temp }}/role-ability-api-metadata.json"
+      - name: Preserve private role ability signature diagnostic
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: role-ability-api-metadata
+          path: ${{ runner.temp }}/role-ability-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Inspect bounded normal task UI signatures
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile task-input --output "${{ runner.temp }}/task-input-api-metadata.json"
+      - name: Preserve private task input signature diagnostic
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: task-input-api-metadata
+          path: ${{ runner.temp }}/task-input-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Inspect bounded scoped pointer ingress signatures
+        if: ${{ github.event.repository.private }}
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile pointer-input --output "${{ runner.temp }}/pointer-input-api-metadata.json"
+      - name: Preserve private pointer input signature diagnostic
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pointer-input-api-metadata
+          path: ${{ runner.temp }}/pointer-input-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Classify four bounded pointer method bodies without executing game code
+        if: ${{ github.event.repository.private }}
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile pointer-flow --output "${{ runner.temp }}/pointer-flow-audit.json"
+      - name: Preserve private pointer body classification only
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pointer-flow-audit
+          path: ${{ runner.temp }}/pointer-flow-audit.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Discover bounded Data transfer type signatures
+        if: ${{ github.event.repository.private }}
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile data-input --output "${{ runner.temp }}/data-input-api-metadata.json"
+      - name: Preserve private Data signature discovery
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-input-api-metadata
+          path: ${{ runner.temp }}/data-input-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Discover bounded Shields and Memory type signatures
+        if: ${{ github.event.repository.private }}
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile shields-memory-input --output "${{ runner.temp }}/shields-memory-input-api-metadata.json"
+      - name: Preserve private Shields and Memory signature discovery
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: shields-memory-input-api-metadata
+          path: ${{ runner.temp }}/shields-memory-input-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Inspect exact SimonSaysGame UI signatures
+        if: ${{ github.event.repository.private }}
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile memory-input --output "${{ runner.temp }}/memory-input-api-metadata.json"
+      - name: Preserve private exact memory signature discovery
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: memory-input-api-metadata
+          path: ${{ runner.temp }}/memory-input-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Inspect exact public memory feedback declarations
+        if: ${{ github.event.repository.private }}
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile memory-feedback --output "${{ runner.temp }}/memory-feedback-api-metadata.json"
+      - name: Preserve private memory feedback declarations
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: memory-feedback-api-metadata
+          path: ${{ runner.temp }}/memory-feedback-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Preserve reviewed private own bridge only
+        if: ${{ success() && github.event_name == 'pull_request' && github.event.repository.private && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/private-candidate-refresh-20261014' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ehr-own-bridge-${{ github.sha }}
+          path: bridge/bin/Release/net6.0/EHR-AIBridge.dll
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Discover exact public Engineer ability declarations
+        if: ${{ github.event.repository.private }}
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile engineer-input --output "${{ runner.temp }}/engineer-input-api-metadata.json"
+      - name: Preserve private Engineer declaration discovery
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineer-input-api-metadata
+          path: ${{ runner.temp }}/engineer-input-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+      - name: Discover bounded host-native participant declarations
+        if: ${{ github.event.repository.private }}
+        run: dotnet run --project tools/fair_player_api_probe/FairPlayerApiProbe.csproj --configuration Release -- --assets bridge/obj/project.assets.json --profile host-native-participant --output "${{ runner.temp }}/host-native-participant-api-metadata.json"
+      - name: Preserve private host-native participant declaration discovery
+        if: ${{ success() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: host-native-participant-api-metadata
+          path: ${{ runner.temp }}/host-native-participant-api-metadata.json
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false

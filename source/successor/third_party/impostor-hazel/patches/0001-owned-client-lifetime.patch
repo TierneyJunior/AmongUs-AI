@@ -1,0 +1,1535 @@
+--- a/Directory.Build.props
++++ b/Directory.Build.props
+@@ -6,6 +6,6 @@
+         <RepositoryType>git</RepositoryType>
+ 
+         <VersionPrefix>1.0.1</VersionPrefix>
+-        <VersionSuffix>dev</VersionSuffix>
++        <VersionSuffix>ehr-client-lifecycle.1</VersionSuffix>
+     </PropertyGroup>
+ </Project>
+--- a/Hazel/Connection.cs
++++ b/Hazel/Connection.cs
+@@ -111,7 +111,7 @@
+             }
+         }
+ 
+-        protected ConnectionState _state;
++        protected volatile ConnectionState _state;
+         protected virtual void SetState(ConnectionState state) { }
+         
+         /// <summary>
+@@ -174,7 +174,7 @@
+         ///     received. The bytes and the send option that the message was sent with should be passed in to give to the
+         ///     subscribers.
+         /// </remarks>
+-        protected async ValueTask InvokeDataReceived(MessageReader msg, MessageType messageType)
++        protected virtual async ValueTask InvokeDataReceived(MessageReader msg, MessageType messageType)
+         {
+             // Make a copy to avoid race condition between null check and invocation
+             var handler = DataReceived;
+--- a/Hazel/Hazel.csproj
++++ b/Hazel/Hazel.csproj
+@@ -3,22 +3,27 @@
+   <PropertyGroup>
+     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+     <TargetFramework>net8.0</TargetFramework>
+-    <DefineConstants>HAZEL_BAG</DefineConstants>
++    <DefineConstants>$(DefineConstants);HAZEL_BAG</DefineConstants>
+     <RootNamespace>Impostor.Hazel</RootNamespace>
+-    <AssemblyName>Impostor.Hazel</AssemblyName>
+-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
++    <AssemblyName>EHR.Local.Impostor.Hazel</AssemblyName>
++    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
++    <IsPackable>false</IsPackable>
++    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+   </PropertyGroup>
+ 
+   <ItemGroup>
+     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+-      <_Parameter1>Hazel.UnitTests</_Parameter1>
++      <_Parameter1>Hazel.ClientLifecycle.Tests</_Parameter1>
++    </AssemblyAttribute>
++    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
++      <_Parameter1>HeadlessRuntimeHost</_Parameter1>
+     </AssemblyAttribute>
+   </ItemGroup>
+ 
+   <ItemGroup>
+-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
+-    <PackageReference Include="Microsoft.Extensions.ObjectPool" Version="8.0.0" />
+-    <PackageReference Include="Serilog" Version="2.12.0" />
++    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="[8.0.0]" />
++    <PackageReference Include="Microsoft.Extensions.ObjectPool" Version="[8.0.0]" />
++    <PackageReference Include="Serilog" Version="[2.12.0]" />
+   </ItemGroup>
+ 
+   <ItemGroup>
+--- a/Hazel/NetworkConnection.cs
++++ b/Hazel/NetworkConnection.cs
+@@ -49,7 +49,7 @@
+         /// <summary>
+         ///     Called when the socket has been disconnected at the remote host.
+         /// </summary>
+-        protected async ValueTask DisconnectRemote(string reason, MessageReader reader)
++        protected virtual async ValueTask DisconnectRemote(string reason, MessageReader reader)
+         {
+             if (await this.SendDisconnect(null))
+             {
+@@ -66,7 +66,7 @@
+         /// <summary>
+         /// Called when socket is disconnected internally
+         /// </summary>
+-        internal async ValueTask DisconnectInternal(HazelInternalErrors error, string reason)
++        internal virtual async ValueTask DisconnectInternal(HazelInternalErrors error, string reason)
+         {
+             var handler = this.OnInternalDisconnect;
+             if (handler != null)
+--- a/Hazel/Udp/UdpClientConnection.cs
++++ b/Hazel/Udp/UdpClientConnection.cs
+@@ -1,6 +1,7 @@
++// Local client lifetime repair of Impostor.Hazel afbf4e4. See ../../UPSTREAM.md.
+ using System;
++using System.Collections.Generic;
+ using System.Net;
+-using System.Net.Sockets;
+ using System.Threading;
+ using System.Threading.Tasks;
+ using Impostor.Hazel.Abstractions;
+@@ -8,225 +9,741 @@
+ 
+ namespace Impostor.Hazel.Udp
+ {
+-    /// <summary>
+-    ///     Represents a client's connection to a server that uses the UDP protocol.
+-    /// </summary>
+-    /// <inheritdoc/>
+-    public class UdpClientConnection : UdpConnection
++    /// <summary>A single-attempt client with bounded ingress and observable asynchronous shutdown.</summary>
++    public class UdpClientConnection : UdpConnection, IAsyncDisposable
+     {
++        private readonly object _lifetime = new object();
++        private readonly IClientDatagramTransport _transport;
++        private readonly IClientClock _clock;
++        private readonly ClientIngressLimits _limits;
++        private readonly ClientTestHooks _hooks;
++        private readonly CancellationTokenSource _stop = new CancellationTokenSource();
++        private readonly CancellationTokenSource _deadlineStop = new CancellationTokenSource();
++        private readonly CancellationTokenSource _farewellStop = new CancellationTokenSource();
++        private readonly TaskCompletionSource<bool> _connectOutcome = NewCompletion<bool>();
++        private readonly TaskCompletionSource<bool> _operationsDrained = NewCompletion<bool>();
++        private readonly TaskCompletionSource<ClientTermination> _completion = NewCompletion<ClientTermination>();
++        private readonly TaskCompletionSource<bool> _closeRequested = NewCompletion<bool>();
++        private readonly AsyncLocal<int> _callbackDepth = new AsyncLocal<int>();
++        private Task _receiveTask = Task.CompletedTask;
++        private Task _parserTask = Task.CompletedTask;
++        private Task _maintenanceTask = Task.CompletedTask;
++        private Task _connectTask = Task.CompletedTask;
++        private Task _deadlineTask = Task.CompletedTask;
++        private Task _farewellTask = Task.CompletedTask;
++        private Task _farewellDeadlineTask = Task.CompletedTask;
++        private Task _disconnectNotificationTask = Task.CompletedTask;
++        private bool _started;
++        private bool _connectAttempted;
++        private bool _terminal;
++        private int _activeOperations;
++        private int _queueCount;
++        private int _queueBytes;
++        private int _highWaterCount;
++        private int _highWaterBytes;
++        private int _maintenanceStarts;
++        private long _nextPing = long.MaxValue;
++        private long _connectDeadline;
++        private ClientTermination _termination;
++        private Exception _terminalException;
++        private Exception _cleanupException;
++        private int _closeStarted;
++        private int _farewellOutcome;
++        private long _farewellDeadline;
++
++        // A conservative local courtesy budget, not a wire/protocol timeout or a drain guarantee.
++        public const int DisconnectGraceMilliseconds = 250;
++
++        public UdpClientConnection(IPEndPoint remoteEndPoint, ObjectPool<MessageReader> readerPool, IPMode ipMode = IPMode.IPv4)
++            : this(remoteEndPoint, readerPool, new ClientIngressLimits(), ipMode) { }
++
++        /// <summary>Creates a client with an explicit validated inbound profile. This creates a socket;
++        /// callers must enforce authorization/live gates before invoking it.</summary>
++        public UdpClientConnection(IPEndPoint remoteEndPoint, ObjectPool<MessageReader> readerPool,
++            ClientIngressLimits limits, IPMode ipMode = IPMode.IPv4)
++            : this(remoteEndPoint, readerPool, CreateProfileTransport(remoteEndPoint, readerPool, limits), new ClientClock(), limits, null, ipMode) { }
++
++        private static IClientDatagramTransport CreateProfileTransport(IPEndPoint endpoint,
++            ObjectPool<MessageReader> readerPool, ClientIngressLimits limits)
++        {
++            if (endpoint == null) throw new ArgumentNullException(nameof(endpoint));
++            if (readerPool == null) throw new ArgumentNullException(nameof(readerPool));
++            if (limits == null) throw new ArgumentNullException(nameof(limits));
++            return ClientDatagramTransport.Factory();
++        }
++
++        internal UdpClientConnection(IPEndPoint remoteEndPoint, ObjectPool<MessageReader> readerPool,
++            IClientDatagramTransport transport, IClientClock clock, ClientIngressLimits limits = null,
++            ClientTestHooks hooks = null, IPMode ipMode = IPMode.IPv4)
++            : base(null, readerPool, limits ?? new ClientIngressLimits())
++        {
++            EndPoint = remoteEndPoint ?? throw new ArgumentNullException(nameof(remoteEndPoint));
++            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
++            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
++            _limits = limits ?? new ClientIngressLimits();
++            _hooks = hooks;
++            IPMode = ipMode;
++        }
++
++        // Distinguish our expected local terminal-admission rejection from a real transport or
++        // subscriber ObjectDisposedException. Only this class's terminal guard creates this type.
++        private sealed class ClientStoppedException : ObjectDisposedException
++        {
++            public ClientStoppedException() : base(nameof(UdpClientConnection)) { }
++        }
++
++        private static TaskCompletionSource<T> NewCompletion<T>() =>
++            new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
++
++        public Task<ClientTermination> Completion => _completion.Task;
++        /// <summary>Completes after the one close invocation was attempted. This is not I/O quiescence.</summary>
++        public Task CloseRequested => _closeRequested.Task;
++        public ClientFarewellOutcome FarewellOutcome => (ClientFarewellOutcome)Volatile.Read(ref _farewellOutcome);
++        public ClientTermination Termination { get { lock (_lifetime) return _termination; } }
++        public Exception TerminalException { get { lock (_lifetime) return _terminalException; } }
++        internal int QueuedDatagrams { get { lock (_lifetime) return _queueCount; } }
++        internal int QueuedBytes { get { lock (_lifetime) return _queueBytes; } }
++        internal int HighWaterDatagrams { get { lock (_lifetime) return _highWaterCount; } }
++        internal int HighWaterBytes { get { lock (_lifetime) return _highWaterBytes; } }
++        internal int MaintenanceStarts => Volatile.Read(ref _maintenanceStarts);
++        internal bool OwnedTasksCompleted => _receiveTask.IsCompleted && _parserTask.IsCompleted &&
++            _maintenanceTask.IsCompleted && _connectTask.IsCompleted && _deadlineTask.IsCompleted &&
++            _farewellTask.IsCompleted && _farewellDeadlineTask.IsCompleted && _disconnectNotificationTask.IsCompleted;
++        internal override bool UsesOwnedClientLifetime => true;
++        internal override long ClientMilliseconds => _clock.Milliseconds;
++        internal override void ClientReliablePacketPublished(Packet packet) =>
++            _hooks?.AfterReliablePacketPublished?.Invoke(packet);
++
++        public override Task StartAsync()
++        {
++            lock (_lifetime)
++            {
++                ThrowIfTerminal();
++                if (_started) return Task.CompletedTask;
++                _started = true;
++                // Tasks are registered under the same lock as the irreversible terminal latch.
++                _parserTask = Task.Run(ParseAsync);
++                _maintenanceTask = Task.Run(MaintainAsync);
++            }
++            return Task.CompletedTask;
++        }
++
++        public override ValueTask ConnectAsync(byte[] bytes = null, int timeout = 5000) =>
++            ConnectAsync(bytes, timeout, CancellationToken.None);
++
++        public async ValueTask ConnectAsync(byte[] bytes, int timeout, CancellationToken cancellationToken)
++        {
++            if (timeout <= 0) throw new ArgumentOutOfRangeException(nameof(timeout));
++            bool admitted = false;
++            try
++            {
++                lock (_lifetime)
++                {
++                    ThrowIfTerminal();
++                    if (_connectAttempted) throw new InvalidOperationException("A client instance supports one connect attempt.");
++                    _connectAttempted = true;
++                    // Own the public observer too, including its cancellation registration. The core
++                    // worker alone does not cover this method's final continuation.
++                    _activeOperations++;
++                    admitted = true;
++                    if (!cancellationToken.IsCancellationRequested)
++                    {
++                        _state = ConnectionState.Connecting;
++                        var ownedBytes = bytes == null ? null : (byte[])bytes.Clone();
++                        _connectDeadline = _clock.Milliseconds + timeout;
++                        _deadlineTask = Task.Run(ObserveConnectDeadlineAsync);
++                        _connectTask = Task.Run(() => ConnectCoreAsync(ownedBytes));
++                    }
++                }
++                using (cancellationToken.Register(() => RequestStop(ClientTermination.ConnectCancelled)))
++                {
++                    bool connected = await _connectOutcome.Task.ConfigureAwait(false);
++                    lock (_lifetime)
++                    {
++                        if (connected && !_terminal && _state == ConnectionState.Connected) return;
++                        if (_termination == ClientTermination.ConnectCancelled)
++                            throw new OperationCanceledException(cancellationToken);
++                        if (_termination == ClientTermination.ConnectTimeout)
++                            throw new TimeoutException("The Hazel connect deadline elapsed.");
++                        throw new HazelException("The Hazel client terminated before connect completed.", _terminalException);
++                    }
++                }
++            }
++            finally { if (admitted) EndOperation(); }
++        }
++
++        private async Task ConnectCoreAsync(byte[] bytes)
++        {
++            try
++            {
++                lock (_lifetime) { if (_terminal) return; }
++                // The published core task owns this admitted operation, including a blocking
++                // synchronous transport prefix. Never hold terminal admission across that call.
++                _hooks?.BeforeConnectSubmission?.Invoke();
++                lock (_lifetime) { if (_terminal) return; }
++                _stop.Token.ThrowIfCancellationRequested();
++                await _transport.ConnectAsync(EndPoint, _stop.Token).ConfigureAwait(false);
++                lock (_lifetime) { if (_terminal) return; }
++                RestartConnection(); // Extension code must not hold the terminal-admission lock.
++                lock (_lifetime)
++                {
++                    if (_terminal) return;
++                    StartAsync();
++                    _receiveTask = Task.Run(ReceiveAsync);
++                }
++                await SendHello(bytes, AcknowledgeHello).ConfigureAwait(false);
++            }
++            catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
++            catch (ClientStoppedException) { } // Expected local admission rejection during terminal drain.
++            catch (Exception error) { RequestStop(ClientTermination.TransportFault, error); }
++        }
++
++        private async Task ObserveConnectDeadlineAsync()
++        {
++            try
++            {
++                while (!_deadlineStop.IsCancellationRequested)
++                {
++                    long remaining = _connectDeadline - _clock.Milliseconds;
++                    if (remaining <= 0)
++                    {
++                        bool stopped;
++                        lock (_lifetime)
++                            stopped = !_terminal && _state == ConnectionState.Connecting &&
++                                LatchStopLocked(ClientTermination.ConnectTimeout, null);
++                        if (stopped) CompleteStopSignals();
++                        return;
++                    }
++                    await _clock.DelayAsync((int)Math.Min(remaining, int.MaxValue), _deadlineStop.Token).ConfigureAwait(false);
++                }
++            }
++            catch (OperationCanceledException) when (_deadlineStop.IsCancellationRequested) { }
++            catch (Exception error) { RequestStop(ClientTermination.TransportFault, error); }
++        }
++
++        private void AcknowledgeHello()
++        {
++            bool timedOut;
++            lock (_lifetime)
++            {
++                if (_terminal || _state != ConnectionState.Connecting) return;
++                timedOut = _clock.Milliseconds >= _connectDeadline;
++                if (timedOut) LatchStopLocked(ClientTermination.ConnectTimeout, null);
++                else
++                {
++                    _state = ConnectionState.Connected;
++                    SchedulePingLocked();
++                    _connectOutcome.TrySetResult(true);
++                }
++            }
++            if (timedOut) CompleteStopSignals();
++            else
++            {
++                try { _deadlineStop.Cancel(); }
++                catch (ObjectDisposedException) { } // Concurrent completed stop already cancelled it.
++            }
++        }
++
++        protected virtual void RestartConnection() { }
++        protected virtual async ValueTask ResendPacketsIfNeeded() { await ManageReliablePackets().ConfigureAwait(false); }
++
++        private async Task ReceiveAsync()
++        {
++            try
++            {
++                while (!_stop.IsCancellationRequested)
++                {
++                    byte[] bytes;
++                    try { bytes = await _transport.ReceiveAsync(_stop.Token).ConfigureAwait(false); }
++                    // Windows can complete a pending receive with WSA_OPERATION_ABORTED
++                    // when Close wins the race with cancellation of the receive token.
++                    catch (System.Net.Sockets.SocketException error) when (
++                        error.SocketErrorCode == System.Net.Sockets.SocketError.OperationAborted &&
++                        Volatile.Read(ref _closeStarted) != 0)
++                    {
++                        return;
++                    }
++                    lock (_lifetime)
++                    {
++                        if (_terminal) return;
++                        if (!ValidDatagram(bytes))
++                        {
++                            LatchStopLocked(ClientTermination.InvalidDatagram, null);
++                        }
++                        else if (Pipeline.Writer.TryWrite(bytes))
++                        {
++                            _queueCount++;
++                            _queueBytes += bytes.Length;
++                            _highWaterCount = Math.Max(_highWaterCount, _queueCount);
++                            _highWaterBytes = Math.Max(_highWaterBytes, _queueBytes);
++                            continue;
++                        }
++                        else
++                        {
++                            // This single producer never waits or spawns pending writers.
++                            LatchStopLocked(ClientTermination.InboundOverload, null);
++                        }
++                    }
++                    CompleteStopSignals();
++                    return;
++                }
++            }
++            catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
++            catch (ObjectDisposedException) when (_stop.IsCancellationRequested) { }
++            catch (Exception error) { RequestStop(ClientTermination.TransportFault, error); }
++        }
++
++        private bool ValidDatagram(byte[] bytes)
++        {
++            if (bytes == null || bytes.Length == 0 || bytes.Length > _limits.MaximumDatagramBytes) return false;
++            switch (bytes[0])
++            {
++                case (byte)MessageType.Reliable:
++                case (byte)UdpSendOption.Ping:
++                case (byte)UdpSendOption.Acknowledgement:
++                    // Preserve upstream ACK behavior: 3-byte ID, optional bitmap ONLY at length 4.
++                    // Longer ACK payloads remain ignored as upstream, within this profile's size cap.
++                    return bytes.Length >= 3;
++                case (byte)UdpSendOption.Hello: return bytes.Length >= 4;
++                default: return true; // Unreliable, disconnect, and upstream's unknown-option fallback.
++            }
++        }
++
++        private async Task ParseAsync()
++        {
++            MessageReader reader = null;
++            try
++            {
++                reader = new MessageReader(_readerPool);
++                while (!_stop.IsCancellationRequested)
++                {
++                    if (_hooks?.BeforeDequeue != null)
++                        await _hooks.BeforeDequeue(_stop.Token).ConfigureAwait(false);
++                    if (!await Pipeline.Reader.WaitToReadAsync(_stop.Token).ConfigureAwait(false)) break;
++                    byte[] bytes;
++                    lock (_lifetime)
++                    {
++                        if (_terminal) break;
++                        if (!Pipeline.Reader.TryRead(out bytes)) continue;
++                        _queueCount--;
++                        _queueBytes -= bytes.Length;
++                    }
++                    reader.Update(bytes);
++                    await HandleReceive(reader, bytes.Length).ConfigureAwait(false);
++                }
++            }
++            catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
++            catch (ClientStoppedException) { } // Expected local admission rejection during terminal drain.
++            catch (Exception error) { RequestStop(ClientTermination.ParserFault, error); }
++            finally
++            {
++                // Do not put this private root reader into a static/shared pool with retained bytes.
++                reader?.Update(Array.Empty<byte>());
++            }
++        }
++
++        internal override async ValueTask HandleReceive(MessageReader message, int bytesReceived)
++        {
++            lock (_lifetime) { if (_terminal) return; }
++            await base.HandleReceive(message, bytesReceived).ConfigureAwait(false);
++        }
++
++        protected override async ValueTask InvokeDataReceived(MessageReader message, MessageType messageType)
++        {
++            Func<DataReceivedEventArgs, ValueTask> handler;
++            lock (_lifetime)
++            {
++                if (_terminal) return;
++                handler = DataReceived;
++                if (handler == null) return;
++                // Reserve callback admission, including after the reliable ACK await. A previously
++                // admitted callback is in flight; never execute subscriber code while holding this lock.
++                _activeOperations++;
++            }
++            _callbackDepth.Value++;
++            try { await handler(new DataReceivedEventArgs(this, message, messageType)).ConfigureAwait(false); }
++            catch (Exception error) { RequestStop(ClientTermination.ParserFault, error); }
++            finally { _callbackDepth.Value--; EndOperation(); }
++        }
++
++        private async Task MaintainAsync()
++        {
++            Interlocked.Increment(ref _maintenanceStarts);
++            try
++            {
++                while (!_stop.IsCancellationRequested)
++                {
++                    await _clock.DelayAsync(100, _stop.Token).ConfigureAwait(false);
++                    lock (_lifetime) { if (_terminal) return; }
++                    await ResendPacketsIfNeeded().ConfigureAwait(false);
++                    bool ping;
++                    lock (_lifetime)
++                    {
++                        if (_terminal) return;
++                        ping = _state == ConnectionState.Connected && _clock.Milliseconds >= _nextPing;
++                        if (ping) SchedulePingLocked();
++                    }
++                    if (ping) await SendOwnedClientKeepAlive().ConfigureAwait(false);
++                }
++            }
++            catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
++            catch (ClientStoppedException) { } // Expected local admission rejection during terminal drain.
++            catch (Exception error) { RequestStop(ClientTermination.MaintenanceFault, error); }
++        }
++
++        internal override void ResetOwnedClientKeepAlive()
++        {
++            lock (_lifetime) { if (!_terminal) SchedulePingLocked(); }
++        }
++        private void SchedulePingLocked() => _nextPing = KeepAliveInterval == Timeout.Infinite ||
++            _state != ConnectionState.Connected ? long.MaxValue : _clock.Milliseconds + KeepAliveInterval;
++
++        private void BeginOperation(bool requireConnected)
++        {
++            lock (_lifetime)
++            {
++                ThrowIfTerminal();
++                if (requireConnected && _state != ConnectionState.Connected)
++                    throw new InvalidOperationException("The client is not connected.");
++                _activeOperations++;
++            }
++        }
++        private void EndOperation()
++        {
++            lock (_lifetime)
++            {
++                _activeOperations--;
++                if (_terminal && _activeOperations == 0) _operationsDrained.TrySetResult(true);
++            }
++        }
++        private void ThrowIfTerminal()
++        {
++            if (_terminal) throw new ClientStoppedException();
++        }
++
++        public override async ValueTask SendBytes(byte[] bytes, MessageType sendOption = MessageType.Unreliable)
++        {
++            BeginOperation(true);
++            try { await base.SendBytes(bytes, sendOption).ConfigureAwait(false); }
++            finally { EndOperation(); }
++        }
++        public override async ValueTask SendAsync(IMessageWriter message)
++        {
++            BeginOperation(true);
++            try { await base.SendAsync(message).ConfigureAwait(false); }
++            finally { EndOperation(); }
++        }
++        protected override async ValueTask WriteBytesToConnection(byte[] bytes, int length)
++        {
++            BeginOperation(false);
++            try
++            {
++                lock (_lifetime) { ThrowIfTerminal(); }
++                // Admission is atomic; invocation is deliberately outside the lock. An already
++                // admitted call may race close, but remains owned until its real prefix/continuation
++                // returns. Stop observed at the final checks suppresses the native call.
++                _hooks?.BeforeSendSubmission?.Invoke();
++                lock (_lifetime) { ThrowIfTerminal(); }
++                _stop.Token.ThrowIfCancellationRequested();
++                await _transport.SendAsync(bytes.AsMemory(0, length), _stop.Token).ConfigureAwait(false);
++            }
++            catch (OperationCanceledException) when (_stop.IsCancellationRequested) { throw; }
++            catch (ClientStoppedException) { throw; }
++            catch (Exception error)
++            {
++                RequestStop(ClientTermination.TransportFault, error);
++                throw;
++            }
++            finally { EndOperation(); }
++        }
++
+         /// <summary>
+-        ///     The socket we're connected via.
++        /// Revokes locally at the terminal admission latch. A connected operator disconnect admits one bare
++        /// type-9 courtesy attempt, bounded by a local monotonic deadline before close is requested.
++        /// Neither a send return nor close proves delivery, remote removal, or completed cleanup.
++        /// Completion still joins the actual send and every callback if either ignores cancellation.
+         /// </summary>
+-        private readonly UdpClient _socket;
+-
+-        /// <summary>
+-        ///     Reset event that is triggered when the connection is marked Connected.
+-        /// </summary>
+-        private readonly SemaphoreSlim _connectWaitLock;
+-
+-        private Task _listenTask;
+-
+-        private Timer reliablePacketTimer;
+-
+-        /// <summary>
+-        ///     Creates a new UdpClientConnection.
+-        /// </summary>
+-        /// <param name="remoteEndPoint">A <see cref="NetworkEndPoint"/> to connect to.</param>
+-        public UdpClientConnection(IPEndPoint remoteEndPoint, ObjectPool<MessageReader> readerPool, IPMode ipMode = IPMode.IPv4) : base(null, readerPool)
+-        {
+-            this.EndPoint = remoteEndPoint;
+-            this.IPMode = ipMode;
+-
+-            _socket = new UdpClient
+-            {
+-                DontFragment = false
+-            };
+-
+-            reliablePacketTimer = new Timer(ManageReliablePacketsInternal, null, 100, Timeout.Infinite);
+-            _connectWaitLock = new SemaphoreSlim(0, 1);
+-
+-            this.InitializeKeepAliveTimer();
+-        }
+-
+-        ~UdpClientConnection()
+-        {
+-            this.Dispose(false);
+-        }
+-
+-        private async void ManageReliablePacketsInternal(object state)
+-        {
+-            await base.ManageReliablePackets();
+-            try
+-            {
+-                reliablePacketTimer.Change(100, Timeout.Infinite);
+-            }
+-            catch { }
+-        }
+-        
+-        protected virtual async ValueTask ResendPacketsIfNeeded()
+-        {
+-            await base.ManageReliablePackets();
+-        }
+-
+-        /// <inheritdoc />
+-        protected override ValueTask WriteBytesToConnection(byte[] bytes, int length)
+-        {
+-            return WriteBytesToConnectionReal(bytes, length);
+-        }
+-
+-        private async ValueTask WriteBytesToConnectionReal(byte[] bytes, int length)
+-        {
+-            try
+-            {
+-                await _socket.SendAsync(bytes, length);
+-            }
+-            catch (NullReferenceException) { }
+-            catch (ObjectDisposedException)
+-            {
+-                // Already disposed and disconnected...
+-            }
+-            catch (SocketException ex)
+-            {
+-                await DisconnectInternal(HazelInternalErrors.SocketExceptionSend, "Could not send data as a SocketException occurred: " + ex.Message);
+-            }
+-        }
+-
+-        /// <inheritdoc />
+-        public override async ValueTask ConnectAsync(byte[] bytes = null, int timeout = 5000)
+-        {
+-            State = ConnectionState.Connecting;
+-
+-            try
+-            {
+-                _socket.Connect(EndPoint);
+-            }
+-            catch (SocketException e)
+-            {
+-                State = ConnectionState.NotConnected;
+-                throw new HazelException("A SocketException occurred while binding to the port.", e);
+-            }
+-            
+-            this.RestartConnection();
+-
+-            try
+-            {
+-                _listenTask = Task.Factory.StartNew(ListenAsync, TaskCreationOptions.LongRunning);
+-            }
+-            catch (ObjectDisposedException)
+-            {
+-                // If the socket's been disposed then we can just end there but make sure we're in NotConnected state.
+-                // If we end up here I'm really lost...
+-                State = ConnectionState.NotConnected;
++        public override ValueTask Disconnect(string reason, MessageWriter writer = null)
++        {
++            if (writer != null)
++            {
++                RequestStop(ClientTermination.LocalDisconnect);
++                throw new NotSupportedException("Disconnect payloads are unsupported; the client stopped locally without transmitting the supplied payload.");
++            }
++            bool courtesy = false;
++            lock (_lifetime)
++            {
++                if (_terminal) return ValueTask.CompletedTask;
++                if (_state == ConnectionState.Connected)
++                {
++                    _farewellDeadline = checked(_clock.Milliseconds + DisconnectGraceMilliseconds);
++                    // Reserve notification ownership before the terminal barrier can drain.
++                    _activeOperations++;
++                    Volatile.Write(ref _farewellOutcome, (int)ClientFarewellOutcome.Pending);
++                    LatchStopLocked(ClientTermination.LocalDisconnect, null);
++                    // Publish every actual worker under the same admission lock. The deadline does
++                    // not await the sender, a subscriber, or cancellation before requesting close.
++                    _farewellDeadlineTask = Task.Run(ObserveFarewellDeadlineAsync);
++                    _farewellTask = Task.Run(SendFarewellAsync);
++                    _disconnectNotificationTask = Task.Run(() => NotifyNormalDisconnectAsync(reason));
++                    courtesy = true;
++                }
++            }
++            if (!courtesy) return NotifyAndStopAsync(ClientTermination.LocalDisconnect, reason, null);
++            // The irreversible admission latch already stops new work. The one physical-close
++            // winner cancels ordinary I/O, avoiding concurrent cancellation/disposal owners.
++            return new ValueTask(_disconnectNotificationTask);
++        }
++
++        private async Task SendFarewellAsync()
++        {
++            try
++            {
++                // This reservation admits the sole new courtesy operation after logical terminal.
++                // Previously admitted ordinary calls may still race their final check with stop.
++                // Abort/deadline may close I/O; every admitted call remains owned until it returns.
++                bool admitted;
++                lock (_lifetime)
++                {
++                    admitted = Volatile.Read(ref _closeStarted) == 0 &&
++                        _clock.Milliseconds < _farewellDeadline;
++                }
++                if (!admitted)
++                {
++                    SetFarewellOutcome(_clock.Milliseconds >= _farewellDeadline
++                        ? ClientFarewellOutcome.DeadlineExpired : ClientFarewellOutcome.Aborted);
++                    return;
++                }
++                // Never hold the lifetime lock across the transport's synchronous prefix. The
++                // close watchdog remains independent even if that prefix blocks. The fresh byte
++                // array also avoids the public mutable EmptyDisconnectBytes instance.
++                await _transport.SendAsync(new byte[] { (byte)UdpSendOption.Disconnect }, _farewellStop.Token).ConfigureAwait(false);
++                SetFarewellOutcome(_clock.Milliseconds >= _farewellDeadline
++                    ? ClientFarewellOutcome.DeadlineExpired : ClientFarewellOutcome.SendReturned);
++            }
++            catch (OperationCanceledException) when (_farewellStop.IsCancellationRequested)
++            {
++                SetFarewellOutcome(ClientFarewellOutcome.Aborted);
++            }
++            catch (Exception error)
++            {
++                RecordCleanupError(error);
++                SetFarewellOutcome(ClientFarewellOutcome.SendFailed);
++            }
++            finally { CloseTransportOnce(); }
++        }
++
++        private async Task ObserveFarewellDeadlineAsync()
++        {
++            try
++            {
++                while (!_farewellStop.IsCancellationRequested)
++                {
++                    long remaining = _farewellDeadline - _clock.Milliseconds;
++                    if (remaining <= 0)
++                    {
++                        SetFarewellOutcome(ClientFarewellOutcome.DeadlineExpired);
++                        CloseTransportOnce();
++                        return;
++                    }
++                    await _clock.DelayAsync((int)Math.Min(remaining, int.MaxValue), _farewellStop.Token).ConfigureAwait(false);
++                }
++            }
++            catch (OperationCanceledException) when (_farewellStop.IsCancellationRequested) { }
++            catch (Exception error)
++            {
++                RecordCleanupError(error);
++                SetFarewellOutcome(ClientFarewellOutcome.SendFailed);
++                CloseTransportOnce();
++            }
++        }
++
++        private void SetFarewellOutcome(ClientFarewellOutcome outcome) =>
++            Interlocked.CompareExchange(ref _farewellOutcome, (int)outcome, (int)ClientFarewellOutcome.Pending);
++
++        private async Task NotifyNormalDisconnectAsync(string reason)
++        {
++            try
++            {
++                await _closeRequested.Task.ConfigureAwait(false);
++                await InvokeDisconnectHandlerAsync(reason, null).ConfigureAwait(false);
++            }
++            finally { EndOperation(); }
++        }
++
++        protected override ValueTask DisconnectRemote(string reason, MessageReader reader) =>
++            NotifyAndStopAsync(ClientTermination.RemoteDisconnect, reason, reader);
++        internal override ValueTask DisconnectInternal(HazelInternalErrors error, string reason) =>
++            NotifyAndStopAsync(ClientTermination.ReliableTimeout, reason, null);
++
++        private async ValueTask NotifyAndStopAsync(ClientTermination termination, string reason, MessageReader reader)
++        {
++            bool admitted;
++            lock (_lifetime)
++            {
++                admitted = !_terminal;
++                if (admitted) _activeOperations++; // Includes callback in observable quiescence.
++            }
++            if (!admitted)
++            {
++                // An already-admitted parser/maintenance path may discover a nonlocal terminal
++                // condition while normal courtesy is pending. It still requests abortive close.
++                if (termination != ClientTermination.LocalDisconnect) RequestStop(termination);
+                 return;
+             }
+-            catch (SocketException e)
+-            {
+-                Dispose();
+-                throw new HazelException("A SocketException occurred while initiating a receive operation.", e);
+-            }
+-
+-            // Write bytes to the server to tell it hi (and to punch a hole in our NAT, if present)
+-            // When acknowledged set the state to connected
+-            await SendHello(bytes, () =>
+-            {
+-                State = ConnectionState.Connected;
+-                InitializeKeepAliveTimer();
+-            });
+-
+-            await _connectWaitLock.WaitAsync(TimeSpan.FromSeconds(10));
+-        }
+-
+-        protected virtual void RestartConnection()
+-        {
+-        }
+-
+-        private async Task ListenAsync()
+-        {
+-            // Start packet handler.
+-            await StartAsync();
+-
+-            // Listen.
+-            while (State != ConnectionState.NotConnected)
+-            {
+-                UdpReceiveResult data;
+-
+-                try
+-                {
+-                    data = await _socket.ReceiveAsync();
+-                }
+-                catch (SocketException e)
+-                {
+-                    await DisconnectInternal(HazelInternalErrors.SocketExceptionReceive, "Socket exception while reading data: " + e.Message);
+-                    return;
+-                }
+-                catch (Exception)
+-                {
+-                    return;
+-                }
+-
+-                if (data.Buffer.Length == 0)
+-                {
+-                    await DisconnectInternal(HazelInternalErrors.ReceivedZeroBytes, "Received 0 bytes");
+-                    return;
+-                }
+-
+-                // Write to client.
+-                await Pipeline.Writer.WriteAsync(data.Buffer);
+-            }
+-        }
+-
+-        protected override void SetState(ConnectionState state)
+-        {
+-            if (state == ConnectionState.Connected)
+-            {
+-                _connectWaitLock.Release();
+-            }
+-        }
+-        /// <summary>
+-        ///     Sends a disconnect message to the end point.
+-        ///     You may include optional disconnect data. The SendOption must be unreliable.
+-        /// </summary>
+-        protected override async ValueTask<bool> SendDisconnect(MessageWriter data = null)
+-        {
+-            lock (this)
+-            {
+-                if (this._state == ConnectionState.NotConnected) return false;
+-                this._state = ConnectionState.NotConnected;
+-            }
+-
+-            var bytes = EmptyDisconnectBytes;
+-            if (data != null && data.Length > 0)
+-            {
+-                if (data.SendOption != MessageType.Unreliable) throw new ArgumentException("Disconnect messages can only be unreliable.");
+-
+-                bytes = data.ToByteArray(true);
+-                bytes[0] = (byte)UdpSendOption.Disconnect;
+-            }
+-
+-            try
+-            {
+-                await _socket.SendAsync(bytes, bytes.Length, EndPoint);
+-            }
+-            catch { }
+-
++            try
++            {
++                if (!RequestStop(termination)) return;
++                await InvokeDisconnectHandlerAsync(reason, reader).ConfigureAwait(false);
++            }
++            finally { EndOperation(); }
++        }
++
++        private async ValueTask InvokeDisconnectHandlerAsync(string reason, MessageReader reader)
++        {
++            _callbackDepth.Value++;
++            try
++            {
++                var handler = Disconnected;
++                if (handler != null) await handler(new DisconnectedEventArgs(reason, reader)).ConfigureAwait(false);
++            }
++            catch (Exception error) { RecordCleanupError(error); }
++            finally { _callbackDepth.Value--; }
++        }
++
++        // The client overrides both public and remote/internal disconnect paths. A protected
++        // fallback remains abortive; shared/server SendDisconnect behavior is unchanged.
++        protected override ValueTask<bool> SendDisconnect(MessageWriter data = null)
++        {
++            bool stopped = RequestStop(ClientTermination.LocalDisconnect);
++            if (data != null) throw new NotSupportedException("The bounded client does not transmit disconnect payloads.");
++            return new ValueTask<bool>(stopped);
++        }
++
++        private bool LatchStopLocked(ClientTermination reason, Exception error)
++        {
++            if (_terminal) return false;
++            _terminal = true;
++            _termination = reason;
++            _terminalException = error;
++            _state = ConnectionState.NotConnected;
++            _nextPing = long.MaxValue;
++            _connectOutcome.TrySetResult(false);
++            Pipeline.Writer.TryComplete();
++            if (_activeOperations == 0) _operationsDrained.TrySetResult(true);
+             return true;
+         }
+ 
+-        /// <inheritdoc />
+-        protected override void Dispose(bool disposing)
+-        {
+-            State = ConnectionState.NotConnected;
+-
+-            try { _socket.Close(); }
+-            catch { }
+-
+-            try { _socket.Dispose(); }
+-            catch { }
+-
+-            reliablePacketTimer.Dispose();
+-            _connectWaitLock.Dispose();
+-
+-            base.Dispose(disposing);
+-        }
++        private bool RequestStop(ClientTermination reason, Exception error = null)
++        {
++            bool latched;
++            lock (_lifetime)
++            {
++                latched = LatchStopLocked(reason, error);
++                if (error != null) _terminalException ??= error;
++            }
++            // A later abort request must still close a pending normal courtesy phase, without
++            // replacing its first terminal reason. Logical terminal and physical close differ.
++            SetFarewellOutcome(ClientFarewellOutcome.Aborted);
++            CloseTransportOnce();
++            return latched;
++        }
++
++        private void CompleteStopSignals()
++        {
++            SetFarewellOutcome(ClientFarewellOutcome.Aborted);
++            CloseTransportOnce();
++        }
++
++        private void CancelOrdinaryOperations()
++        {
++            CancelSafely(_stop);
++            CancelSafely(_deadlineStop);
++        }
++
++        private void CancelSafely(CancellationTokenSource cancellation)
++        {
++            try { cancellation.Cancel(); }
++            catch (ObjectDisposedException) { } // A concurrent fully completed stop already cancelled it.
++            catch (Exception error) { RecordReleaseError(error); }
++        }
++
++        private void CloseTransportOnce()
++        {
++            if (Interlocked.Exchange(ref _closeStarted, 1) != 0) return;
++            // Close is attempted before cancellation callbacks or subscribers. This milestone is
++            // not completion: uncooperative native continuations remain owned and awaited below.
++            try { _transport.Close(); }
++            catch (Exception error) { RecordReleaseError(error); }
++            finally { _closeRequested.TrySetResult(true); }
++            CancelOrdinaryOperations();
++            CancelSafely(_farewellStop);
++            _ = FinishStopAsync(); // The one close winner owns this fault-observing finalizer.
++        }
++
++        private void RecordCleanupError(Exception error)
++        {
++            lock (_lifetime) { _terminalException ??= error; }
++        }
++
++        private void RecordReleaseError(Exception error)
++        {
++            RecordCleanupError(error);
++            Interlocked.CompareExchange(ref _cleanupException, error, null);
++        }
++
++        private async Task FinishStopAsync()
++        {
++            try
++            {
++                Task[] tasks;
++                lock (_lifetime) tasks = new[] { _receiveTask, _parserTask, _maintenanceTask, _connectTask,
++                    _deadlineTask, _farewellTask, _farewellDeadlineTask, _disconnectNotificationTask };
++                // WhenAll never substitutes a deadline for an actual owned I/O continuation.
++                var cleanupErrors = new List<Exception>();
++                try { await Task.WhenAll(tasks).ConfigureAwait(false); }
++                catch (Exception error) { RecordCleanupError(error); cleanupErrors.Add(error); }
++                await _operationsDrained.Task.ConfigureAwait(false);
++                lock (_lifetime)
++                {
++                    while (Pipeline.Reader.TryRead(out _)) { }
++                    _queueCount = 0;
++                    _queueBytes = 0;
++                }
++                // Failure in one independent release must not skip the remaining releases.
++                if (_cleanupException != null) cleanupErrors.Add(_cleanupException);
++                void Release(Action action)
++                {
++                    try { action(); }
++                    catch (Exception error) { RecordCleanupError(error); cleanupErrors.Add(error); }
++                }
++                Release(() => base.Dispose(true));
++                OnInternalDisconnect = null;
++                Release(_transport.Dispose);
++                Release(_stop.Dispose);
++                Release(_deadlineStop.Dispose);
++                Release(_farewellStop.Dispose);
++                _receiveTask = _parserTask = _maintenanceTask = _connectTask = _deadlineTask =
++                    _farewellTask = _farewellDeadlineTask = _disconnectNotificationTask = Task.CompletedTask;
++                if (cleanupErrors.Count == 0) _completion.TrySetResult(_termination);
++                else _completion.TrySetException(new AggregateException("Client resource release failed after owned work drained.", cleanupErrors));
++            }
++            catch (Exception error)
++            {
++                RecordCleanupError(error);
++                _completion.TrySetException(error);
++            }
++        }
++
++        public override void Stop() => RequestStop(ClientTermination.Disposed);
++        public Task<ClientTermination> StopAsync()
++        {
++            RequestStop(ClientTermination.Disposed);
++            if (_callbackDepth.Value != 0)
++                throw new InvalidOperationException("Inside a client callback, request Stop/Dispose and await Completion only from its owner.");
++            return Completion;
++        }
++        public async ValueTask DisposeAsync() { await StopAsync().ConfigureAwait(false); }
++        protected override void Dispose(bool disposing) => RequestStop(ClientTermination.Disposed);
+     }
+ }
+--- a/Hazel/Udp/UdpConnection.KeepAlive.cs
++++ b/Hazel/Udp/UdpConnection.KeepAlive.cs
+@@ -18,15 +18,28 @@
+ 
+             public readonly Stopwatch Stopwatch = new Stopwatch();
+ 
+-            internal static PingPacket GetObject()
++            private bool _ownedClient;
++            private UdpConnection _connection;
++            private long _startedAt;
++            internal static PingPacket GetObject(bool ownedClient = false)
+             {
+-                return PacketPool.GetObject();
++                return ownedClient ? new PingPacket { _ownedClient = true } : PacketPool.GetObject();
+             }
++            internal void Start(UdpConnection connection)
++            {
++                _connection = _ownedClient ? connection : null;
++                _startedAt = _ownedClient ? connection.ClientMilliseconds : 0;
++                Stopwatch.Restart();
++            }
++            internal long ElapsedMilliseconds => _ownedClient && _connection != null
++                ? _connection.ClientMilliseconds - _startedAt : Stopwatch.ElapsedMilliseconds;
++            internal bool RetainsConnection => _connection != null;
+ 
+             public void Recycle()
+             {
+                 Stopwatch.Stop();
+-                PacketPool.PutObject(this);
++                _connection = null;
++                if (!_ownedClient) PacketPool.PutObject(this);
+             }
+         }
+ 
+@@ -54,6 +67,8 @@
+ 
+             set
+             {
++                if (UsesOwnedClientLifetime && value != Timeout.Infinite && value <= 0)
++                    throw new ArgumentOutOfRangeException(nameof(value));
+                 keepAliveInterval = value;
+                 ResetKeepAliveTimer();
+             }
+@@ -73,6 +88,7 @@
+         /// </summary>
+         protected void InitializeKeepAliveTimer()
+         {
++            if (UsesOwnedClientLifetime) { ResetOwnedClientKeepAlive(); return; }
+             keepAliveTimer = new Timer(
+                 HandleKeepAlive,
+                 null,
+@@ -102,6 +118,19 @@
+             }
+         }
+ 
++        // Only the client's one awaited maintenance task calls this; no async-void timer.
++        internal async ValueTask SendOwnedClientKeepAlive()
++        {
++            if (pingsSinceAck >= MissingPingsUntilDisconnect)
++            {
++                await DisconnectInternal(HazelInternalErrors.PingsWithoutResponse,
++                    "Client keepalive responses exceeded their missing-ping budget.").ConfigureAwait(false);
++                return;
++            }
++            Interlocked.Increment(ref pingsSinceAck);
++            await SendPing().ConfigureAwait(false);
++        }
++
+         // Pings are special, quasi-reliable packets. 
+         // We send them to trigger responses that validate our connection is alive
+         // An unacked ping should never be the sole cause of a disconnect.
+@@ -119,14 +148,16 @@
+             PingPacket pkt;
+             if (!this.activePingPackets.TryGetValue(id, out pkt))
+             {
+-                pkt = PingPacket.GetObject();
++                pkt = PingPacket.GetObject(UsesOwnedClientLifetime);
++                if (UsesOwnedClientLifetime) pkt.Start(this);
+                 if (!this.activePingPackets.TryAdd(id, pkt))
+                 {
++                    if (UsesOwnedClientLifetime) pkt.Recycle();
+                     throw new Exception("This shouldn't be possible");
+                 }
+             }
+ 
+-            pkt.Stopwatch.Restart();
++            if (!UsesOwnedClientLifetime) pkt.Stopwatch.Restart();
+ 
+             await WriteBytesToConnection(bytes, bytes.Length);
+ 
+@@ -138,6 +169,7 @@
+         /// </summary>
+         private void ResetKeepAliveTimer()
+         {
++            if (UsesOwnedClientLifetime) { ResetOwnedClientKeepAlive(); return; }
+             try
+             {
+                 keepAliveTimer.Change(keepAliveInterval, keepAliveInterval);
+--- a/Hazel/Udp/UdpConnection.Reliable.cs
++++ b/Hazel/Udp/UdpConnection.Reliable.cs
+@@ -93,9 +93,21 @@
+             ///     Returns an instance of this object from the pool.
+             /// </summary>
+             /// <returns></returns>
+-            internal static Packet GetObject()
+-            {
+-                return PacketPool.GetObject();
++            internal static Packet GetObject(bool ownedClient = false)
++            {
++                return ownedClient ? new Packet { _ownedClient = true } : PacketPool.GetObject();
++            }
++
++            private readonly object _retirement = new object();
++            private bool _ownedClient;
++            private long _startedAt;
++            internal bool RetainsData { get { lock (_retirement) return Data != null; } }
++            internal bool RetainsCallback { get { lock (_retirement) return AckCallback != null; } }
++            internal bool RetainsConnection { get { lock (_retirement) return Connection != null; } }
++            internal long ElapsedMilliseconds
++            {
++                get { lock (_retirement) return _ownedClient && Connection != null
++                    ? Connection.ClientMilliseconds - _startedAt : Stopwatch.ElapsedMilliseconds; }
+             }
+ 
+             public ushort Id;
+@@ -127,12 +139,14 @@
+                 this.AckCallback = ackCallback;
+                 this.Retransmissions = 0;
+ 
++                this._startedAt = connection.UsesOwnedClientLifetime ? connection.ClientMilliseconds : 0;
+                 this.Stopwatch.Restart();
+             }
+ 
+             // Packets resent
+             public async ValueTask<int> Resend()
+             {
++                if (_ownedClient) return await ResendOwnedClient().ConfigureAwait(false);
+                 var connection = this.Connection;
+                 if (!this.Acknowledged && connection != null)
+                 {
+@@ -182,11 +196,70 @@
+                 return 0;
+             }
+ 
++            // Client records never re-enter the static pool. In-flight resend owns immutable local
++            // references, so ACK retirement may clear record fields without mutating its payload.
++            private async ValueTask<int> ResendOwnedClient()
++            {
++                UdpConnection connection;
++                byte[] data;
++                int length;
++                long lifetime;
++                bool expired;
++                lock (_retirement)
++                {
++                    if (Acknowledged || Connection == null) return 0;
++                    connection = Connection;
++                    lifetime = connection.ClientMilliseconds - _startedAt;
++                    expired = lifetime >= connection.DisconnectTimeout;
++                    if (!expired && lifetime < NextTimeout) return 0;
++                    if (!expired)
++                    {
++                        ++Retransmissions;
++                        expired = connection.ResendLimit != 0 && Retransmissions > connection.ResendLimit;
++                        NextTimeout += (int)Math.Min(NextTimeout * connection.ResendPingMultiplier, 1000);
++                    }
++                    data = Data;
++                    length = Length;
++                }
++                if (expired)
++                {
++                    // Remove only this record, even if a wrapped nonce has since been reallocated.
++                    if (((ICollection<KeyValuePair<ushort, Packet>>)connection.reliableDataPacketsSent)
++                        .Remove(new KeyValuePair<ushort, Packet>(Id, this)))
++                    {
++                        Recycle();
++                        await connection.DisconnectInternal(HazelInternalErrors.ReliablePacketWithoutResponse,
++                            "A reliable client packet exceeded its retry budget.").ConfigureAwait(false);
++                    }
++                    return 0;
++                }
++                await connection.WriteBytesToConnection(data, length).ConfigureAwait(false);
++                connection.Statistics.LogMessageResent();
++                return 1;
++            }
++
++            internal Action RetireOwnedClient(bool acknowledged)
++            {
++                lock (_retirement)
++                {
++                    if (Acknowledged) return null;
++                    Acknowledged = true;
++                    var callback = acknowledged ? AckCallback : null;
++                    AckCallback = null;
++                    Data = null;
++                    Connection = null;
++                    Length = 0;
++                    Stopwatch.Stop();
++                    return callback;
++                }
++            }
++
+             /// <summary>
+             ///     Returns this object back to the object pool from whence it came.
+             /// </summary>
+             public void Recycle()
+             {
++                if (_ownedClient) { RetireOwnedClient(false); return; }
+                 this.Acknowledged = true;
+                 this.Connection = null;
+ 
+@@ -203,11 +276,16 @@
+                 {
+                     Packet pkt = kvp.Value;
+ 
+-                    try
+-                    {
+-                        output += await pkt.Resend();
+-                    }
+-                    catch { }
++                    if (UsesOwnedClientLifetime)
++                    {
++                        // The owned maintenance task observes client failures.
++                        output += await pkt.Resend().ConfigureAwait(false);
++                    }
++                    else
++                    {
++                        try { output += await pkt.Resend(); }
++                        catch { }
++                    }
+                 }
+             }
+ 
+@@ -227,7 +305,7 @@
+             buffer[offset] = (byte)(id >> 8);
+             buffer[offset + 1] = (byte)id;
+ 
+-            Packet packet = Packet.GetObject();
++            Packet packet = Packet.GetObject(UsesOwnedClientLifetime);
+             packet.Set(
+                 id,
+                 this,
+@@ -238,8 +316,10 @@
+ 
+             if (!reliableDataPacketsSent.TryAdd(id, packet))
+             {
++                if (UsesOwnedClientLifetime) packet.Recycle();
+                 throw new Exception("That shouldn't be possible");
+             }
++            if (UsesOwnedClientLifetime) ClientReliablePacketPublished(packet);
+         }
+ 
+         public static int ClampToInt(float value, int min, int max)
+@@ -265,11 +345,18 @@
+             //Add message type
+             bytes[0] = sendOption;
+ 
+-            //Add reliable ID
+-            AttachReliableID(bytes, 1, ackCallback);
+-
+-            //Copy data into new array
+-            Buffer.BlockCopy(data, 0, bytes, bytes.Length - data.Length, data.Length);
++            // Fully initialize client payload BEFORE publishing its packet to maintenance.
++            // The wire bytes/nonce allocation are unchanged.
++            if (UsesOwnedClientLifetime)
++            {
++                Buffer.BlockCopy(data, 0, bytes, bytes.Length - data.Length, data.Length);
++                AttachReliableID(bytes, 1, ackCallback);
++            }
++            else
++            {
++                AttachReliableID(bytes, 1, ackCallback);
++                Buffer.BlockCopy(data, 0, bytes, bytes.Length - data.Length, data.Length);
++            }
+ 
+             //Write to connection
+             await WriteBytesToConnection(bytes, bytes.Length);
+@@ -418,10 +505,18 @@
+             // Dispose of timer and remove from dictionary
+             if (reliableDataPacketsSent.TryRemove(id, out Packet packet))
+             {
+-                float rt = packet.Stopwatch.ElapsedMilliseconds;
+-
+-                packet.AckCallback?.Invoke();
+-                packet.Recycle();
++                float rt = packet.ElapsedMilliseconds;
++
++                if (UsesOwnedClientLifetime)
++                {
++                    // Clear retained data/delegate/connection before invoking the one-shot callback.
++                    packet.RetireOwnedClient(true)?.Invoke();
++                }
++                else
++                {
++                    packet.AckCallback?.Invoke();
++                    packet.Recycle();
++                }
+ 
+                 lock (PingLock)
+                 {
+@@ -430,7 +525,7 @@
+             }
+             else if (this.activePingPackets.TryRemove(id, out PingPacket pingPkt))
+             {
+-                float rt = pingPkt.Stopwatch.ElapsedMilliseconds;
++                float rt = pingPkt.ElapsedMilliseconds;
+ 
+                 pingPkt.Recycle();
+ 
+--- a/Hazel/Udp/UdpConnection.cs
++++ b/Hazel/Udp/UdpConnection.cs
+@@ -31,12 +31,21 @@
+         private Task _executingTask;
+ 
+         protected UdpConnection(ConnectionListener listener, ObjectPool<MessageReader> readerPool)
++            : this(listener, readerPool, null) { }
++
++        private protected UdpConnection(ConnectionListener listener, ObjectPool<MessageReader> readerPool, ClientIngressLimits clientLimits)
+         {
+             _listener = listener;
+             _readerPool = readerPool;
+             _stoppingCts = new CancellationTokenSource();
+ 
+-            Pipeline = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions
++            Pipeline = clientLimits != null
++                ? Channel.CreateBounded<byte[]>(new BoundedChannelOptions(clientLimits.Capacity)
++                {
++                    SingleReader = true, SingleWriter = true,
++                    AllowSynchronousContinuations = false, FullMode = BoundedChannelFullMode.Wait
++                })
++                : Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions
+             {
+                 SingleReader = true,
+                 SingleWriter = true
+@@ -45,7 +54,7 @@
+ 
+         internal Channel<byte[]> Pipeline { get; }
+ 
+-        public Task StartAsync()
++        public virtual Task StartAsync()
+         {
+             // Store the task we're executing
+             _executingTask = Task.Factory.StartNew(ReadAsync, TaskCreationOptions.LongRunning);
+@@ -60,7 +69,7 @@
+             return Task.CompletedTask;
+         }
+ 
+-        public void Stop()
++        public virtual void Stop()
+         {
+             // Stop called without start
+             if (_executingTask == null)
+@@ -116,6 +125,12 @@
+         /// </summary>
+         /// <param name="bytes">The bytes to write.</param>
+         protected abstract ValueTask WriteBytesToConnection(byte[] bytes, int length);
++
++        // Defaults leave listener/server behavior unchanged.
++        internal virtual bool UsesOwnedClientLifetime => false;
++        internal virtual long ClientMilliseconds => 0;
++        internal virtual void ResetOwnedClientKeepAlive() { }
++        internal virtual void ClientReliablePacketPublished(Packet packet) { }
+ 
+         /// <inheritdoc/>
+         public override async ValueTask SendAsync(IMessageWriter msg)
+@@ -318,6 +333,7 @@
+                 Stop();
+                 DisposeKeepAliveTimer();
+                 DisposeReliablePackets();
++                if (UsesOwnedClientLifetime) _stoppingCts.Dispose();
+             }
+ 
+             base.Dispose(disposing);
+--- a/Impostor.Hazel.Abstractions/Impostor.Hazel.Abstractions.csproj
++++ b/Impostor.Hazel.Abstractions/Impostor.Hazel.Abstractions.csproj
+@@ -4,7 +4,10 @@
+         <TargetFramework>net8.0</TargetFramework>
+         <ImplicitUsings>enable</ImplicitUsings>
+         <Nullable>enable</Nullable>
+-        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
++        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
++        <IsPackable>false</IsPackable>
++        <AssemblyName>EHR.Local.Impostor.Hazel.Abstractions</AssemblyName>
++        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+     </PropertyGroup>
+ 
+ </Project>
+--- /dev/null
++++ b/Hazel/Udp/ClientLifetime.cs
+@@ -0,0 +1,93 @@
++// Local EHR client-only lifetime seams. See ../../UPSTREAM.md and LICENSE.
++using System;
++using System.Diagnostics;
++using System.Net;
++using System.Net.Sockets;
++using System.Threading;
++using System.Threading.Tasks;
++
++namespace Impostor.Hazel.Udp
++{
++    internal interface IClientDatagramTransport : IDisposable
++    {
++        ValueTask ConnectAsync(IPEndPoint endpoint, CancellationToken cancellationToken);
++        ValueTask<byte[]> ReceiveAsync(CancellationToken cancellationToken);
++        ValueTask SendAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken);
++        void Close();
++    }
++
++    internal interface IClientClock
++    {
++        long Milliseconds { get; }
++        ValueTask DelayAsync(int milliseconds, CancellationToken cancellationToken);
++    }
++
++    internal sealed class ClientClock : IClientClock
++    {
++        public long Milliseconds => (long)(Stopwatch.GetTimestamp() * (1000.0 / Stopwatch.Frequency));
++        public ValueTask DelayAsync(int milliseconds, CancellationToken cancellationToken) =>
++            new ValueTask(Task.Delay(milliseconds, cancellationToken));
++    }
++
++    /// <summary>Immutable local inbound profile; these are not server protocol maxima.</summary>
++    public sealed class ClientIngressLimits
++    {
++        public const int MaximumCapacity = 4096;
++        public const int MaximumAcceptedDatagramBytes = 65507;
++        public ClientIngressLimits(int capacity = 64, int maximumDatagramBytes = 1206)
++        {
++            if (capacity < 1 || capacity > MaximumCapacity) throw new ArgumentOutOfRangeException(nameof(capacity));
++            if (maximumDatagramBytes < 4 || maximumDatagramBytes > MaximumAcceptedDatagramBytes)
++                throw new ArgumentOutOfRangeException(nameof(maximumDatagramBytes));
++            Capacity = capacity;
++            MaximumDatagramBytes = maximumDatagramBytes;
++        }
++        public int Capacity { get; }
++        public int MaximumDatagramBytes { get; }
++    }
++
++    // Pauses at actual production dequeue/publication boundaries, never an alternative model.
++    internal sealed class ClientTestHooks
++    {
++        public Func<CancellationToken, ValueTask> BeforeDequeue { get; set; }
++        public Action<UdpConnection.Packet> AfterReliablePacketPublished { get; set; }
++        // Actual admission-to-submission boundaries; neither hook substitutes transport behavior.
++        public Action BeforeConnectSubmission { get; set; }
++        public Action BeforeSendSubmission { get; set; }
++    }
++
++    public enum ClientTermination
++    {
++        None, Disposed, LocalDisconnect, RemoteDisconnect, InboundOverload,
++        InvalidDatagram, ConnectTimeout, ConnectCancelled, TransportFault, ParserFault,
++        MaintenanceFault, ReliableTimeout
++    }
++
++    /// <summary>Local courtesy-send status only; none of these values confirms remote removal.</summary>
++    public enum ClientFarewellOutcome
++    {
++        NotRequested, Pending, SendReturned, SendFailed, DeadlineExpired, Aborted
++    }
++
++    internal sealed class ClientDatagramTransport : IClientDatagramTransport
++    {
++        // Tests replace this with a throwing counter before exercising any public gate.
++        internal static Func<IClientDatagramTransport> Factory = () => new ClientDatagramTransport();
++        private readonly UdpClient _socket = new UdpClient { DontFragment = false };
++        public ValueTask ConnectAsync(IPEndPoint endpoint, CancellationToken cancellationToken)
++        {
++            cancellationToken.ThrowIfCancellationRequested();
++            _socket.Connect(endpoint);
++            cancellationToken.ThrowIfCancellationRequested();
++            return ValueTask.CompletedTask;
++        }
++        public async ValueTask<byte[]> ReceiveAsync(CancellationToken cancellationToken) =>
++            (await _socket.ReceiveAsync(cancellationToken).ConfigureAwait(false)).Buffer;
++        public async ValueTask SendAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
++        {
++            await _socket.SendAsync(bytes, cancellationToken).ConfigureAwait(false);
++        }
++        public void Close() => _socket.Close();
++        public void Dispose() => _socket.Dispose();
++    }
++}

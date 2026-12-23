@@ -1,0 +1,586 @@
+enum_value,role,kind,faction,selection,evidence,condition,pet_basis_check,families,catalog_policy,declared_gaps
+0,Crewmate,main,crew,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,task,coded-policy,0
+1,Impostor,main,Impostor,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,kill|sabotage|vent,coded-policy,1
+2,Phantom,main,Impostor,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,kill|sabotage|vanish|vent,coded-policy,1
+3,Shapeshifter,main,Impostor,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,kill|sabotage|shapeshift|vent,coded-policy,1
+4,Viper,main,Impostor,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,kill|sabotage|vent,coded-policy,1
+5,ImpostorEHR,main,Impostor,configured,Roles/Standard/Impostor/Vanilla/ImpostorVanillaRoles.cs#16,"Check enabled chance, count, faction slots and exclusions (also fallback, selector lines 191-200)",0,kill|sabotage|vent,coded-policy,1
+6,PhantomEHR,main,Impostor,configured,Roles/Standard/Impostor/Vanilla/ImpostorVanillaRoles.cs#17,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vanish|vent,coded-policy,1
+7,ShapeshifterEHR,main,Impostor,configured,Roles/Standard/Impostor/Vanilla/ImpostorVanillaRoles.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+8,ViperEHR,main,Impostor,configured,Roles/Standard/Impostor/Vanilla/ImpostorVanillaRoles.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+9,Abyssbringer,main,Impostor,configured,Roles/Standard/Impostor/Killing/Abyssbringer.cs#34,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+10,Ambusher,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Ambusher.cs#36,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+11,Anonymous,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Anonymous.cs#23,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+12,AntiAdminer,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/AntiAdminer.cs#46,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+13,Arrogance,main,Impostor,configured,Roles/Standard/Impostor/Killing/Arrogance.cs#39,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+14,Assumer,main,Impostor,configured,Roles/Standard/Impostor/Killing/Assumer.cs#24,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting|sabotage|vent,missing-input,2
+15,Augmenter,main,Impostor,configured,Roles/Standard/Impostor/Killing/Augmenter.cs#12,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+16,Bard,main,Impostor,conditional,Modules/CustomRoleSelector.cs#390,Arrogance substitution,0,kill|sabotage|vent,coded-policy,1
+17,Blackmailer,main,Impostor,configured,Roles/Standard/Impostor/Support/Blackmailer.cs#23,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+18,Bomber,main,Impostor,configured,Roles/Standard/Impostor/Killing/Bomber.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+19,BountyHunter,main,Impostor,configured,Roles/Standard/Impostor/Killing/BountyHunter.cs#33,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+20,Butcher,main,Impostor,configured,Roles/Standard/Impostor/Killing/Butcher.cs#17,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+21,Camouflager,main,Impostor,configured,Roles/Standard/Impostor/Support/Camouflager.cs#22,"Check enabled chance, count, faction slots and exclusions (selector line 118)",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+22,Capitalist,main,Impostor,configured,Roles/Standard/Impostor/Support/Capitalist.cs#16,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+23,Cantankerous,main,Impostor,configured,Roles/Standard/Impostor/Killing/Cantankerous.cs#19,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+24,Catalyst,main,Impostor,configured,Roles/Standard/Impostor/Support/Catalyst.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+25,Centralizer,main,Impostor,configured,Roles/Standard/Impostor/Support/Centralizer.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,3
+26,Chainbinder,main,Impostor,configured,Roles/Standard/Impostor/Support/Chainbinder.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+27,Changeling,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Changeling.cs#36,"Check enabled chance, count, faction slots and exclusions (selector line 117)",0,kill|meeting|pet|sabotage|vanish|vent,coded-policy,2
+28,Chronomancer,main,Impostor,configured,Roles/Standard/Impostor/Killing/Chronomancer.cs#26,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+29,Cleaner,main,Impostor,configured,Roles/Standard/Impostor/Support/Cleaner.cs#30,"Check enabled chance, count, faction slots and exclusions",0,kill|report|sabotage|vent,coded-policy,1
+30,ClockBlocker,main,Impostor,configured,Roles/Standard/Impostor/Support/ClockBlocker.cs#23,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+31,Commander,main,Impostor,configured,Roles/Standard/Impostor/Support/Commander.cs#28,"Check enabled chance, count, faction slots and exclusions (selector line 116)",0,kill|pet|sabotage|shapeshift|vent,coded-policy,1
+32,Consigliere,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Consigliere.cs#29,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+33,Consort,main,Impostor,configured,Roles/Standard/Impostor/Support/Consort.cs#19,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+34,Councillor,main,Impostor,configured,Roles/Standard/Impostor/Killing/Councillor.cs#34,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting|sabotage|vent,missing-input,3
+35,Crewpostor,main,Impostor,configured,Roles/Standard/Impostor/Madmate/Crewpostor.cs#18,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,1
+36,CursedWolf,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/CursedWolf.cs#18,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+37,Deathpact,main,Impostor,configured,Roles/Standard/Impostor/Support/Deathpact.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+38,Devourer,main,Impostor,configured,Roles/Standard/Impostor/Support/Devourer.cs#30,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+39,Disperser,main,Impostor,configured,Roles/Standard/Impostor/Support/Disperser.cs#23,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+40,Duellist,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Duellist.cs#23,"Check enabled chance, count, faction slots and exclusions (selector line 123)",0,kill|sabotage|shapeshift|vent,coded-policy,1
+41,Dazzler,main,Impostor,configured,Roles/Standard/Impostor/Support/Dazzler.cs#26,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+42,Echo,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Echo.cs#25,"Check enabled chance, count, faction slots and exclusions",0,sabotage|shapeshift|vent,coded-policy,1
+43,Escapist,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Escapist.cs#19,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,3
+44,EvilEraser,main,Impostor,configured,Roles/Standard/Impostor/Support/EvilEraser.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting|sabotage|vent,missing-input,3
+45,EvilGuesser,main,Impostor,configured,Roles/Standard/Impostor/Killing/EvilGuesser.cs#11,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting|sabotage|vent,coded-policy,2
+46,EvilTracker,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/EvilTracker.cs#47,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+47,Exclusionary,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Exclusionary.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+48,Exorcist,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Exorcist.cs#20,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting|sabotage|vent,missing-input,3
+49,Fabricator,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Fabricator.cs#18,"Check enabled chance, count, faction slots and exclusions",0,command|kill|sabotage|vent,missing-input,2
+50,Fakeshifter,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Fakeshifter.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+51,Fireworker,main,Impostor,configured,Roles/Standard/Impostor/Killing/Fireworker.cs#43,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+52,Forger,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Forger.cs#20,"Check enabled chance, count, faction slots and exclusions",0,command|kill|sabotage|vent,missing-input,2
+53,Framer,main,Impostor,configured,Roles/Standard/Impostor/Support/Framer.cs#18,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+54,Freezer,main,Impostor,configured,Roles/Standard/Impostor/Support/Freezer.cs#18,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,2
+55,Frightener,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Frightener.cs#25,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+56,Gambler,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Gambler.cs#46,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+57,Gangster,main,Impostor,configured,Roles/Standard/Impostor/Support/Gangster.cs#26,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+58,Gatekeeper,main,Impostor,configured,Roles/Standard/Impostor/Support/Gatekeeper.cs#25,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+59,Generator,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Generator.cs#52,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+60,Godfather,main,Impostor,configured,Roles/Standard/Impostor/Support/Godfather.cs#11,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting|sabotage|vent,missing-input,2
+61,Greedy,main,Impostor,configured,Roles/Standard/Impostor/Killing/Greedy.cs#32,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+62,Hangman,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Hangman.cs#23,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+63,Hitman,main,Impostor,configured,Roles/Standard/Impostor/Killing/Hitman.cs#26,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+64,Hypnotist,main,Impostor,configured,Roles/Standard/Impostor/Support/Hypnotist.cs#29,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+65,Hypocrite,main,Impostor,configured,Roles/Standard/Impostor/Madmate/Hypocrite.cs#20,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,1
+66,Inhibitor,main,Impostor,configured,Roles/Standard/Impostor/Killing/Inhibitor.cs#19,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+67,Kamikaze,main,Impostor,configured,Roles/Standard/Impostor/Killing/Kamikaze.cs#24,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+68,Kidnapper,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Kidnapper.cs#20,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+69,KillingMachine,main,Impostor,configured,Roles/Standard/Impostor/Killing/KillingMachine.cs#16,"Check enabled chance, count, faction slots and exclusions",0,kill|report,coded-policy,1
+70,Lightning,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Lightning.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+71,Librarian,main,Impostor,configured,Roles/Standard/Impostor/Support/Librarian.cs#31,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+72,Loner,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Loner.cs#20,"Check enabled chance, count, faction slots and exclusions (two Impostors required, selector line 149)",0,kill|meeting|sabotage|vent,missing-input,3
+73,LovingImpostor,main,Impostor,conditional,Modules/CustomRoleSelector.cs#162,Lovers selected with an Impostor partner,0,,passive-native,1
+74,Lurker,main,Impostor,configured,Roles/Standard/Impostor/Killing/Lurker.cs#18,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+75,Mafioso,main,Impostor,configured,Roles/Standard/Impostor/Killing/Mafioso.cs#54,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+76,Mastermind,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Mastermind.cs#33,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+77,Nemesis,main,Impostor,configured,Roles/Standard/Impostor/Killing/Nemesis.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting|sabotage|vent,coded-policy,2
+78,Mercenary,main,Impostor,configured,Roles/Standard/Impostor/Killing/Mercenary.cs#23,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+79,Miner,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Miner.cs#14,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+80,Morphling,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Morphling.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,3
+81,Ninja,main,Impostor,configured,Roles/Standard/Impostor/Killing/Ninja.cs#31,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+82,Nuker,main,Impostor,conditional,Modules/CustomRoleSelector.cs#391,Bomber substitution,0,pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+83,Nullifier,main,Impostor,configured,Roles/Standard/Impostor/Support/Nullifier.cs#19,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+84,Obstructer,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Obstructer.cs#20,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+85,Occultist,main,Impostor,configured,Roles/Standard/Impostor/Support/Occultist.cs#39,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|report|sabotage|vanish|vent,coded-policy,7
+86,Overheat,main,Impostor,configured,Roles/Standard/Impostor/Killing/Overheat.cs#25,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+87,Parasite,main,Impostor,configured,Roles/Standard/Impostor/Madmate/Parasite.cs#20,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+88,Penguin,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Penguin.cs#53,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+89,Perplexer,main,Impostor,configured,Roles/Standard/Impostor/Support/Perplexer.cs#22,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+90,Postponer,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Postponer.cs#16,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+91,Psychopath,main,Impostor,configured,Roles/Standard/Impostor/Killing/Psychopath.cs#15,"Check enabled chance, count, faction slots and exclusions",0,sabotage|vent,passive-native,1
+92,Puppeteer,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Puppeteer.cs#35,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+93,QuickShooter,main,Impostor,configured,Roles/Standard/Impostor/Killing/QuickShooter.cs#25,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+94,Renegade,main,Impostor,transition,Roles/Standard/Neutral/Benign/Romantic.cs#303,Reachable after assignment,0,kill|sabotage|vent,coded-policy,1
+95,RiftMaker,main,Impostor,configured,Roles/Standard/Impostor/Concealing/RiftMaker.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+96,Saboteur,main,Impostor,configured,Roles/Standard/Impostor/Killing/Saboteur.cs#15,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+97,Sapper,main,Impostor,configured,Roles/Standard/Impostor/Killing/Sapper.cs#29,"Check enabled chance, count, faction slots and exclusions",0,vanish,coded-policy,3
+98,Scavenger,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Scavenger.cs#15,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+99,Silencer,main,Impostor,configured,Roles/Standard/Impostor/Support/Silencer.cs#33,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vanish|vent,missing-input,2
+100,Sniper,main,Impostor,configured,Roles/Standard/Impostor/Killing/Sniper.cs#46,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,3
+101,SoulCatcher,main,Impostor,configured,Roles/Standard/Impostor/Concealing/SoulCatcher.cs#14,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+102,Stasis,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Stasis.cs#30,"Check enabled chance, count, faction slots and exclusions",0,vanish,coded-policy,2
+103,Swapster,main,Impostor,configured,Roles/Standard/Impostor/Support/Swapster.cs#32,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,3
+104,Swiftclaw,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Swiftclaw.cs#17,"Check enabled chance, count, faction slots and exclusions",1,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+105,Swooper,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Swooper.cs#43,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|vanish|vent,coded-policy,1
+106,Stealth,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Stealth.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+107,TimeThief,main,Impostor,configured,Roles/Standard/Impostor/Support/TimeThief.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,2
+108,Transposer,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Transposer.cs#22,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,3
+109,Trapster,main,Impostor,configured,Roles/Standard/Impostor/Killing/Trapster.cs#25,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|report|sabotage|shapeshift|vanish|vent,coded-policy,1
+110,Trickster,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Trickster.cs#9,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+111,Twister,main,Impostor,configured,Roles/Standard/Impostor/Support/Twister.cs#24,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+112,Tyrant,main,Impostor,configured,Roles/Standard/Impostor/Support/Tyrant.cs#23,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+113,Undertaker,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Undertaker.cs#16,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+114,Vampire,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Vampire.cs#32,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,missing-input,2
+115,Venerer,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Venerer.cs#29,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,coded-policy,4
+116,Ventriloquist,main,Impostor,configured,Roles/Standard/Impostor/Support/Ventriloquist.cs#17,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting|sabotage|vent,missing-input,3
+117,Vindicator,main,Impostor,configured,Roles/Standard/Impostor/Support/Vindicator.cs#11,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+118,Visionary,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Visionary.cs#22,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|shapeshift|vent,coded-policy,1
+119,Warlock,main,Impostor,configured,Roles/Standard/Impostor/Concealing/Warlock.cs#40,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|shapeshift|vanish|vent,missing-input,2
+120,Wasp,main,Impostor,configured,Roles/Standard/Impostor/Killing/Wasp.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+121,Wildling,main,Impostor,configured,Roles/Standard/Impostor/Miscellaneous/Wildling.cs#42,"Check enabled chance, count, faction slots and exclusions",0,kill|shapeshift,coded-policy,1
+122,Wiper,main,Impostor,configured,Roles/Standard/Impostor/Killing/Wiper.cs#21,"Check enabled chance, count, faction slots and exclusions",0,pet|sabotage|shapeshift|vanish|vent,coded-policy,1
+123,Witch,main,Impostor,configured,Roles/Standard/Impostor/Killing/Witch.cs#41,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|sabotage|vanish|vent,missing-input,2
+124,YinYanger,main,Impostor,configured,Roles/Standard/Impostor/Support/YinYanger.cs#25,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,3
+125,Zombie,main,Impostor,configured,Roles/Standard/Impostor/Killing/Zombie.cs#22,"Check enabled chance, count, faction slots and exclusions",0,kill|sabotage|vent,coded-policy,1
+126,Engineer,main,crew,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,vent,coded-policy,0
+127,GuardianAngel,main,crew,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,protect,missing-input,2
+128,Noisemaker,main,crew,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,,passive-native,1
+129,Scientist,main,crew,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,vitals,coded-policy,1
+130,Tracker,main,crew,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,tracker,coded-policy,3
+131,Detective,main,crew,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,investigation-ui,source-incomplete,2
+132,Judge,main,crew,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,meeting-exile,missing-input,1
+133,SpiritGuide,main,crew,base,Modules/CustomRolesHelper.cs#1681,IsVanilla excluded from random pool,0,ghost-message,missing-input,3
+134,CrewmateEHR,main,crew,configured,Roles/Standard/Crewmate/Vanilla/CrewmateVanillaRoles.cs#24,"Check enabled chance, count, faction slots and exclusions (also fallback, selector lines 191-200)",0,task,coded-policy,0
+135,EngineerEHR,main,crew,configured,Roles/Standard/Crewmate/Vanilla/CrewmateVanillaRoles.cs#29,"Check enabled chance, count, faction slots and exclusions",0,vent,coded-policy,0
+136,GuardianAngelEHR,main,crew,alias,Modules/CustomRolesHelper.cs#318,"Guardian Angel basis alias, no spawn option or assignment on this pin",0,protect,missing-input,2
+137,NoisemakerEHR,main,crew,configured,Roles/Standard/Crewmate/Vanilla/CrewmateVanillaRoles.cs#39,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,1
+138,ScientistEHR,main,crew,configured,Roles/Standard/Crewmate/Vanilla/CrewmateVanillaRoles.cs#48,"Check enabled chance, count, faction slots and exclusions",0,vitals,coded-policy,1
+139,TrackerEHR,main,crew,configured,Roles/Standard/Crewmate/Vanilla/CrewmateVanillaRoles.cs#58,"Check enabled chance, count, faction slots and exclusions",0,tracker,coded-policy,3
+140,DetectiveEHR,main,crew,configured,Roles/Standard/Crewmate/Vanilla/CrewmateVanillaRoles.cs#72,"Check enabled chance, count, faction slots and exclusions",0,investigation-ui,source-incomplete,2
+141,JudgeEHR,main,crew,configured,Roles/Standard/Crewmate/Vanilla/CrewmateVanillaRoles.cs#78,"Check enabled chance, count, faction slots and exclusions",0,meeting-exile,missing-input,1
+142,SpiritGuideEHR,main,crew,configured,Roles/Standard/Crewmate/Vanilla/CrewmateVanillaRoles.cs#84,"Check enabled chance, count, faction slots and exclusions",0,ghost-message,missing-input,3
+143,Addict,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Addict.cs#29,"Check enabled chance, count, faction slots and exclusions",0,vent,missing-input,2
+144,Adrenaline,main,crew,configured,Roles/Standard/Crewmate/Power/Adrenaline.cs#28,"Check enabled chance, count, faction slots and exclusions",0,emergency-meeting|report|task,missing-input,1
+145,Adventurer,main,crew,configured,Roles/Standard/Crewmate/Power/Adventurer.cs#102,"Check enabled chance, count, faction slots and exclusions",1,item-use|mode-cycle|repair|resource-navigation|task|vent-mode,missing-input,4
+146,Aid,main,crew,configured,Roles/Standard/Crewmate/Support/Aid.cs#28,"Check enabled chance, count, faction slots and exclusions",0,targeted-protection|vent|vent-protection,missing-input,3
+147,Alchemist,main,crew,configured,Roles/Standard/Crewmate/Power/Alchemist.cs#42,"Check enabled chance, count, faction slots and exclusions",0,pet|task|vent,missing-input,4
+148,Altruist,main,crew,configured,Roles/Standard/Crewmate/Support/Altruist.cs#34,"Check enabled chance, count, faction slots and exclusions",0,pet|report,coded-policy,0
+149,Analyst,main,crew,configured,Roles/Standard/Crewmate/Investigate/Analyst.cs#31,"Check enabled chance, count, faction slots and exclusions",0,targeted-investigation,missing-input,1
+150,Ankylosaurus,main,crew,configured,Roles/Standard/Crewmate/Chaos/Ankylosaurus.cs#22,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+151,Astral,main,crew,configured,Roles/Standard/Crewmate/Power/Astral.cs#28,"Check enabled chance, count, faction slots and exclusions",0,pet,coded-policy,0
+152,Autocrat,main,crew,configured,Roles/Standard/Crewmate/Support/Autocrat.cs#20,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+153,Bane,main,crew,configured,Roles/Standard/Crewmate/Support/Bane.cs#20,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+154,Battery,main,crew,configured,Roles/Standard/Crewmate/Support/Battery.cs#15,"Check enabled chance, count, faction slots and exclusions (selector line 119)",0,,passive-native,0
+155,Beacon,main,crew,configured,Roles/Standard/Crewmate/Support/Beacon.cs#22,"Check enabled chance, count, faction slots and exclusions (selector line 120)",0,,passive-native,0
+156,Benefactor,main,crew,configured,Roles/Standard/Crewmate/Support/Benefactor.cs#22,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+157,Bestower,main,crew,configured,Roles/Standard/Crewmate/Support/Bestower.cs#19,"Check enabled chance, count, faction slots and exclusions",0,targeted-support,missing-input,1
+158,Bodyguard,main,crew,configured,Roles/Standard/Crewmate/Support/Bodyguard.cs#35,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+159,Bouncer,main,crew,configured,Roles/Standard/Crewmate/Support/Bouncer.cs#37,"Check enabled chance, count, faction slots and exclusions",1,pet,coded-policy,0
+160,CameraMan,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/CameraMan.cs#30,"Check enabled chance, count, faction slots and exclusions (selector line 112)",0,pet,coded-policy,0
+161,Captain,main,crew,configured,Roles/Standard/Crewmate/Investigate/Captain.cs#24,"Check enabled chance, count, faction slots and exclusions",0,meeting-investigation,missing-input,1
+162,Car,main,crew,configured,Roles/Standard/Crewmate/Chaos/Car.cs#26,"Check enabled chance, count, faction slots and exclusions",0,movement,missing-input,1
+163,Carrier,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Carrier.cs#22,"Check enabled chance, count, faction slots and exclusions",1,placement|shapeshift-transport,missing-input,2
+164,Catcher,main,crew,configured,Roles/Standard/Crewmate/Investigate/Catcher.cs#35,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,missing-input,2
+165,Chameleon,main,crew,configured,Roles/Standard/Crewmate/Investigate/Chameleon.cs#19,"Check enabled chance, count, faction slots and exclusions",0,invisibility,missing-input,1
+166,Chef,main,crew,configured,Roles/Standard/Crewmate/Support/Chef.cs#38,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+167,Clairvoyant,main,crew,configured,Roles/Standard/Crewmate/Investigate/Clairvoyant.cs#15,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,missing-input,2
+168,Cleanser,main,crew,configured,Roles/Standard/Crewmate/Support/Cleanser.cs#29,"Check enabled chance, count, faction slots and exclusions",0,meeting-selection,missing-input,1
+169,Convener,main,crew,configured,Roles/Standard/Crewmate/Support/Convener.cs#19,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,coded-policy,1
+170,CopyCat,main,crew,configured,Roles/Standard/Crewmate/Power/CopyCat.cs#31,"Check enabled chance, count, faction slots and exclusions",0,role-copy,missing-input,1
+171,Coroner,main,crew,configured,Roles/Standard/Crewmate/Investigate/Coroner.cs#33,"Check enabled chance, count, faction slots and exclusions",0,body-investigation,missing-input,1
+172,Crusader,main,crew,configured,Roles/Standard/Crewmate/Support/Crusader.cs#24,"Check enabled chance, count, faction slots and exclusions",0,targeted-support,missing-input,1
+173,Dad,main,crew,configured,Roles/Standard/Crewmate/Chaos/Dad.cs#67,"Check enabled chance, count, faction slots and exclusions",1,mode-cycle|vent-ability|vent-resource,missing-input,3
+174,Decryptor,main,crew,configured,Roles/Standard/Crewmate/Power/Decryptor.cs#36,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+175,Demolitionist,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Demolitionist.cs#13,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+176,Deputy,main,crew,configured,Roles/Standard/Crewmate/Support/Deputy.cs#24,"Check enabled chance, count, faction slots and exclusions",0,targeted-support,missing-input,1
+177,Detour,main,crew,configured,Roles/Standard/Crewmate/Power/Detour.cs#14,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+178,Dictator,main,crew,configured,Roles/Standard/Crewmate/Power/Dictator.cs#11,"Check enabled chance, count, faction slots and exclusions",0,meeting-exile,missing-input,2
+179,Doctor,main,crew,configured,Roles/Standard/Crewmate/Investigate/Doctor.cs#12,"Check enabled chance, count, faction slots and exclusions (selector line 114)",0,vitals,coded-policy,1
+180,DonutDelivery,main,crew,configured,Roles/Standard/Crewmate/Support/DonutDelivery.cs#31,"Check enabled chance, count, faction slots and exclusions",0,ordinary-pet-support|targeted-support,missing-input,2
+181,Doorjammer,main,crew,configured,Roles/Standard/Crewmate/Support/Doorjammer.cs#26,"Check enabled chance, count, faction slots and exclusions",1,pet,coded-policy,0
+182,DoubleAgent,main,crew,configured,Roles/Standard/Crewmate/Investigate/DoubleAgent.cs#18,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+183,Drainer,main,crew,configured,Roles/Standard/Crewmate/Killing/Drainer.cs#24,"Check enabled chance, count, faction slots and exclusions",0,vent,coded-policy,0
+184,Druid,main,crew,configured,Roles/Standard/Crewmate/Investigate/Druid.cs#35,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,missing-input,2
+185,Electric,main,crew,configured,Roles/Standard/Crewmate/Support/Electric.cs#28,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+186,Enigma,main,crew,configured,Roles/Standard/Crewmate/Investigate/Enigma.cs#56,"Check enabled chance, count, faction slots and exclusions",0,report|task,coded-policy,0
+187,Escort,main,crew,configured,Roles/Standard/Crewmate/Support/Escort.cs#21,"Check enabled chance, count, faction slots and exclusions",0,targeted-support,missing-input,1
+188,Evader,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Evader.cs#11,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+189,Express,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Express.cs#15,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+190,Farmer,main,crew,configured,Roles/Standard/Crewmate/Support/Farmer.cs#32,"Check enabled chance, count, faction slots and exclusions",1,pet|resource-harvest|task,missing-input,3
+191,Forensic,main,crew,configured,Roles/Standard/Crewmate/Investigate/Forensic.cs#22,"Check enabled chance, count, faction slots and exclusions",0,report,coded-policy,0
+192,FortuneTeller,main,crew,configured,Roles/Standard/Crewmate/Investigate/FortuneTeller.cs#33,"Check enabled chance, count, faction slots and exclusions",0,meeting-investigation,missing-input,1
+193,Gardener,main,crew,configured,Roles/Standard/Crewmate/Support/Gardener.cs#21,"Check enabled chance, count, faction slots and exclusions",1,pet,coded-policy,0
+194,Gaulois,main,crew,configured,Roles/Standard/Crewmate/Support/Gaulois.cs#21,"Check enabled chance, count, faction slots and exclusions",0,ordinary-pet-support|targeted-support,missing-input,2
+195,Goose,main,crew,configured,Roles/Standard/Crewmate/Chaos/Goose.cs#17,"Check enabled chance, count, faction slots and exclusions",0,honk,missing-input,1
+196,Grappler,main,crew,configured,Roles/Standard/Crewmate/Support/Grappler.cs#23,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+197,Grenadier,main,crew,configured,Roles/Standard/Crewmate/Support/Grenadier.cs#20,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,coded-policy,1
+198,MeetingManager,main,crew,configured,Roles/Standard/Crewmate/Investigate/MeetingManager.cs#14,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+199,Guardian,main,crew,configured,Roles/Standard/Crewmate/Power/Guardian.cs#25,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+200,Hacker,main,crew,configured,Roles/Standard/Crewmate/Investigate/Hacker.cs#34,"Check enabled chance, count, faction slots and exclusions",0,information|map-information,missing-input,2
+201,Helper,main,crew,configured,Roles/Standard/Crewmate/Support/Helper.cs#16,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+202,Ignitor,main,crew,configured,Roles/Standard/Crewmate/Investigate/Ignitor.cs#29,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+203,Imitator,main,crew,configured,Roles/Standard/Crewmate/Investigate/Imitator.cs#18,"Check enabled chance, count, faction slots and exclusions",0,meeting-ui,coded-policy,2
+204,Insight,main,crew,configured,Roles/Standard/Crewmate/Investigate/Insight.cs#16,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+205,Inspector,main,crew,configured,Roles/Standard/Crewmate/Investigate/Inspector.cs#39,"Check enabled chance, count, faction slots and exclusions",0,meeting-selector,coded-policy,3
+206,Investigator,main,crew,configured,Roles/Standard/Crewmate/Investigate/Investigator.cs#34,"Check enabled chance, count, faction slots and exclusions",0,targeted-investigation,missing-input,1
+207,Inquirer,main,crew,configured,Roles/Standard/Crewmate/Investigate/Inquirer.cs#17,"Check enabled chance, count, faction slots and exclusions",0,meeting-ui,coded-policy,2
+208,Inquisitor,main,crew,configured,Roles/Standard/Crewmate/Investigate/Inquisitor.cs#19,"Check enabled chance, count, faction slots and exclusions",0,meeting-investigation,missing-input,1
+209,Jailor,main,crew,configured,Roles/Standard/Crewmate/Support/Jailor.cs#26,"Check enabled chance, count, faction slots and exclusions",0,meeting-command|targeted-support,missing-input,2
+210,Journalist,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Journalist.cs#18,"Check enabled chance, count, faction slots and exclusions",0,meeting-command,missing-input,1
+211,LazyGuy,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/LazyGuy.cs#9,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+212,Leery,main,crew,configured,Roles/Standard/Crewmate/Investigate/Leery.cs#26,"Check enabled chance, count, faction slots and exclusions",0,proximity-investigation,missing-input,1
+213,Lighter,main,crew,configured,Roles/Standard/Crewmate/Investigate/Lighter.cs#17,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,coded-policy,1
+214,Lookout,main,crew,configured,Roles/Standard/Crewmate/Investigate/Lookout.cs#22,"Check enabled chance, count, faction slots and exclusions",0,pet,coded-policy,0
+215,LovingCrewmate,main,crew,conditional,Modules/CustomRoleSelector.cs#162,Lovers enabled and selected,0,,passive-native,2
+216,Luckey,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Luckey.cs#10,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+217,Markseeker,main,crew,configured,Roles/Standard/Crewmate/Investigate/Markseeker.cs#19,"Check enabled chance, count, faction slots and exclusions",0,meeting-ui,coded-policy,2
+218,Marshall,main,crew,configured,Roles/Standard/Crewmate/Power/Marshall.cs#18,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+219,Mathematician,main,crew,configured,Roles/Standard/Crewmate/Support/Mathematician.cs#16,"Check enabled chance, count, faction slots and exclusions",0,meeting-command,missing-input,1
+220,Mayor,main,crew,configured,Roles/Standard/Crewmate/Power/Mayor.cs#106,"Check enabled chance, count, faction slots and exclusions",0,vent|vote,coded-policy,3
+221,Mechanic,main,crew,configured,Roles/Standard/Crewmate/Support/Mechanic.cs#36,"Check enabled chance, count, faction slots and exclusions",0,pet|repair,missing-input,4
+222,Medic,main,crew,configured,Roles/Standard/Crewmate/Support/Medic.cs#51,"Check enabled chance, count, faction slots and exclusions",0,pet,coded-policy,0
+223,Medium,main,crew,configured,Roles/Standard/Crewmate/Investigate/Medium.cs#23,"Check enabled chance, count, faction slots and exclusions",0,report,coded-policy,0
+224,Merchant,main,crew,configured,Roles/Standard/Crewmate/Support/Merchant.cs#44,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+225,Mole,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Mole.cs#27,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,missing-input,2
+226,Monarch,main,crew,configured,Roles/Standard/Crewmate/Support/Monarch.cs#22,"Check enabled chance, count, faction slots and exclusions",0,targeted-support,missing-input,1
+227,Mortician,main,crew,configured,Roles/Standard/Crewmate/Investigate/Mortician.cs#25,"Check enabled chance, count, faction slots and exclusions",0,report,coded-policy,0
+228,NiceEraser,main,crew,configured,Roles/Standard/Crewmate/Power/NiceEraser.cs#25,"Check enabled chance, count, faction slots and exclusions",0,meeting-selection,missing-input,1
+229,NiceGuesser,main,crew,configured,Roles/Standard/Crewmate/Killing/NiceGuesser.cs#11,"Check enabled chance, count, faction slots and exclusions",0,meeting-chooser,coded-policy,1
+230,Nightmare,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Nightmare.cs#20,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+231,Negotiator,main,crew,configured,Roles/Standard/Crewmate/Support/Negotiator.cs#30,"Check enabled chance, count, faction slots and exclusions",0,meeting-selection,missing-input,1
+232,Observer,main,crew,configured,Roles/Standard/Crewmate/Investigate/Observer.cs#9,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+233,Operative,main,crew,configured,Roles/Standard/Crewmate/Support/Operative.cs#18,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,missing-input,2
+234,Oracle,main,crew,configured,Roles/Standard/Crewmate/Investigate/Oracle.cs#25,"Check enabled chance, count, faction slots and exclusions",0,meeting-investigation,missing-input,1
+235,Oxyman,main,crew,configured,Roles/Standard/Crewmate/Power/Oxyman.cs#26,"Check enabled chance, count, faction slots and exclusions",0,vent,missing-input,2
+236,Pacifist,main,crew,configured,Roles/Standard/Crewmate/Support/Pacifist.cs#15,"Check enabled chance, count, faction slots and exclusions",0,pet,coded-policy,0
+237,Paranoid,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Paranoid.cs#20,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,missing-input,2
+238,Perceiver,main,crew,configured,Roles/Standard/Crewmate/Investigate/Perceiver.cs#23,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,missing-input,2
+239,PortalMaker,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/PortalMaker.cs#24,"Check enabled chance, count, faction slots and exclusions",1,placement,missing-input,3
+240,President,main,crew,configured,Roles/Standard/Crewmate/Power/President.cs#62,"Check enabled chance, count, faction slots and exclusions",0,meeting-command|meeting-selection,missing-input,2
+241,Prosecutor,main,crew,configured,Roles/Standard/Crewmate/Killing/Prosecutor.cs#37,"Check enabled chance, count, faction slots and exclusions",0,meeting-button,coded-policy,0
+242,Psychic,main,crew,configured,Roles/Standard/Crewmate/Investigate/Psychic.cs#28,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+243,Rabbit,main,crew,configured,Roles/Standard/Crewmate/Investigate/Rabbit.cs#19,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+244,Randomizer,main,crew,configured,Roles/Standard/Crewmate/Chaos/Randomizer.cs#513,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+245,Retributionist,main,crew,configured,Roles/Standard/Crewmate/Killing/Retributionist.cs#23,"Check enabled chance, count, faction slots and exclusions",0,meeting-button|targeted-mark,missing-input,1
+246,Revenant,main,crew,configured,Roles/Standard/Crewmate/Investigate/Revenant.cs#21,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+247,Rhapsode,main,crew,configured,Roles/Standard/Crewmate/Support/Rhapsode.cs#31,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,missing-input,2
+248,Ricochet,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Ricochet.cs#26,"Check enabled chance, count, faction slots and exclusions",0,meeting-selection,missing-input,1
+249,Safeguard,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Safeguard.cs#24,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+250,Scanner,main,crew,configured,Roles/Standard/Crewmate/Support/Scanner.cs#28,"Check enabled chance, count, faction slots and exclusions",0,vanish,coded-policy,2
+251,Scout,main,crew,configured,Roles/Standard/Crewmate/Investigate/Scout.cs#33,"Check enabled chance, count, faction slots and exclusions",0,meeting-investigation,missing-input,1
+252,SecurityGuard,main,crew,configured,Roles/Standard/Crewmate/Support/SecurityGuard.cs#17,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,coded-policy,1
+253,Sensor,main,crew,configured,Roles/Standard/Crewmate/Investigate/Sensor.cs#18,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+254,Sentinel,main,crew,configured,Roles/Standard/Crewmate/Killing/Sentinel.cs#92,"Check enabled chance, count, faction slots and exclusions",0,pet,coded-policy,0
+255,Sentry,main,crew,configured,Roles/Standard/Crewmate/Investigate/Sentry.cs#41,"Check enabled chance, count, faction slots and exclusions",1,movement|pet,coded-policy,1
+256,Sheriff,main,crew,configured,Roles/Standard/Crewmate/Killing/Sheriff.cs#43,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,0
+257,Shiftguard,main,crew,configured,Roles/Standard/Crewmate/Investigate/Shiftguard.cs#9,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+258,Snitch,main,crew,configured,Roles/Standard/Crewmate/Investigate/Snitch.cs#39,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+259,Socialite,main,crew,configured,Roles/Standard/Crewmate/Investigate/Socialite.cs#25,"Check enabled chance, count, faction slots and exclusions",0,meeting-selection|targeted-protection,missing-input,2
+260,Soothsayer,main,crew,configured,Roles/Standard/Crewmate/Investigate/Soothsayer.cs#21,"Check enabled chance, count, faction slots and exclusions",0,meeting-investigation,missing-input,1
+261,Spiritualist,main,crew,configured,Roles/Standard/Crewmate/Investigate/Spiritualist.cs#45,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+262,Speedrunner,main,crew,configured,Roles/Standard/Crewmate/Power/Speedrunner.cs#32,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+263,SpeedBooster,main,crew,configured,Roles/Standard/Crewmate/Support/SpeedBooster.cs#10,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+264,Spy,main,crew,configured,Roles/Standard/Crewmate/Investigate/Spy.cs#26,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+265,SuperStar,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/SuperStar.cs#12,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+266,Survivor,main,crew,configured,Roles/Standard/Crewmate/Power/Survivor.cs#35,"Check enabled chance, count, faction slots and exclusions",0,conditional-kill|defense|task,missing-input,2
+267,Swapper,main,crew,configured,Roles/Standard/Crewmate/Power/Swapper.cs#32,"Check enabled chance, count, faction slots and exclusions",0,meeting-pair,coded-policy,0
+268,Tar,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Tar.cs#29,"Check enabled chance, count, faction slots and exclusions",1,pet,coded-policy,0
+269,TaskManager,main,crew,configured,Roles/Standard/Crewmate/Investigate/TaskManager.cs#10,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+270,Telecommunication,main,crew,configured,Roles/Standard/Crewmate/Investigate/Telecommunication.cs#31,"Check enabled chance, count, faction slots and exclusions",0,pet,coded-policy,0
+271,Telekinetic,main,crew,configured,Roles/Standard/Crewmate/Power/Telekinetic.cs#30,"Check enabled chance, count, faction slots and exclusions",1,mode-power|vent|vent-mode,missing-input,3
+272,Tether,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Tether.cs#28,"Check enabled chance, count, faction slots and exclusions",0,meeting-selection|teleport,missing-input,2
+273,TimeManager,main,crew,configured,Roles/Standard/Crewmate/Support/TimeManager.cs#17,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,0
+274,TimeMaster,main,crew,configured,Roles/Standard/Crewmate/Support/TimeMaster.cs#37,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,coded-policy,1
+275,ToiletMaster,main,crew,configured,Roles/Standard/Crewmate/Chaos/ToiletMaster.cs#52,"Check enabled chance, count, faction slots and exclusions",1,pet,coded-policy,0
+276,Tornado,main,crew,configured,Roles/Standard/Crewmate/Chaos/Tornado.cs#30,"Check enabled chance, count, faction slots and exclusions",1,pet,coded-policy,0
+277,Transmitter,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Transmitter.cs#20,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,0
+278,Transporter,main,crew,configured,Roles/Standard/Crewmate/Support/Transporter.cs#19,"Check enabled chance, count, faction slots and exclusions",0,shapeshift-pair|task,missing-input,2
+279,Tracefinder,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Tracefinder.cs#25,"Check enabled chance, count, faction slots and exclusions",0,vitals,coded-policy,2
+280,Tree,main,crew,configured,Roles/Standard/Crewmate/Chaos/Tree.cs#28,"Check enabled chance, count, faction slots and exclusions",1,pet,coded-policy,0
+281,Tunneler,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Tunneler.cs#13,"Check enabled chance, count, faction slots and exclusions",1,pet,missing-input,3
+282,Unshifter,main,crew,configured,Roles/Standard/Crewmate/Investigate/Unshifter.cs#18,"Check enabled chance, count, faction slots and exclusions",0,targeted-investigation,missing-input,1
+283,Vacuum,main,crew,configured,Roles/Standard/Crewmate/Miscellaneous/Vacuum.cs#28,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,missing-input,2
+284,Ventguard,main,crew,configured,Roles/Standard/Crewmate/Support/Ventguard.cs#23,"Check enabled chance, count, faction slots and exclusions",0,vent,missing-input,2
+285,Veteran,main,crew,configured,Roles/Standard/Crewmate/Killing/Veteran.cs#26,"Check enabled chance, count, faction slots and exclusions",0,pet|vent,coded-policy,1
+286,Vigilante,main,crew,configured,Roles/Standard/Crewmate/Killing/Vigilante.cs#24,"Check enabled chance, count, faction slots and exclusions",0,limited-kill,missing-input,1
+287,Whisperer,main,crew,configured,Roles/Standard/Crewmate/Investigate/Whisperer.cs#35,"Check enabled chance, count, faction slots and exclusions",1,soul-investigation,missing-input,1
+288,Witness,main,crew,configured,Roles/Standard/Crewmate/Investigate/Witness.cs#16,"Check enabled chance, count, faction slots and exclusions",0,targeted-investigation,missing-input,1
+289,Wizard,main,crew,configured,Roles/Standard/Crewmate/Support/Wizard.cs#63,"Check enabled chance, count, faction slots and exclusions",1,mode-cycle|mode-value|targeted-support,missing-input,3
+290,Accumulator,main,Neutral,configured,Roles/Standard/Neutral/Killing/Accumulator.cs#29,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|task,missing-input,3
+291,Agitator,main,Neutral,configured,Roles/Standard/Neutral/Killing/Agitator.cs#31,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+292,Amnesiac,main,Neutral,configured,Roles/Standard/Neutral/Benign/Amnesiac.cs#49,"Check enabled chance, count, faction slots and exclusions",0,kill|report,coded-policy,2
+293,Amogus,main,Neutral,configured,Roles/Standard/Neutral/Killing/Amogus.cs#39,"Check enabled chance, count, faction slots and exclusions",1,kill|pet,missing-input,3
+294,Arsonist,main,Neutral,configured,Roles/Standard/Neutral/Evil/Arsonist.cs#31,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|vent,missing-input,4
+295,Auditor,main,Neutral,configured,Roles/Standard/Neutral/Pariah/Auditor.cs#30,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,missing-input,3
+296,Backstabber,main,Neutral,configured,Roles/Standard/Neutral/Benign/Backstabber.cs#22,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+297,Bandit,main,Neutral,configured,Roles/Standard/Neutral/Killing/Bandit.cs#38,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+298,Bargainer,main,Neutral,configured,Roles/Standard/Neutral/Killing/Bargainer.cs#94,"Check enabled chance, count, faction slots and exclusions",0,kill|movement|pet,missing-input,3
+299,Beehive,main,Neutral,configured,Roles/Standard/Neutral/Killing/Beehive.cs#30,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,4
+300,Berserker,main,Neutral,configured,Roles/Standard/Neutral/Killing/Berserker.cs#26,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,3
+301,Blockade,main,Neutral,configured,Roles/Standard/Neutral/Killing/Blockade.cs#24,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,coded-policy,4
+302,BloodKnight,main,Neutral,configured,Roles/Standard/Neutral/Killing/BloodKnight.cs#18,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+303,Bubble,main,Neutral,configured,Roles/Standard/Neutral/Killing/Bubble.cs#32,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,3
+304,Chemist,main,Neutral,configured,Roles/Standard/Neutral/Killing/Chemist.cs#129,"Check enabled chance, count, faction slots and exclusions",1,kill|pet|vanish|vent,missing-input,3
+305,Cherokious,main,Neutral,configured,Roles/Standard/Neutral/Killing/Cherokious.cs#17,"Check enabled chance, count, faction slots and exclusions",1,pet|task,coded-policy,1
+306,Clerk,main,Neutral,configured,Roles/Standard/Neutral/Pariah/Clerk.cs#24,"Check enabled chance, count, faction slots and exclusions",0,meeting,missing-input,2
+307,Collector,main,Neutral,configured,Roles/Standard/Neutral/Evil/Collector.cs#23,"Check enabled chance, count, faction slots and exclusions",0,meeting,missing-input,2
+308,Curser,main,Neutral,configured,Roles/Standard/Neutral/Pariah/Curser.cs#29,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+309,Dealer,main,Neutral,configured,Roles/Standard/Neutral/Benign/Dealer.cs#34,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+310,Deathknight,main,Neutral,transition,Roles/Standard/Neutral/Killing/Necromancer.cs#94,Reachable after assignment,0,kill,missing-input,3
+311,Demon,main,Neutral,configured,Roles/Standard/Neutral/Killing/Demon.cs#30,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,3
+312,Doppelganger,main,Neutral,configured,Roles/Standard/Neutral/Killing/Doppelganger.cs#46,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+313,Doomsayer,main,Neutral,configured,Roles/Standard/Neutral/Evil/Doomsayer.cs#36,"Check enabled chance, count, faction slots and exclusions",0,meeting-chooser,coded-policy,2
+314,Duality,main,Neutral,configured,Roles/Standard/Neutral/Killing/Duality.cs#25,"Check enabled chance, count, faction slots and exclusions",0,kill|task,missing-input,3
+315,Eclipse,main,Neutral,configured,Roles/Standard/Neutral/Killing/Eclipse.cs#25,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+316,Enderman,main,Neutral,configured,Roles/Standard/Neutral/Killing/Enderman.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|vanish,coded-policy,3
+317,Evolver,main,Neutral,configured,Roles/Standard/Neutral/Killing/Evolver.cs#30,"Check enabled chance, count, faction slots and exclusions",1,kill|pet,missing-input,3
+318,Executioner,main,Neutral,configured,Roles/Standard/Neutral/Evil/Executioner.cs#44,"Check enabled chance, count, faction slots and exclusions",0,meeting,missing-input,2
+319,Explosivist,main,Neutral,configured,Roles/Standard/Neutral/Killing/Explosivist.cs#23,"Check enabled chance, count, faction slots and exclusions",0,pet|vanish,coded-policy,5
+320,Follower,main,Neutral,configured,Roles/Standard/Neutral/Benign/Follower.cs#30,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,3
+321,Gaslighter,main,Neutral,configured,Roles/Standard/Neutral/Evil/Gaslighter.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+322,Glitch,main,Neutral,configured,Roles/Standard/Neutral/Killing/Glitch.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill|shapeshift,missing-input,3
+323,God,main,Neutral,configured,Roles/Standard/Neutral/Evil/God.cs#22,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,2
+324,Hater,main,Neutral,configured,Roles/Standard/Neutral/Benign/Hater.cs#44,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+325,HeadHunter,main,Neutral,configured,Roles/Standard/Neutral/Killing/HeadHunter.cs#33,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+326,HexMaster,main,Neutral,configured,Roles/Standard/Neutral/Killing/HexMaster.cs#18,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,coded-policy,2
+327,Hookshot,main,Neutral,configured,Roles/Standard/Neutral/Killing/Hookshot.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|vent,missing-input,3
+328,Impartial,main,Neutral,configured,Roles/Standard/Neutral/Benign/Impartial.cs#54,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+329,Infection,main,Neutral,configured,Roles/Standard/Neutral/Killing/Infection.cs#41,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+330,Innocent,main,Neutral,configured,Roles/Standard/Neutral/Evil/Innocent.cs#12,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+331,Investor,main,Neutral,configured,Roles/Standard/Neutral/Benign/Investor.cs#34,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+332,Jackal,main,Neutral,configured,Roles/Standard/Neutral/Killing/Jackal.cs#42,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,5
+333,Jackpot,main,Neutral,configured,Roles/Standard/Neutral/Killing/Jackpot.cs#49,"Check enabled chance, count, faction slots and exclusions",0,kill|shapeshift,missing-input,3
+334,Jester,main,Neutral,configured,Roles/Standard/Neutral/Evil/Jester.cs#21,"Check enabled chance, count, faction slots and exclusions",0,meeting|vent,coded-policy,3
+335,Jinx,main,Neutral,configured,Roles/Standard/Neutral/Killing/Jinx.cs#19,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+336,Juggernaut,main,Neutral,configured,Roles/Standard/Neutral/Killing/Juggernaut.cs#20,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+337,Lawyer,main,Neutral,configured,Roles/Standard/Neutral/Benign/Lawyer.cs#46,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,2
+338,Magician,main,Neutral,configured,Roles/Standard/Neutral/Killing/Magician.cs#50,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,missing-input,3
+339,Magistrate,main,Neutral,configured,Roles/Standard/Neutral/Pariah/Magistrate.cs#24,"Check enabled chance, count, faction slots and exclusions",0,pet,coded-policy,2
+340,Maverick,main,Neutral,configured,Roles/Standard/Neutral/Benign/Maverick.cs#25,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+341,Medusa,main,Neutral,configured,Roles/Standard/Neutral/Killing/Medusa.cs#19,"Check enabled chance, count, faction slots and exclusions",0,kill|report,missing-input,2
+342,Mycologist,main,Neutral,configured,Roles/Standard/Neutral/Killing/Mycologist.cs#40,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,coded-policy,3
+343,NecroGuesser,main,Neutral,configured,Roles/Standard/Neutral/Benign/NecroGuesser.cs#15,"Check enabled chance, count, faction slots and exclusions",0,meeting,missing-input,2
+344,Necromancer,main,Neutral,configured,Roles/Standard/Neutral/Killing/Necromancer.cs#34,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+345,Nonplus,main,Neutral,configured,Roles/Standard/Neutral/Killing/Nonplus.cs#22,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,coded-policy,2
+346,NoteKiller,main,Neutral,configured,Roles/Standard/Neutral/Killing/NoteKiller.cs#58,"Check enabled chance, count, faction slots and exclusions",1,meeting|pet,missing-input,3
+347,Opportunist,main,Neutral,configured,Roles/Standard/Neutral/Benign/Opportunist.cs#40,"Check enabled chance, count, faction slots and exclusions",0,task|vent,coded-policy,2
+348,Patroller,main,Neutral,configured,Roles/Standard/Neutral/Killing/Patroller.cs#26,"Check enabled chance, count, faction slots and exclusions",0,kill|movement|pet|vanish,coded-policy,4
+349,Pawn,main,Neutral,configured,Roles/Standard/Neutral/Benign/Pawn.cs#22,"Check enabled chance, count, faction slots and exclusions",0,meeting|task,missing-input,2
+350,Pelican,main,Neutral,configured,Roles/Standard/Neutral/Killing/Pelican.cs#26,"Check enabled chance, count, faction slots and exclusions (selector line 122)",0,kill,coded-policy,1
+351,Pestilence,main,Neutral,transition,Patches/PlayerControlPatch.cs#1755,Reachable after assignment,0,kill,coded-policy,1
+352,Specter,main,Neutral,configured,Roles/Standard/Neutral/Benign/Specter.cs#11,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,2
+353,Pickpocket,main,Neutral,configured,Roles/Standard/Neutral/Killing/Pickpocket.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+354,PlagueBearer,main,Neutral,configured,Roles/Standard/Neutral/Killing/PlagueBearer.cs#28,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+355,Poisoner,main,Neutral,configured,Roles/Standard/Neutral/Killing/Poisoner.cs#16,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+356,Postman,main,Neutral,configured,Roles/Standard/Neutral/Benign/Postman.cs#29,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+357,Predator,main,Neutral,configured,Roles/Standard/Neutral/Benign/Predator.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+358,Provocateur,main,Neutral,configured,Roles/Standard/Neutral/Benign/Provocateur.cs#15,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+359,Pulse,main,Neutral,configured,Roles/Standard/Neutral/Killing/Pulse.cs#17,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+360,Pursuer,main,Neutral,configured,Roles/Standard/Neutral/Benign/Pursuer.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+361,Pyromaniac,main,Neutral,configured,Roles/Standard/Neutral/Killing/Pyromaniac.cs#24,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,5
+362,Quarry,main,Neutral,configured,Roles/Standard/Neutral/Killing/Quarry.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill|shapeshift,missing-input,3
+363,QuizMaster,main,Neutral,configured,Roles/Standard/Neutral/Killing/QuizMaster.cs#55,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting,missing-input,3
+364,Reckless,main,Neutral,configured,Roles/Standard/Neutral/Killing/Reckless.cs#20,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+365,Revolutionist,main,Neutral,configured,Roles/Standard/Neutral/Benign/Revolutionist.cs#30,"Check enabled chance, count, faction slots and exclusions",0,kill|vent,missing-input,3
+366,Ritualist,main,Neutral,configured,Roles/Standard/Neutral/Killing/Ritualist.cs#18,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+367,Rogue,main,Neutral,configured,Roles/Standard/Neutral/Killing/Rogue.cs#39,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|vent,coded-policy,2
+368,Romantic,main,Neutral,configured,Roles/Standard/Neutral/Benign/Romantic.cs#51,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+369,RoomRusher,main,Neutral,configured,Roles/Standard/Neutral/Benign/RoomRusher.cs#40,"Check enabled chance, count, faction slots and exclusions",0,movement,coded-policy,4
+370,RouleteGrandeur,main,Neutral,configured,Roles/Standard/Neutral/Killing/RouleteGrandeur.cs#31,"Check enabled chance, count, faction slots and exclusions",0,kill|vanish,coded-policy,5
+371,RuthlessRomantic,main,Neutral,transition,Roles/Standard/Neutral/Benign/Romantic.cs#271,Reachable after assignment,0,kill,coded-policy,1
+372,Samurai,main,Neutral,configured,Roles/Standard/Neutral/Killing/Samurai.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+373,SchrodingersCat,main,Neutral,configured,Roles/Standard/Neutral/Benign/SchrodingersCat.cs#16,"Check enabled chance, count, faction slots and exclusions",0,,passive-native,2
+374,Seamstress,main,Neutral,configured,Roles/Standard/Neutral/Pariah/Seamstress.cs#22,"Check enabled chance, count, faction slots and exclusions",0,shapeshift,missing-input,3
+375,SerialKiller,main,Neutral,configured,Roles/Standard/Neutral/Killing/SerialKiller.cs#17,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+376,Sharpshooter,main,Neutral,configured,Roles/Standard/Neutral/Killing/Sharpshooter.cs#24,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,missing-input,3
+377,Shifter,main,Neutral,configured,Roles/Standard/Neutral/Benign/Shifter.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,coded-policy,4
+378,Sidekick,main,Neutral,transition,Roles/Standard/Neutral/Killing/Jackal.cs#168,Reachable after assignment,0,kill,coded-policy,1
+379,Simon,main,Neutral,configured,Roles/Standard/Neutral/Killing/Simon.cs#37,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|vent,missing-input,3
+380,Slenderman,main,Neutral,configured,Roles/Standard/Neutral/Killing/Slenderman.cs#28,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+381,SoulCollector,main,Neutral,configured,Roles/Standard/Neutral/Killing/SoulCollector.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+382,SoulHunter,main,Neutral,configured,Roles/Standard/Neutral/Benign/SoulHunter.cs#34,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,3
+383,Spider,main,Neutral,configured,Roles/Standard/Neutral/Killing/Spider.cs#32,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,missing-input,2
+384,Spirit,main,Neutral,configured,Roles/Standard/Neutral/Pariah/Spirit.cs#22,"Check enabled chance, count, faction slots and exclusions",0,shapeshift,missing-input,3
+385,Spiritcaller,main,Neutral,configured,Roles/Standard/Neutral/Killing/Spiritcaller.cs#36,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+386,Sprayer,main,Neutral,configured,Roles/Standard/Neutral/Killing/Sprayer.cs#36,"Check enabled chance, count, faction slots and exclusions",0,kill|pet|vanish,coded-policy,2
+387,Stalker,main,Neutral,configured,Roles/Standard/Neutral/Killing/Stalker.cs#27,"Check enabled chance, count, faction slots and exclusions (selector line 121)",0,kill,coded-policy,2
+388,Starspawn,main,Neutral,configured,Roles/Standard/Neutral/Pariah/Starspawn.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting,missing-input,2
+389,Cultist,main,Neutral,configured,Roles/Standard/Neutral/Killing/Cultist.cs#35,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+390,Sunnyboy,main,Neutral,conditional,Modules/CustomRoleSelector.cs#389,Jester substitution,0,,passive-native,2
+391,Tank,main,Neutral,configured,Roles/Standard/Neutral/Benign/Tank.cs#25,"Check enabled chance, count, faction slots and exclusions",0,vent,coded-policy,3
+392,Technician,main,Neutral,configured,Roles/Standard/Neutral/Benign/Technician.cs#30,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,4
+393,Terrorist,main,Neutral,configured,Roles/Standard/Neutral/Evil/Terrorist.cs#18,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,2
+394,Thanos,main,Neutral,configured,Roles/Standard/Neutral/Killing/Thanos.cs#36,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,missing-input,3
+395,Thief,main,Neutral,configured,Roles/Standard/Neutral/Evil/Thief.cs#18,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+396,Tiger,main,Neutral,configured,Roles/Standard/Neutral/Killing/Tiger.cs#30,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,coded-policy,2
+397,Traitor,main,Neutral,configured,Roles/Standard/Neutral/Killing/Traitor.cs#24,"Check enabled chance, count, faction slots and exclusions",0,kill|shapeshift,coded-policy,1
+398,Tremor,main,Neutral,configured,Roles/Standard/Neutral/Killing/Tremor.cs#35,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,3
+399,Vector,main,Neutral,configured,Roles/Standard/Neutral/Evil/Vector.cs#26,"Check enabled chance, count, faction slots and exclusions",0,vent,coded-policy,4
+400,Vengeance,main,Neutral,configured,Roles/Standard/Neutral/Killing/Vengeance.cs#29,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+401,VengefulRomantic,main,Neutral,transition,Roles/Standard/Neutral/Benign/Romantic.cs#324,Reachable after assignment,0,kill,missing-input,3
+402,Virus,main,Neutral,configured,Roles/Standard/Neutral/Killing/Virus.cs#42,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+403,Vortex,main,Neutral,configured,Roles/Standard/Neutral/Killing/Vortex.cs#20,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+404,Vulture,main,Neutral,configured,Roles/Standard/Neutral/Evil/Vulture.cs#53,"Check enabled chance, count, faction slots and exclusions",0,report,coded-policy,4
+405,Wraith,main,Neutral,configured,Roles/Standard/Neutral/Killing/Wraith.cs#16,"Check enabled chance, count, faction slots and exclusions",0,kill|vent,missing-input,3
+406,Werewolf,main,Neutral,configured,Roles/Standard/Neutral/Killing/Werewolf.cs#40,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,missing-input,3
+407,WeaponMaster,main,Neutral,configured,Roles/Standard/Neutral/Killing/WeaponMaster.cs#36,"Check enabled chance, count, faction slots and exclusions",0,kill|pet,missing-input,3
+408,Weatherman,main,Neutral,configured,Roles/Standard/Neutral/Killing/Weatherman.cs#20,"Check enabled chance, count, faction slots and exclusions (selector line 113)",1,kill|pet,coded-policy,2
+409,Workaholic,main,Neutral,configured,Roles/Standard/Neutral/Evil/Workaholic.cs#25,"Check enabled chance, count, faction slots and exclusions",0,task,coded-policy,1
+410,Augur,main,Coven,configured,Roles/Standard/Coven/Augur.cs#23,"Check enabled chance, count, faction slots and exclusions",0,meeting,missing-input,2
+411,Banshee,main,Coven,configured,Roles/Standard/Coven/Banshee.cs#29,"Check enabled chance, count, faction slots and exclusions",0,vanish,coded-policy,1
+412,CovenLeader,main,Coven,conditional,Modules/CustomRoleSelector.cs#178,Coven slots and leader option,0,kill,coded-policy,1
+413,CovenMember,main,Coven,transition,Roles/Standard/Crewmate/Support/Bane.cs#27,"Coven erasure by Bane or Eraser, also Thief",0,,passive-native,1
+414,Death,main,Coven,transition,Roles/Standard/Coven/Reaper.cs#102,Reachable after assignment,0,kill,coded-policy,1
+415,Dreamweaver,main,Coven,configured,Roles/Standard/Coven/Dreamweaver.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+416,Empress,main,Coven,configured,Roles/Standard/Coven/Empress.cs#38,"Check enabled chance, count, faction slots and exclusions",1,kill|meeting|pet|vanish,missing-input,3
+417,Enchanter,main,Coven,configured,Roles/Standard/Coven/Enchanter.cs#23,"Check enabled chance, count, faction slots and exclusions",0,kill,missing-input,2
+418,Goddess,main,Coven,configured,Roles/Standard/Coven/Goddess.cs#27,"Check enabled chance, count, faction slots and exclusions",0,vanish,coded-policy,2
+419,Illusionist,main,Coven,configured,Roles/Standard/Coven/Illusionist.cs#27,"Check enabled chance, count, faction slots and exclusions",0,kill|shapeshift,coded-policy,1
+420,MoonDancer,main,Coven,configured,Roles/Standard/Coven/MoonDancer.cs#28,"Check enabled chance, count, faction slots and exclusions",0,kill|vanish,missing-input,2
+421,Poache,main,Coven,configured,Roles/Standard/Coven/Poache.cs#28,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+422,PotionMaster,main,Coven,configured,Roles/Standard/Coven/PotionMaster.cs#32,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+423,Reaper,main,Coven,configured,Roles/Standard/Coven/Reaper.cs#29,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+424,Shadow,main,Coven,configured,Roles/Standard/Coven/Shadow.cs#34,"Check enabled chance, count, faction slots and exclusions",0,kill|vanish,missing-input,4
+425,Siren,main,Coven,configured,Roles/Standard/Coven/Siren.cs#52,"Check enabled chance, count, faction slots and exclusions",0,kill|vanish,coded-policy,3
+426,SpellCaster,main,Coven,configured,Roles/Standard/Coven/SpellCaster.cs#26,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,2
+427,Summoner,main,Coven,configured,Roles/Standard/Coven/Summoner.cs#47,"Check enabled chance, count, faction slots and exclusions",0,kill|meeting,missing-input,4
+428,Timelord,main,Coven,configured,Roles/Standard/Coven/Timelord.cs#21,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+429,VoodooMaster,main,Coven,configured,Roles/Standard/Coven/VoodooMaster.cs#20,"Check enabled chance, count, faction slots and exclusions",0,kill,coded-policy,1
+430,Wyrd,main,Coven,configured,Roles/Standard/Coven/Wyrd.cs#48,"Check enabled chance, count, faction slots and exclusions",0,kill|shapeshift,coded-policy,3
+431,Challenger,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+432,Killer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+433,Tasker,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+434,Potato,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+435,Hider,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+436,Seeker,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+437,Fox,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+438,Troll,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+439,Jumper,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+440,Detector,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+441,Jet,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,1,mode,missing-input,1
+442,Dasher,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,1,mode,missing-input,1
+443,Locator,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+444,Venter,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+445,Agent,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+446,Taskinator,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+447,Disguiser,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+448,Runner,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+449,CTFPlayer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+450,NDPlayer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+451,RRPlayer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+452,KOTZPlayer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+453,QuizPlayer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+454,TMGPlayer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+455,BedWarsPlayer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+456,Racer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+457,MinglePlayer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+458,SnowdownPlayer,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+459,Tagger,mode,mode-specific,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,mode,missing-input,1
+460,GM,mode,none,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,,non-playable,1
+461,Convict,mode,none,mode,CustomRoles.cs,Alternate mode or special identity outside the ordinary pool,0,,non-playable,1
+500,NotAssigned,sentinel,none,sentinel,CustomRoles.cs,No actor role,0,,non-playable,0
+501,Absorber,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,report,coded-policy,0
+502,Aide,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+503,Allergic,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+504,Anchor,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+505,Antidote,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+506,AntiTP,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+507,Asthmatic,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+508,Autopsy,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+509,Avenger,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+510,Bait,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+511,BananaMan,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+512,Beartrap,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+513,Bewilder,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+514,Blessed,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+515,Blind,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+516,Blocked,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+517,Bloodlust,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,kill,missing-input,1
+518,Bloodmoon,ghost,Impostor|Neutral,ghost,CustomRoles.cs,Evaluate after death,0,protect,coded-policy,1
+519,Bluetooth,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+520,Busy,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,task,coded-policy,1
+521,Charmed,status,Cultist,status,CustomRoles.cs,Check allegiance and permissions after transition,0,,non-playable,1
+522,Circumvent,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+523,Cleansed,status,composition-dependent,status,CustomRoles.cs,Check allegiance and permissions after transition,0,,non-playable,1
+524,Clumsy,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+525,Committed,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,meeting,missing-input,1
+526,Compelled,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,meeting,missing-input,2
+527,Composter,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,task,coded-policy,0
+528,Concealer,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+529,Constricted,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+530,Contagious,status,Virus,status,CustomRoles.cs,Check allegiance and permissions after transition,0,,non-playable,1
+531,Damocles,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+532,Deadlined,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,task,coded-policy,1
+533,DeadlyQuota,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+534,Degraded,status,composition-dependent,status,CustomRoles.cs,Check allegiance and permissions after transition,0,,non-playable,1
+535,Disco,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+536,Diseased,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+537,Disregarded,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+538,Dizzy,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+539,Dynamo,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+540,DoubleShot,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+541,Egoist,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+542,Energetic,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+543,Entombed,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+544,Entranced,status,Coven,status,CustomRoles.cs,Check allegiance and permissions after transition,0,,non-playable,1
+545,EvilSpirit,ghost,Spiritcaller-linked,ghost,CustomRoles.cs,Evaluate after death,0,haunt,missing-input,2
+546,Examiner,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,ability,missing-input,1
+547,Facilitator,ghost,Coven,ghost,CustomRoles.cs,Evaluate after death,0,protect,coded-policy,1
+548,Finder,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,tracker,coded-policy,2
+549,Flash,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+550,Focused,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+551,Fool,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+552,Fragile,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+553,Giant,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+554,Glow,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+555,Gravestone,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+556,GA,ghost,Crewmate,ghost,CustomRoles.cs,Evaluate after death,0,protect,coded-policy,1
+557,Guesser,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,meeting,missing-input,1
+558,Haste,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+559,Haunter,ghost,Crewmate|Neutral,ghost,CustomRoles.cs,Evaluate after death,0,task,missing-input,2
+560,Hidden,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+561,Insane,status,composition-dependent,status,CustomRoles.cs,Check allegiance and permissions after transition,0,,non-playable,1
+562,Introvert,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+563,Knighted,status,composition-dependent,status,CustomRoles.cs,Check allegiance and permissions after transition,0,,non-playable,1
+564,LastImpostor,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+565,Lazy,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+566,Listener,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+567,Looter,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,report,coded-policy,0
+568,Lovers,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+569,Loyal,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+570,Lucky,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+571,Madmate,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+572,Magnet,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+573,Mare,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+574,MeetingAngel,ghost,Crewmate,ghost,CustomRoles.cs,Evaluate after death,0,protect,coded-policy,1
+575,Messenger,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,meeting,missing-input,2
+576,Mimic,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+577,Minion,ghost,Impostor,ghost,CustomRoles.cs,Evaluate after death,0,protect,coded-policy,1
+578,Mischievous,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,sabotage,coded-policy,1
+579,Necroview,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+580,Nimble,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,vent,coded-policy,0
+581,Noisy,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+582,Oblivious,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+583,Onbound,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+584,Spurt,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+585,Sleep,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+586,Phantasm,ghost,Neutral,ghost,CustomRoles.cs,Evaluate after death,0,task,missing-input,2
+587,Physicist,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,vitals,coded-policy,2
+588,Priority,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+589,Rascal,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+590,Reach,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+591,Rookie,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+592,Reroll,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,meeting,missing-input,1
+593,Trainee,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+594,Schizophrenic,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+595,Seer,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+596,Shade,ghost,Neutral,ghost,CustomRoles.cs,Evaluate after death,0,protect,coded-policy,1
+597,Shy,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+598,Sleuth,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,report,coded-policy,0
+599,Sonar,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,2
+600,Stained,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+601,Stealer,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+602,Stressed,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,task,coded-policy,1
+603,Swift,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+604,Sunglasses,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+605,Talkative,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+606,Taskcounter,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+607,TaskMaster,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+608,Tiebreaker,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,meeting,missing-input,2
+609,Tired,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+610,Torch,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+611,Transfer,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+612,Truant,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+613,Unbound,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+614,Undead,status,Necromancer,status,CustomRoles.cs,Check allegiance and permissions after transition,0,,non-playable,1
+615,Underdog,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+616,Unlucky,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,1
+617,Urgent,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+618,Venom,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,ability,missing-input,1
+619,Warden,ghost,Crewmate,ghost,CustomRoles.cs,Evaluate after death,0,protect,coded-policy,1
+620,Watcher,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0
+621,Workhorse,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,task,coded-policy,1
+622,Youtuber,addon,composition-dependent,addon,CustomRoles.cs,"Evaluate as a modifier, including special assignment rules",0,,passive-native,0

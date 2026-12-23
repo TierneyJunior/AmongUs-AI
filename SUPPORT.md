@@ -1,0 +1,23 @@
+# Help with a private Local game
+
+## I only see the usual Among Us menu
+
+Check the folder you opened. The game file and the BepInEx folder should be together. Open BepInEx, then plugins, and check for EHR.dll. Launch this copy once before choosing it in the AI launcher. If EHR appears but the AI tab is missing, start the game through START.cmd and host a Local Classic room on The Skeld. Look under Edit in the lobby.
+
+## Setup stops
+
+- **Unexpected files** — Extract the play ZIP into a new, empty folder. Keep all other files outside it. Run `py -3.13 -I -S -B .\start_private.py --check-kit` there to check the package without launching.
+- **Setup stops while saving settings** — Close the launcher and keep the backup. Leave the session folder in place. Do not import registry files or overwrite saves. Report the stage and error code with paths removed.
+- **Previous helper found** — Close the game and use **Recover** in the exact kit that created that session. Recovery handles the temporary helper. It does not restore player saves.
+- **Guests stay silent** — Check the installed local model and the selected lobby and meeting voices. Rules-only and a lone Qwen 0.6B are silent.
+- **Guests disappear** — Let the launcher finish after quitting. Report whether this happened during introduction, play, voting, results or return.
+
+## Remove the test copy
+
+End the AI session and quit. Wait for cleanup. With the game closed, rename only `%LOCALAPPDATA%\EHR-AI\Beta-7489` to a new sibling archive name. This preserves the copy and backups and uses the same disk space. The original game stays in place. See the [host guide](source/successor/private_alpha/README.md) before restoring any shared settings.
+
+## Report a problem
+
+Include the kit version, game build, EHR version, map, human and guest counts, model mode, quiet vote setting, steps, expected result and actual result. Note whether a fresh launch reproduced it. Share only redacted error codes or reviewed aggregate counts.
+
+Keep names, chat, role assignments, account information, local paths, sessions, registry exports and game files private. For a suspected security issue, contact the maintainer privately before sharing reproduction details. Never post secrets or raw logs.

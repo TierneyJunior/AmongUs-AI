@@ -1,0 +1,51 @@
+EHR-AI
+SPDX-License-Identifier: GPL-3.0-only
+
+Original EHR-AI code and documentation by TierneyJunior are licensed under
+GNU GPL version 3 only; see LICENSE. On 2026-11-18 the repository owner
+confirmed authorship of the recovered successor, stated that no source had
+been supplied privately by another developer, and delegated the license choice.
+
+Third-party material retains its existing copyright notices and license terms.
+This project license does not replace those notices or grant rights to external
+components, game content or model weights.
+
+EndlessHostRoles references and derived catalog material
+  Upstream: https://github.com/Gurge44/EndlessHostRoles
+  Pinned reference: ce23f0d050f617a59507e5bb0fbfff751d4b5134 (EHR v8.0.3)
+  Attribution: EndlessHostRoles authors and contributors.
+  Upstream license: GPL version 3; preserve notices for copied material.
+  Role descriptions in bot/data/roles_encyclopedia.json were extracted and
+  reformatted from Resources/Lang/en_US.json at that revision. The source
+  kit includes successor/tools/import_ehr_role_encyclopedia.py and the
+  unmodified upstream license in release/beta/EHR-LICENSE.txt. The play kit
+  includes the same text under licenses/EHR-LICENSE.txt.
+  Upstream language SHA-256
+  9bbda4cdc8b63c8133b093d42bc433246890fa7b5264b2606581cfa743813e20
+  Derived handbook SHA-256
+  b3acbad466c20569935ea51b5348e8969205dcb22fc704319d5a48587df53eb0
+  Custom Team Assigner (CTA) has separate upstream terms and is not approved
+  for inclusion by this notice. The copied-source and notice audit remains open.
+
+Vendored Impostor.Hazel
+  Upstream: https://github.com/Impostor/Impostor.Hazel
+  Pinned reference: afbf4e4330275c18caf4af688b8f9336c756331e
+  License: MIT; repository text: successor/third_party/impostor-hazel/LICENSE.
+  Candidate ZIPs retain a copy at licenses/Impostor.Hazel.MIT.txt.
+  Copyright (c) 2018 Innersloth LLC
+  Copyright (c) 2016-2017 DarkRift Networking
+  Preserve that license and existing per-file notices when distributing this
+  vendored source or its compiled contribution.
+
+External build/runtime components
+  Microsoft .NET, Unity, Among Us, BepInEx, Harmony, Cpp2IL, Il2CppInterop,
+  Ollama and selected models have separate terms. Hash inventories identify
+  retained inputs; they do not grant redistribution rights. Game assets,
+  generated game references, SDKs, external binaries and model weights are
+  outside the project license grant.
+
+License selection does not certify complete attribution, dependency terms,
+source-to-binary provenance or gameplay qualification. See
+the beta review notes before preparing any public distribution.
+
+This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.

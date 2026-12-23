@@ -1,0 +1,14 @@
+{
+  "dateUtc": "2026-10-17",
+  "localPatchManifestSha256": "f14af5dd9e1655dd1311db43f6d3e549390f380412b7249258ca875957cdd438",
+  "orderedPatchSha256": "2d7140af8e7279dd34c42382d13cbb331ee97d644cf9dd5c754128c156d83883",
+  "reversePatchReconstructedVerifiedOriginalBlobs": 60,
+  "untouchedOriginalFiles": 51,
+  "projectXmlIdentityAndPackagingChecks": "passed",
+  "exactExternalDependencyConstraintChecks": "passed",
+  "compilePerformed": false,
+  "packageRestorePerformed": false,
+  "runtimeTestsPerformed": false,
+  "socketOrGameExecutionPerformed": false,
+  "limitations": "Static evidence only. Hosted compile, actual package lock hashes, locked replay, deterministic production-path fake tests and review of composed driver/workflow remain required."
+}

@@ -1,0 +1,751 @@
+{
+  "schemaVersion": 1,
+  "repository": "Impostor/Impostor.Hazel",
+  "repositoryUrl": "https://github.com/Impostor/Impostor.Hazel",
+  "commit": "afbf4e4330275c18caf4af688b8f9336c756331e",
+  "rootTree": "30ff1f2f4b2849ef7180a97b79df09a02f176d17",
+  "retrievedAtUtc": "2026-10-17T11:13:52.200957+00:00",
+  "retrievalMethod": "Read-only pinned GitHub Git data API responses",
+  "scope": "Complete Hazel and Impostor.Hazel.Abstractions source projects plus root Directory.Build.props and MIT LICENSE. Inert, byte-for-byte snapshot; no local patches.",
+  "fileCount": 60,
+  "totalBytes": 340556,
+  "allSelectedBlobsVerified": true,
+  "allTreeObjectHashesVerified": true,
+  "upstreamSignatureVerified": false,
+  "executionPerformed": false,
+  "packageRestorePerformed": false,
+  "socketOrClientConstructionPerformed": false,
+  "remoteWritesPerformed": false,
+  "files": [
+    {
+      "originalPath": "Directory.Build.props",
+      "localPath": "Directory.Build.props",
+      "gitMode": "100644",
+      "gitBlobSha1": "4c41b5e74017cf86b1c9ee3c7b667a63e73ebe20",
+      "sizeBytes": 379,
+      "sha256": "105d6b10ef617b5520ab384644892f91d87b2a4695ea3331b1234ce7d1645fb7",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/4c41b5e74017cf86b1c9ee3c7b667a63e73ebe20",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Directory.Build.props",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/ByteSpan.cs",
+      "localPath": "Hazel/ByteSpan.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "e4c2690939ea1c2636ce70b87f0ddf1cf80007f5",
+      "sizeBytes": 5356,
+      "sha256": "df74a20e746fad70730adae085d645f9e30ebe138cfbe67211f802a73592e44d",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/e4c2690939ea1c2636ce70b87f0ddf1cf80007f5",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/ByteSpan.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/ByteSpanExtensions.cs",
+      "localPath": "Hazel/ByteSpanExtensions.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "07893efcdf917f714b3f488a9370e21d1c934a27",
+      "sizeBytes": 5111,
+      "sha256": "5532dae3845b0464573f68ab31070ddb2aedfcb3a1d206dba647b566566ef6eb",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/07893efcdf917f714b3f488a9370e21d1c934a27",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/ByteSpanExtensions.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Connection.cs",
+      "localPath": "Hazel/Connection.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "a76878aeadba5bc52de7ad74bb01a1f58967192d",
+      "sizeBytes": 10815,
+      "sha256": "cd610628090f48d3779e3ab5d6b8f35afad20296abd00fd330f8c93b3ec610e9",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/a76878aeadba5bc52de7ad74bb01a1f58967192d",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Connection.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/ConnectionListener.cs",
+      "localPath": "Hazel/ConnectionListener.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "731fd6059909121bfbf1f7a00c6c8bfca5eec4eb",
+      "sizeBytes": 4324,
+      "sha256": "97cb106c31d2ce4e4fd8685cec9f198c1abf94393995fa94333b2a1b92242560",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/731fd6059909121bfbf1f7a00c6c8bfca5eec4eb",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/ConnectionListener.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/ConnectionState.cs",
+      "localPath": "Hazel/ConnectionState.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "5dd7c6a0767bcfc28fd90de26a92cd4a53f80620",
+      "sizeBytes": 632,
+      "sha256": "cb5ea95783b963c1f2aadf4384ded3fc96edffe4225fa8acb9924f60a6775dc4",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/5dd7c6a0767bcfc28fd90de26a92cd4a53f80620",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/ConnectionState.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/ConnectionStatistics.cs",
+      "localPath": "Hazel/ConnectionStatistics.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "b0524cf5bda1c8e3dbf5a21aa1e746db19b01fa5",
+      "sizeBytes": 21966,
+      "sha256": "182f708bc7c7fab310d3b6ff21b285ba4b2bb65eafd6d87fb349bba2144ee91b",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/b0524cf5bda1c8e3dbf5a21aa1e746db19b01fa5",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/ConnectionStatistics.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Crypto/AesGcm.cs",
+      "localPath": "Hazel/Crypto/AesGcm.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "3f5d8afe3091347bb0ec524cf56891cfb511d586",
+      "sizeBytes": 15074,
+      "sha256": "32275aaa38566302a4b0063663186cc566cace9ac41e15623ed0d9244f35d730",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/3f5d8afe3091347bb0ec524cf56891cfb511d586",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Crypto/AesGcm.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Crypto/Const.cs",
+      "localPath": "Hazel/Crypto/Const.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "93edc8929950838fe3c113c591f77545d75dbbe0",
+      "sizeBytes": 2661,
+      "sha256": "4e7a83cb6d590f527f165211eaad969caa46d62c5aa302d6c254c7743632f5f7",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/93edc8929950838fe3c113c591f77545d75dbbe0",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Crypto/Const.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Crypto/CryptoProvider.cs",
+      "localPath": "Hazel/Crypto/CryptoProvider.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "8a38d77fa300262ab6c0940565f3395fc6342ff2",
+      "sizeBytes": 815,
+      "sha256": "f8b636998cf655c30283e831e644ebbea751cf81f75310c2478c55010108f098",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/8a38d77fa300262ab6c0940565f3395fc6342ff2",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Crypto/CryptoProvider.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Crypto/DefaultAes.cs",
+      "localPath": "Hazel/Crypto/DefaultAes.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "6db66e6c7a218e241539ed8eaba7f5066412e353",
+      "sizeBytes": 1584,
+      "sha256": "8e6fa0a3f5d758c38efbff6eed7bee5baa7cc366f2149737609ec1722f9470db",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/6db66e6c7a218e241539ed8eaba7f5066412e353",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Crypto/DefaultAes.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Crypto/IAes.cs",
+      "localPath": "Hazel/Crypto/IAes.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "e437d0337d7c906c5446753f503f10e3eb260a20",
+      "sizeBytes": 763,
+      "sha256": "e62190251b4ca90da1379f32267a2ea74b354d941b0a61afa7e7cb16ec54e60b",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/e437d0337d7c906c5446753f503f10e3eb260a20",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Crypto/IAes.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Crypto/Sha256Stream.cs",
+      "localPath": "Hazel/Crypto/Sha256Stream.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "df05ca1a7e466f987e2d4efdf4129c07ec051ef9",
+      "sizeBytes": 2134,
+      "sha256": "d9c9a7642a71b893f7bcad160590fcb370da49ffb79df0f3229e1649371f3433",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/df05ca1a7e466f987e2d4efdf4129c07ec051ef9",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Crypto/Sha256Stream.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Crypto/SpanCryptoExtensions.cs",
+      "localPath": "Hazel/Crypto/SpanCryptoExtensions.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "2593d9de46d2d853d618674473d6b6fe77c5a466",
+      "sizeBytes": 1042,
+      "sha256": "b96b8168f98a47a4cc4a4aa0a733cd810f462e5133fa431228ba133075ed123f",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/2593d9de46d2d853d618674473d6b6fe77c5a466",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Crypto/SpanCryptoExtensions.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Crypto/X25519.cs",
+      "localPath": "Hazel/Crypto/X25519.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "de482db1d5790cea237d52745c65cc1864293ac2",
+      "sizeBytes": 35225,
+      "sha256": "96cfee470eda9f71f8e98dcda9035ff2deae2f2ff7feaed34bf6f43334e55141",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/de482db1d5790cea237d52745c65cc1864293ac2",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Crypto/X25519.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/DataReceivedEventArgs.cs",
+      "localPath": "Hazel/DataReceivedEventArgs.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "1322c99417700aa955992f7c32c6a956fec8e5bf",
+      "sizeBytes": 685,
+      "sha256": "16e326927fba4d276dc05e7153acdc1ca49dab3ba547e29cca9cd33c06345574",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/1322c99417700aa955992f7c32c6a956fec8e5bf",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/DataReceivedEventArgs.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/DisconnectedEventArgs.cs",
+      "localPath": "Hazel/DisconnectedEventArgs.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "29aed234eb1baf0388c56c24b7a6ceb581c935df",
+      "sizeBytes": 684,
+      "sha256": "2d052764f63e89c18fdbf1a9a9036dd9e27f845159e0e0d5a30c48849720306e",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/29aed234eb1baf0388c56c24b7a6ceb581c935df",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/DisconnectedEventArgs.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/AesGcmRecordProtection.cs",
+      "localPath": "Hazel/Dtls/AesGcmRecordProtection.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "619a49054b83a235b58893fbc45c496b196a49df",
+      "sizeBytes": 5868,
+      "sha256": "e8d66d6e295c859cf485f375e61baad7b28b28a14427879636e721d837768524",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/619a49054b83a235b58893fbc45c496b196a49df",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/AesGcmRecordProtection.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/ConnectionId.cs",
+      "localPath": "Hazel/Dtls/ConnectionId.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "5fdbb3f6a4b250c90ae1f105808f0ece3009b5e5",
+      "sizeBytes": 1119,
+      "sha256": "dadf9c3378c148b276ffaa1031e6f740f42ccef6a60f92e459c121d80385ab62",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/5fdbb3f6a4b250c90ae1f105808f0ece3009b5e5",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/ConnectionId.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/DtlsConnectionListener.cs",
+      "localPath": "Hazel/Dtls/DtlsConnectionListener.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "5242758fc98649b50636dfcbfb3c84b3ff0179d7",
+      "sizeBytes": 62147,
+      "sha256": "12355e97b0ce2a7234156927d8e19d76db1410131cc06474a061c5f74eaee0cb",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/5242758fc98649b50636dfcbfb3c84b3ff0179d7",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/DtlsConnectionListener.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/Handshake.cs",
+      "localPath": "Hazel/Dtls/Handshake.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "46d714c0b17ce7ee9ad0bafba97665ffed4be07f",
+      "sizeBytes": 19766,
+      "sha256": "56c90d08215975e16246e0fe48bb200d793170acccd1d328e7a3cc5d1a36f69f",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/46d714c0b17ce7ee9ad0bafba97665ffed4be07f",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/Handshake.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/IHandshakeCipherSuite.cs",
+      "localPath": "Hazel/Dtls/IHandshakeCipherSuite.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "37422ee7937d57abf31ebc5e25b71927fcf40c94",
+      "sizeBytes": 2276,
+      "sha256": "21887f83ac7e29a1f8e0873f460929041e81e05195ee2a6270e6e22d55666409",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/37422ee7937d57abf31ebc5e25b71927fcf40c94",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/IHandshakeCipherSuite.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/IRecordProtection.cs",
+      "localPath": "Hazel/Dtls/IRecordProtection.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "8104990b19681ab5b1d44be1734ae1c7812ffb8f",
+      "sizeBytes": 3291,
+      "sha256": "071fcb8d4a00e1bc9a4952a5cc07f1e5eafd2e8a85829a4c886d72ce5369c64d",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/8104990b19681ab5b1d44be1734ae1c7812ffb8f",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/IRecordProtection.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/NullRecordProtection.cs",
+      "localPath": "Hazel/Dtls/NullRecordProtection.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "7e5d60e5f8ec9e31bddc7d4d73d6c1e5423c76d7",
+      "sizeBytes": 1737,
+      "sha256": "e3a5102de54ef9c2d4ac63a3af74817f737b49e29e7300e7c3e4e724a325bcb9",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/7e5d60e5f8ec9e31bddc7d4d73d6c1e5423c76d7",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/NullRecordProtection.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/PrfSha256.cs",
+      "localPath": "Hazel/Dtls/PrfSha256.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "cbab495211f5905ade07b100b6d3a4e35310d9c5",
+      "sizeBytes": 3166,
+      "sha256": "a5a442e160bee212043efe545caec155cc695eedfd40fc857faedd6b49ed578a",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/cbab495211f5905ade07b100b6d3a4e35310d9c5",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/PrfSha256.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/Record.cs",
+      "localPath": "Hazel/Dtls/Record.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "c3702ddcdea14943103001d526bad4bca38dc0dc",
+      "sizeBytes": 3021,
+      "sha256": "84b571c95ac81f524402447977d871c65e24456ca2af5048eb4e89fa49e14945",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/c3702ddcdea14943103001d526bad4bca38dc0dc",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/Record.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Dtls/X25519EcdheRsaSha256.cs",
+      "localPath": "Hazel/Dtls/X25519EcdheRsaSha256.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "97835fc04383f9db808b015fce521f1f91869469",
+      "sizeBytes": 7452,
+      "sha256": "7aa347111fa2c17b3f40982eb605ea8c74e54d5152e0355efb46b42888b07ab1",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/97835fc04383f9db808b015fce521f1f91869469",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Dtls/X25519EcdheRsaSha256.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Extensions/ServiceProviderExtensions.cs",
+      "localPath": "Hazel/Extensions/ServiceProviderExtensions.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "56c738071f3b634040c07890dd059db8196f4d12",
+      "sizeBytes": 756,
+      "sha256": "772c72a5686e3b78d3d94439b39e0f79d90c66825288c55110696eaa5aabfa24",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/56c738071f3b634040c07890dd059db8196f4d12",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Extensions/ServiceProviderExtensions.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/FewerThreads/ThreadLimitedUdpConnectionListener.cs",
+      "localPath": "Hazel/FewerThreads/ThreadLimitedUdpConnectionListener.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/FewerThreads/ThreadLimitedUdpConnectionListener.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Hazel.csproj",
+      "localPath": "Hazel/Hazel.csproj",
+      "gitMode": "100644",
+      "gitBlobSha1": "30ba031aeb56393da8ed699dbffb4fe8cb5e1bb8",
+      "sizeBytes": 991,
+      "sha256": "e3d84bb4625add78f3c27c831e12b01ea468ca59a3274be4a508c9bf748ab73f",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/30ba031aeb56393da8ed699dbffb4fe8cb5e1bb8",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Hazel.csproj",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Hazel.nuspec",
+      "localPath": "Hazel/Hazel.nuspec",
+      "gitMode": "100644",
+      "gitBlobSha1": "6446c70430f5809095d1a113a4eebf53742d0514",
+      "sizeBytes": 849,
+      "sha256": "9329a490a0dcc9d34080df5bcc4f3f0a4fface9577d175b51ba300480ba57bef",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/6446c70430f5809095d1a113a4eebf53742d0514",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Hazel.nuspec",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/HazelException.cs",
+      "localPath": "Hazel/HazelException.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "8c6fc3c12984200a0e2493611e4154fd4ee72347",
+      "sizeBytes": 386,
+      "sha256": "d0357e5be0369d6638646df244c76852b117078a6cea867638b9f6f318fe0f11",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/8c6fc3c12984200a0e2493611e4154fd4ee72347",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/HazelException.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/IPMode.cs",
+      "localPath": "Hazel/IPMode.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "5eb6679e56b417c1f334359d068df858b85f5a97",
+      "sizeBytes": 916,
+      "sha256": "39a565af177c91a26322759b86a85ff5bbe4968909e9c915fa6601f502b4285d",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/5eb6679e56b417c1f334359d068df858b85f5a97",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/IPMode.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/IRecyclable.cs",
+      "localPath": "Hazel/IRecyclable.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "69be1225b5580a158ba0ff209499d95344b65269",
+      "sizeBytes": 990,
+      "sha256": "b168b1c1cd6a86edb5a5bc75d0c1509f9002b6cfe414d76cf14dbb7b73dcfa3e",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/69be1225b5580a158ba0ff209499d95344b65269",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/IRecyclable.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/MessageReader.cs",
+      "localPath": "Hazel/MessageReader.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "7be34d0aa1b323628b9fed2746bf545431eca431",
+      "sizeBytes": 7582,
+      "sha256": "117d9be4b9a20d442f5630309331cd391f88f33bacfb8ee8abb61036bf623db1",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/7be34d0aa1b323628b9fed2746bf545431eca431",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/MessageReader.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/MessageReaderPolicy.cs",
+      "localPath": "Hazel/MessageReaderPolicy.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "ef3939a486dedad5f59bfcb20d45f13809722e80",
+      "sizeBytes": 698,
+      "sha256": "3ff53914ad213cf1f9879eb13ebd9baffc35eee5cc929f586de44e46ceaeb386",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/ef3939a486dedad5f59bfcb20d45f13809722e80",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/MessageReaderPolicy.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/MessageWriter.cs",
+      "localPath": "Hazel/MessageWriter.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "99bd91ddd8e317ea4524882a11d248ee8749223a",
+      "sizeBytes": 10594,
+      "sha256": "438a668473cefab3802bf99c60d50414d5183fdcedffe3b05d8cb96ce8fb8ee0",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/99bd91ddd8e317ea4524882a11d248ee8749223a",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/MessageWriter.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/NetworkConnection.cs",
+      "localPath": "Hazel/NetworkConnection.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "a2a2adcb5f89bff144e1d28a974e4a0a9c598701",
+      "sizeBytes": 3401,
+      "sha256": "8314de751e2bb5ef4b401230544539d5fc8c56aa1a80454c107ac867f237e1c3",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/a2a2adcb5f89bff144e1d28a974e4a0a9c598701",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/NetworkConnection.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/NetworkConnectionListener.cs",
+      "localPath": "Hazel/NetworkConnectionListener.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "e1d7ffaf84ded796ba55dd53a5599b5344021cc8",
+      "sizeBytes": 712,
+      "sha256": "a274746187a3062ac9b4d5cb214a7afef3da94aeceef73ac8a6b6f32580c52e1",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/e1d7ffaf84ded796ba55dd53a5599b5344021cc8",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/NetworkConnectionListener.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/NewConnectionEventArgs.cs",
+      "localPath": "Hazel/NewConnectionEventArgs.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "a50a29cabedf9ee2da7c36057fe54447af224665",
+      "sizeBytes": 695,
+      "sha256": "08d74b54669d88ebcaa0f6d6b3b74db3e58858a1d14ba28e1d50210a72f93241",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/a50a29cabedf9ee2da7c36057fe54447af224665",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/NewConnectionEventArgs.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/ObjectPoolCustom.cs",
+      "localPath": "Hazel/ObjectPoolCustom.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "5c9ef9b40468416f0e6e8249b9891fd7ffd82d8b",
+      "sizeBytes": 3115,
+      "sha256": "612be128db18665919000cd508a628a3bc60ac3c7e850cbd723b2a7603cbad43",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/5c9ef9b40468416f0e6e8249b9891fd7ffd82d8b",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/ObjectPoolCustom.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/UPnP/ILogger.cs",
+      "localPath": "Hazel/UPnP/ILogger.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "67bacbe02801bed7eb21dc06162f9bc37249946e",
+      "sizeBytes": 1151,
+      "sha256": "3590ff461ca91bead1eb4b2b78987d927c38f1e4c32375aa23b6bad1853eec94",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/67bacbe02801bed7eb21dc06162f9bc37249946e",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/UPnP/ILogger.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/UPnP/NetUtility.cs",
+      "localPath": "Hazel/UPnP/NetUtility.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "173aa66dc045c172567bfba959757654a3215595",
+      "sizeBytes": 3949,
+      "sha256": "28fd3fb5b9a0b3979a4cde388e3921bb9828233f74f84cf289fecff064d1fc10",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/173aa66dc045c172567bfba959757654a3215595",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/UPnP/NetUtility.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/UPnP/UPnPHelper.cs",
+      "localPath": "Hazel/UPnP/UPnPHelper.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "d44a7e4322e3ddc1cd4e9e820e0b6ac2ddd69d59",
+      "sizeBytes": 12147,
+      "sha256": "a52f70d1dbbe3b8b87bc6c2f5ffbaba25e05cc67000ee88e3dd3c1fd379cc5c9",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/d44a7e4322e3ddc1cd4e9e820e0b6ac2ddd69d59",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/UPnP/UPnPHelper.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/SendOptionInternal.cs",
+      "localPath": "Hazel/Udp/SendOptionInternal.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "c0c4e2127e823e36352f6ffae31f88ee31fe6a0e",
+      "sizeBytes": 843,
+      "sha256": "1bbcf893e77c8c1a0295098032787e1124fce2c4e8e12bf6aac199c80c7e2e05",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/c0c4e2127e823e36352f6ffae31f88ee31fe6a0e",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/SendOptionInternal.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/UdpBroadcastListener.cs",
+      "localPath": "Hazel/Udp/UdpBroadcastListener.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "ed7b68dbd47d5206adbf698b6b26d574af503785",
+      "sizeBytes": 4437,
+      "sha256": "02f37d7ad5ec10034ed523f49123589bfe70031383d3ba75a244d8226f84b407",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/ed7b68dbd47d5206adbf698b6b26d574af503785",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/UdpBroadcastListener.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/UdpBroadcaster.cs",
+      "localPath": "Hazel/Udp/UdpBroadcaster.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "5fa1ccac255ac37351a12e52ec9d9abfb428132a",
+      "sizeBytes": 2116,
+      "sha256": "2f6ba3c4f59e2bc08dc898f3781934a10cb100559e44fcd63086970b63ddafe2",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/5fa1ccac255ac37351a12e52ec9d9abfb428132a",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/UdpBroadcaster.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/UdpClientConnection.cs",
+      "localPath": "Hazel/Udp/UdpClientConnection.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "75d7ed8c0d03547a7463ae376913c5d0c9f2727a",
+      "sizeBytes": 7285,
+      "sha256": "a678024a194892102eccd867504d5e23ed27ffe146964afc4b6bed3d8a183010",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/75d7ed8c0d03547a7463ae376913c5d0c9f2727a",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/UdpClientConnection.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/UdpConnection.KeepAlive.cs",
+      "localPath": "Hazel/Udp/UdpConnection.KeepAlive.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "c8d6bb57928bf237365d848911d996765d7371d0",
+      "sizeBytes": 5220,
+      "sha256": "529938b8a2dbc40b2874bbe47cba124f5e4bf5f50b3385b56ea171ba1f1888a7",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/c8d6bb57928bf237365d848911d996765d7371d0",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/UdpConnection.KeepAlive.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/UdpConnection.Reliable.cs",
+      "localPath": "Hazel/Udp/UdpConnection.Reliable.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "12b6a767ffcae37986c6e133c7199030af4f839b",
+      "sizeBytes": 18607,
+      "sha256": "b8f5865282766f3570ab96099bdc70c36011fb2cf6ad104d53f62515734db755",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/12b6a767ffcae37986c6e133c7199030af4f839b",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/UdpConnection.Reliable.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/UdpConnection.cs",
+      "localPath": "Hazel/Udp/UdpConnection.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "0c8c86353bef906976c28f883d6f511dca0d1c4c",
+      "sizeBytes": 11731,
+      "sha256": "cfd215a94b99bdded8d0c4dcdd686fef57967a4919489da572d41eed94f905a6",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/0c8c86353bef906976c28f883d6f511dca0d1c4c",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/UdpConnection.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/UdpConnectionListener.cs",
+      "localPath": "Hazel/Udp/UdpConnectionListener.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "2994b89ac1649f7f0007a7f73746fc73d263422f",
+      "sizeBytes": 8295,
+      "sha256": "3c4a0cd1541b4d769724dccff26993a1b445e7284f788310e0aa4b81ae669224",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/2994b89ac1649f7f0007a7f73746fc73d263422f",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/UdpConnectionListener.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/UdpConnectionRateLimit.cs",
+      "localPath": "Hazel/Udp/UdpConnectionRateLimit.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "64881d3daf2b46934c6621f76665906137aa8c39",
+      "sizeBytes": 2131,
+      "sha256": "1888138f4abcc263f80677c0a5657209ed04b9abca2112afab0c46cccf3b0fe7",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/64881d3daf2b46934c6621f76665906137aa8c39",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/UdpConnectionRateLimit.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Hazel/Udp/UdpServerConnection.cs",
+      "localPath": "Hazel/Udp/UdpServerConnection.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "7cc37dbda85c075c6415227b3c44299c90dfeea5",
+      "sizeBytes": 3404,
+      "sha256": "463e4caaa1b6181e0729d8d6540143783dc598f5a47f13dab110cf9cfecbb1bc",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/7cc37dbda85c075c6415227b3c44299c90dfeea5",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Hazel/Udp/UdpServerConnection.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Impostor.Hazel.Abstractions/IMessageReader.cs",
+      "localPath": "Impostor.Hazel.Abstractions/IMessageReader.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "dc2fdc9147120cc0fd6abc52c387050af5d69f3a",
+      "sizeBytes": 1347,
+      "sha256": "104ee7760b38aac0f9bb5c05f1b0abdcea13e5c57f7451cbc899fc81e65f36c4",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/dc2fdc9147120cc0fd6abc52c387050af5d69f3a",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Impostor.Hazel.Abstractions/IMessageReader.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Impostor.Hazel.Abstractions/IMessageWriter.cs",
+      "localPath": "Impostor.Hazel.Abstractions/IMessageWriter.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "6b4ce349d7b74ebf40e2cbc8d4023a1659ce97a3",
+      "sizeBytes": 3739,
+      "sha256": "49a0ad855b6902e08ab632e157f34373de5cbb9cff3193e449ab0dab3cfa5f6c",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/6b4ce349d7b74ebf40e2cbc8d4023a1659ce97a3",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Impostor.Hazel.Abstractions/IMessageWriter.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Impostor.Hazel.Abstractions/IMessageWriterProvider.cs",
+      "localPath": "Impostor.Hazel.Abstractions/IMessageWriterProvider.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "cbc252dcef4bee89f134e2547a01753ebed83801",
+      "sizeBytes": 700,
+      "sha256": "ba9a45e11b3ddb20d0a3c926dc15632cc97ddbcdd3e2adc5770223d1e507a444",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/cbc252dcef4bee89f134e2547a01753ebed83801",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Impostor.Hazel.Abstractions/IMessageWriterProvider.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "Impostor.Hazel.Abstractions/Impostor.Hazel.Abstractions.csproj",
+      "localPath": "Impostor.Hazel.Abstractions/Impostor.Hazel.Abstractions.csproj",
+      "gitMode": "100644",
+      "gitBlobSha1": "bf48d96281ed192163e7bf6fa753d5d399f9241e",
+      "sizeBytes": 284,
+      "sha256": "05c694bfeced6645bca129b7bc407a0dda1231f525266ace2c2d444a00b68548",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/bf48d96281ed192163e7bf6fa753d5d399f9241e",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Impostor.Hazel.Abstractions/Impostor.Hazel.Abstractions.csproj",
+      "modified": false
+    },
+    {
+      "originalPath": "Impostor.Hazel.Abstractions/MessageType.cs",
+      "localPath": "Impostor.Hazel.Abstractions/MessageType.cs",
+      "gitMode": "100644",
+      "gitBlobSha1": "08cd4e51d3700ee9b6f1a8d952d00ffa3fad7ccb",
+      "sizeBytes": 1267,
+      "sha256": "73e7088590cc408294d3bc72fcf9f3cfee9b054c99debe97281861918cd5b5f8",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/08cd4e51d3700ee9b6f1a8d952d00ffa3fad7ccb",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/Impostor.Hazel.Abstractions/MessageType.cs",
+      "modified": false
+    },
+    {
+      "originalPath": "LICENSE",
+      "localPath": "LICENSE",
+      "gitMode": "100644",
+      "gitBlobSha1": "f3ad8952af01e7f65a11dc09c96dc49e30a29e31",
+      "sizeBytes": 1125,
+      "sha256": "b815b5b11067000c13187c11755106c72c0c57224d7daa3afb5b9529b62b41f7",
+      "sourceUrl": "https://api.github.com/repos/Impostor/Impostor.Hazel/git/blobs/f3ad8952af01e7f65a11dc09c96dc49e30a29e31",
+      "blobUrl": "https://github.com/Impostor/Impostor.Hazel/blob/afbf4e4330275c18caf4af688b8f9336c756331e/LICENSE",
+      "modified": false
+    }
+  ],
+  "verifiedTreeObjects": [
+    {
+      "path": "/",
+      "gitTreeSha1": "30ff1f2f4b2849ef7180a97b79df09a02f176d17",
+      "entryCount": 12
+    },
+    {
+      "path": ".github",
+      "gitTreeSha1": "0d3879246a8328c44099246280080564461a05ca",
+      "entryCount": 1
+    },
+    {
+      "path": ".github/workflows",
+      "gitTreeSha1": "07bf76da216d63671f7bd5f8a7d058f0773f8fc7",
+      "entryCount": 1
+    },
+    {
+      "path": "Hazel.UnitTests",
+      "gitTreeSha1": "892b217ef1f1b2e2588dda4d1a0dbd1046ca57bc",
+      "entryCount": 2
+    },
+    {
+      "path": "Hazel",
+      "gitTreeSha1": "d7e7f73b3bf554552e56083cd0894182042792a4",
+      "entryCount": 26
+    },
+    {
+      "path": "Hazel/Crypto",
+      "gitTreeSha1": "77417477476e8b2de48a5578850d221f5669fd70",
+      "entryCount": 8
+    },
+    {
+      "path": "Hazel/Dtls",
+      "gitTreeSha1": "1b89df9ec9d42e1e24c89436bd9f6935513f8929",
+      "entryCount": 10
+    },
+    {
+      "path": "Hazel/Extensions",
+      "gitTreeSha1": "5859bf8c091606a832cf230762e795ed88195271",
+      "entryCount": 1
+    },
+    {
+      "path": "Hazel/FewerThreads",
+      "gitTreeSha1": "f164b9c4264896a10fa77b3650c3f3adb65260a6",
+      "entryCount": 1
+    },
+    {
+      "path": "Hazel/UPnP",
+      "gitTreeSha1": "dbba3d4376198b2db1fe74ed670c1a3ca1588201",
+      "entryCount": 3
+    },
+    {
+      "path": "Hazel/Udp",
+      "gitTreeSha1": "6245dde914b3c59321089b7bc2d9ead986950afb",
+      "entryCount": 10
+    },
+    {
+      "path": "Impostor.Hazel.Abstractions",
+      "gitTreeSha1": "acd66283769333ce6870ae5ab150854fc7aa13e6",
+      "entryCount": 5
+    },
+    {
+      "path": "Impostor.Hazel.Tests",
+      "gitTreeSha1": "ea082c124599efb16dfb5e1b01643993cfa9323e",
+      "entryCount": 4
+    }
+  ],
+  "omittedFilesManifest": "OMITTED_FILES.json",
+  "upstreamTreeManifest": "UPSTREAM_TREE.json",
+  "upstreamCommitManifest": "UPSTREAM_COMMIT.json"
+}

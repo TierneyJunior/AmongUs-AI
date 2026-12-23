@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.log
+*.reg
+*.zip
+*.dll
+*.exe
+*.pdb
+obj/
+bin/
+Sessions/
+before.local.json
+.env
+.vs/
+.vscode/

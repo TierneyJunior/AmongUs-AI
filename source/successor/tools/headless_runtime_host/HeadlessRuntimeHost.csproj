@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>HeadlessRuntimeHost</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode>true</RestoreLockedMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../lightweight_transport_hazel/LightweightTransport.Hazel.csproj" />
+    <Compile Include="../private_host_helper/RenderedName.cs" Link="RenderedName.cs" />
+    <Compile Include="../private_host_helper/HostFrameWindow.cs" Link="HostFrameWindow.cs" />
+  </ItemGroup>
+</Project>
