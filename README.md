@@ -83,6 +83,10 @@ The downloads preserve the tested preview files exactly, including their origina
 
 ## License and credits
 
+**EHR AI was created by [TierneyJunior](https://github.com/TierneyJunior)** so friends can play together even when they don’t have a full lobby. The host chooses how many computer players to add and how many seats to save for friends.
+
+Thanks to [Gurge44 and the Endless Host Roles contributors](https://github.com/Gurge44/EndlessHostRoles) for the mod that EHR AI builds on.
+
 Original EHR AI contributions use [GPL-3.0-only](LICENSE). See [notices](NOTICE), the [EHR license](source/release/beta/EHR-LICENSE.txt) and [Hazel license](source/successor/third_party/impostor-hazel/LICENSE). Supply your own game, EHR installation and any model weights.
 
 This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.
