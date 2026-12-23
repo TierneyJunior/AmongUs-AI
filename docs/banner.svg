@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="title desc">
+  <title id="title">EHR AI · Among Us bots for Endless Host Roles</title>
+  <desc id="desc">A host in the center of a star chart, connected to five colorful robot faces.</desc>
+  <defs>
+    <linearGradient id="space" x2="1" y2=".4">
+      <stop stop-color="#0c1328"/><stop offset=".54" stop-color="#151d42"/><stop offset="1" stop-color="#132745"/>
+    </linearGradient>
+    <radialGradient id="sky"><stop stop-color="#276d86" stop-opacity=".66"/><stop offset="1" stop-color="#162c57" stop-opacity="0"/></radialGradient>
+    <clipPath id="frame"><rect width="1200" height="320" rx="24"/></clipPath>
+    <pattern id="dust" width="211" height="153" patternUnits="userSpaceOnUse" fill="#b3d4ff">
+      <circle cx="34" cy="59" r="1.7"/><circle cx="9" cy="134" r="1"/><circle cx="155" cy="37" r="1.2"/><circle cx="91" cy="92" r="1"/><circle cx="183" cy="105" r="2"/><circle cx="79" cy="18" r=".9"/>
+    </pattern>
+    <path id="star" d="M0-9 2-2 9 0 2 2 0 9-2 2-9 0-2-2Z" fill="#c7e3ff"/>
+    <g id="bot" stroke="#0a1229" stroke-width="4">
+      <path d="M0-15V-31" stroke="currentColor" stroke-width="5"/>
+      <circle cy="-32" r="6" fill="currentColor" stroke-width="2"/>
+      <rect x="-39" y="-10" width="78" height="24" rx="9" fill="currentColor"/>
+      <rect x="-32" y="-23" width="64" height="51" rx="18" fill="currentColor"/>
+      <path d="M-24-11Q-21-17-13-17H14" stroke="white" opacity=".55" stroke-linecap="round" fill="none"/>
+      <rect x="-23" y="-12" width="46" height="28" rx="12" fill="#101b37" stroke="none"/>
+      <path d="M-10-2V5M10-2V5" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="320" fill="url(#space)"/>
+    <ellipse cx="914" cy="156" rx="394" ry="304" fill="url(#sky)"/>
+    <rect width="1200" height="320" fill="url(#dust)" opacity=".46"/>
+    <g transform="rotate(-12 913 160)" fill="none" stroke="#93d5ff">
+      <ellipse cx="913" cy="160" rx="336" ry="151" opacity=".14"/>
+      <ellipse cx="913" cy="160" rx="255" ry="126" opacity=".27" stroke-dasharray="3 8" stroke-width="2"/>
+      <ellipse cx="913" cy="160" rx="218" ry="111" opacity=".35" stroke-width="2"/>
+    </g>
+    <use xlink:href="#star" x="630" y="74"/><use xlink:href="#star" x="1153" y="221"/><use xlink:href="#star" x="567" y="278"/><use xlink:href="#star" x="1001" y="30"/>
+    <g font-family="Segoe UI, Arial, sans-serif">
+      <text x="66" y="73" fill="#a7c4e7" font-size="20" font-weight="700" letter-spacing="5">AMONG US MOD</text>
+      <text x="58" y="193" fill="white" font-weight="900" font-size="134" letter-spacing="-5">EHR <tspan fill="#68f5d1">AI</tspan></text>
+      <text x="65" y="256" font-weight="600" font-size="34" fill="#e6eeff">Bots for Endless Host Roles</text>
+    </g>
+    <path d="M702 183 913 160 822 68 M1005 62 913 160 1125 143 M913 160 933 269" fill="none" stroke="#83dfdf" stroke-width="3" stroke-dasharray="5 7" opacity=".75"/>
+    <g transform="translate(913 160)">
+      <circle r="60" stroke="#6df4d6" stroke-opacity=".35" fill="#53e9d1" fill-opacity=".12"/>
+      <circle r="48" fill="#0f243d" stroke="#6df4d6" stroke-width="4"/>
+      <circle cy="-12" r="14" fill="#6df4d6"/>
+      <path d="M-26 20Q-23 4 0 4T26 20Q0 40-26 20" fill="#6df4d6"/>
+    </g>
+    <use xlink:href="#bot" color="#ff858f" transform="translate(702 183) rotate(-9)"/>
+    <use xlink:href="#bot" color="#ffce69" transform="translate(822 68) rotate(8)"/>
+    <use xlink:href="#bot" color="#b79bff" transform="translate(1005 62) rotate(-7)"/>
+    <use xlink:href="#bot" color="#65d8ff" transform="translate(1125 143) rotate(10)"/>
+    <use xlink:href="#bot" color="#ff9e64" transform="translate(933 269) rotate(5)"/>
+  </g>
+</svg>

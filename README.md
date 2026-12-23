@@ -1,12 +1,20 @@
-# EHR AI for Among Us
+# ![EHR AI — Among Us bots for Endless Host Roles](docs/banner.svg)
 
-**Play a round even when your friends are offline.** You can host a game on your Windows PC, add five computer-controlled players and start a six-player match. If friends join, leave seats open for them. You only need one game window on the host PC.
+**EHR AI is an Among Us mod that adds bots to private Endless Host Roles games.** Play solo with five bots, save a few seats for friends, or add guests as you go. You only need one game window on the host PC.
 
-[**Download EHR AI for Windows**](https://github.com/TierneyJunior/EHR-AI/releases/download/v0.4.0-beta.1/EHR-AI-0.4.0-beta.1-private.zip) · [Beta results](RELEASE.md) · [Help](SUPPORT.md)
+<p align="center">
+  <a href="https://github.com/TierneyJunior/EHR-AI/releases/download/v0.4.0-beta.1/EHR-AI-0.4.0-beta.1-private.zip"><strong>⬇ Download for Windows</strong></a>
+  &nbsp; · &nbsp; <a href="#1-put-ehr-in-a-copy-of-your-game">First-time setup</a>
+  &nbsp; · &nbsp; <a href="https://github.com/TierneyJunior/EHR-AI/releases/tag/v0.4.0-beta.1">Release notes</a>
+  &nbsp; · &nbsp; <a href="SUPPORT.md">Get help</a>
+</p>
 
-> **First beta · 0.4.0-beta.1**
->
-> For private **Local** games on **The Skeld** only. Everyone in the room should know that some players are computer-controlled. Stay out of public and online matchmaking.
+| 🎮 Play | 🤖 Fill the lobby | 💬 Chat |
+| :--- | :--- | :--- |
+| Host a private **Local Classic** game on **The Skeld**. | Add or remove bots in **Edit → EHR-AI**. Start with five. | Play silently or enable **Ollama** for group discussions. |
+
+> [!IMPORTANT]
+> **Version 0.4.0-beta.1** requires Among Us PC build **7489** and **EHR 8.0.3**. Tell everyone bots are playing. Stay out of public and online matchmaking. [See what’s been tested](RELEASE.md).
 
 ## What am I installing?
 
