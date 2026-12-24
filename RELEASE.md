@@ -1,4 +1,4 @@
-# EHR AI 0.4.0-beta.3 · Private preview
+# EHR AI 0.4.0-beta.3 · Crew profiles and match replays
 
 Use Among Us v19.1s build 7784 with EHR 8.1.2. Host Classic on The Skeld in Local mode. Click the helmet in Edit to add guests.
 
@@ -37,7 +37,7 @@ One graphical host participated in the VM checks. No additional human participan
 
 ## Known issues
 
-- An earlier beta lost all guests together. The issue did not recur in the completed beta.3 match. More full-room runs are needed to measure reliability. The controller reported `lost-local-authority` after `transport-RemoteDisconnected`. The root cause is unknown. If this happens, quit and let cleanup finish. Disregard the solo outcome.
+- An earlier beta lost all guests together. The issue did not recur in the completed beta.3 match. More full-room runs are needed to measure reliability. In that earlier run, the controller reported `lost-local-authority` after `transport-RemoteDisconnected`. The root cause is unknown. If this happens, quit and let cleanup finish. Disregard the solo outcome.
 - Chat may repeat or invent details. Low memory can leave guests silent. Local navigation can take over when the model names an unavailable destination.
 - The backup error reported on a second PC remains undiagnosed. [Troubleshooting](SUPPORT.md)
 - No public matchmaking, cross-version compatibility or complete live validation of the role catalog is claimed.
