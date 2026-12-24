@@ -94,7 +94,7 @@ def ready(donor, minutes, model, trial, progress, identity):
         copy.recover()
     available()
     if not GAME.exists():
-        require(donor, 'Choose an existing PC 7489 / EHR 8.0.3 game folder to copy.')
+        require(donor, 'Choose an existing PC 2026.12.1 / EHR 8.1.2 game folder to copy.')
         copy.prepare(donor, progress)
     else:
         require(donor is None, 'A private copy already exists. Leave the source field empty.')
@@ -119,8 +119,8 @@ def choose(identity):
     root = tk.Tk()
     root.title('EHR AI  •  Beta preview')
     root.configure(bg='#101824', padx=24, pady=22)
-    root.geometry('640x526')
-    root.minsize(620, 480)
+    root.geometry('710x550')
+    root.minsize(690, 510)
     root.option_add('*Font', ('Segoe UI', 10))
     root.grid_columnconfigure(0, weight=1)
     dark, muted, accent = '#101824', '#b9c8d8', '#6de0c0'
@@ -225,7 +225,7 @@ def choose(identity):
     def unlock():
         nonlocal running
         running = False
-        for widget in [confirm, play, recover, browse]:
+        for widget in [confirm, play, recover, browse, profiles, archive]:
             widget.configure(state='normal')
         for w in widgets:
             w.configure(state='readonly')
@@ -238,7 +238,7 @@ def choose(identity):
             status.configure(text=missing, fg='#ffca80')
             return
         running = True
-        for w in [confirm, play, recover, browse, *widgets]:
+        for w in [confirm, play, recover, browse, profiles, archive, *widgets]:
             w.configure(state='disabled')
         donor = Path(source.get()) if source.get() and not existing else None
         length, selected = int(minutes.get()), model.get()
@@ -265,6 +265,19 @@ def choose(identity):
             root.title('Closing after the current copy finishes…')
     recover = button(actions, 'Recover', lambda: start(True))
     recover.pack(side='left')
+    from private_orbit import settings
+    def replays():
+        files = sorted(TASKS.glob('*/controller/replay-*.html'),key=lambda f:f.stat().st_mtime)
+        if files:
+            import os
+            os.startfile(str(files[-1].parent))
+        else:
+            from tkinter import messagebox
+            messagebox.showinfo('Replays','Enable replays in Crew, finish a match and close the session first.',parent=root)
+    profiles = button(actions, 'Crew', lambda: settings(root))
+    profiles.pack(side='left', padx=5)
+    archive = button(actions, 'Replays', replays)
+    archive.pack(side='left')
     play = button(actions, 'Launch private game' if existing else 'Copy and launch', start, True)
     play.pack(side='right')
     root.protocol('WM_DELETE_WINDOW', close)

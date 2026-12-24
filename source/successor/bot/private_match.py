@@ -13,12 +13,13 @@ from time import monotonic, sleep
 
 from independent_runtime import IndependentRuntimeConfig, IndependentRuntimeError, IndependentRuntimeSession
 from private_crew import PrivateCrew
+from private_orbit import Orbit
 from private_language import LanguageDesk, MODELS, PACING
 from private_models import inventory, preset, restored
 from private_player import Player, ROUTES
 from private_voice import ROLE_TEXT
 
-TARGET = 'PC 7489 / EHR 8.0.3'
+TARGET = 'PC 2026.12.1 / EHR 8.1.2'
 RUNTIME = Path('bin/HeadlessRuntimeHost/release/HeadlessRuntimeHost.dll')
 HELPER = Path('helper/EHRAI.PrivateHost.dll')
 
@@ -68,6 +69,7 @@ class Journal:
     def __init__(self, path, identity):
         path.mkdir(parents=True, exist_ok=False)
         self.path, self.identity = path, identity
+        self.orbit = None
         self.start = monotonic()
         self.phases = {}
         self.stats = {}
@@ -99,6 +101,8 @@ class Journal:
         self.record(slot, event=code)
 
     def observe(self, f):
+        if self.orbit:
+            self.orbit.observe(f)
         slot = f['slot']
         phase = (f['generation'], f['round'], f['phase'], f['status'], f['owned'], f['fault'])
         if self.phases.get(slot) != phase:
@@ -127,6 +131,8 @@ class Journal:
                     self.returns.setdefault(number, {})[slot] = f['generation']
             if e['kind'] == 'end' and e['outcome'] == 'confirmed':
                 self.results.setdefault(number, {})[slot] = e['detail']
+                if self.orbit:
+                    self.orbit.end(self, number, slot)
             if e['kind'] == 'move' and e['outcome'] == 'sent':
                 continue
             self.record(slot, event='action', **e)
@@ -231,6 +237,7 @@ class LiveCrew(PrivateCrew):
         self.last_turn = self.gaps = 0
         self.rotation = deque()
         self.batch = 0
+        self.link_losses = {}
         self.missing_since = {}
         self.warned = set()
         self.return_since = None
@@ -271,6 +278,13 @@ class LiveCrew(PrivateCrew):
         self.log.observe(f)
         self.language.lobby.observe(f)
         slot = f['slot']
+        if f['fault']=='transport-RemoteDisconnected' and slot not in self.link_losses:
+            now = monotonic()
+            self.link_losses[slot] = now
+            simultaneous = sum(now-t<1.5 for t in self.link_losses.values())
+            if simultaneous >= 2 and all(now-self.link_losses.get(k, -100.)<1.5 for k in self.owned):
+                self.log.record('controller',event='group-link-loss', guests=simultaneous, phase=f['phase'])
+                raise IndependentRuntimeError('group-disconnected')
         if f['lost_host'] and any(e['kind'] == 'room' and e['outcome'] == 'closed' for e in f['events']):
             raise RoomClosed
         if f['lost_host'] or f['fault'] in ('host-replaced', 'owner-conflict', 'public-room', 'wrong-room'):
@@ -420,7 +434,7 @@ class LiveCrew(PrivateCrew):
             raise IndependentRuntimeError('model-stop-unconfirmed')
         self.log.model_checkpoint(before.status(), reset=True)
         self.language = LanguageDesk(name, installed=installed, memory=before.cache.memory,
-                                     continuing=before.name == name, **choices)
+                                     continuing=before.name == name, orbit=getattr(before,'orbit',None), **choices)
         self.language.pace = before.pace
         for player in self.players.values():
             player.language = self.language
@@ -519,7 +533,10 @@ class LiveCrew(PrivateCrew):
         for slot in self.owned:
             if slot not in self.rotation:
                 self.rotation.append(slot)
+        slice_start = monotonic()
         for _ in range(len(self.rotation)):
+            if len(self.owned)>=10 and monotonic()-slice_start>=.045:
+                break
             if interrupted():
                 break
             slot = self.rotation.popleft()
@@ -541,6 +558,8 @@ class LiveCrew(PrivateCrew):
                 p.idle(f)
                 continue
             d = p.step(f)
+            if getattr(self.log, 'orbit', None):
+                self.log.orbit.observe(f,p)
             if f['phase'] == 'lobby':
                 await self.lobby_voice(f, interrupted)
             elif self.language.lobby.scene:
@@ -558,6 +577,8 @@ class LiveCrew(PrivateCrew):
             if d:
                 outcome, action = await self.session.match_input(f, d.kind, d.target, d.number, d.text)
                 p.queued(d, action)
+                if getattr(self.log, 'orbit', None) and outcome=='queued':
+                    self.log.orbit.observe(f,p,(d,action))
                 if d.kind in ROLE_TEXT and p.debate:
                     self.log.record(slot, event='ability-speech', round=f['round'], meeting=p.meetings,
                                     action=action, outcome=outcome, source=p.debate.source)
@@ -656,7 +677,8 @@ class Operator:
             await session.start()
             installed = await asyncio.to_thread(inventory) if self.model != 'off' else {}
             saved = await asyncio.to_thread(self.voices.read) if self.voices and installed else None
-            language = LanguageDesk(self.model, installed=installed, memory=self.memory, **restored(saved, installed))
+            journal.orbit = Orbit(installed)
+            language = LanguageDesk(self.model, installed=installed, memory=self.memory, orbit=journal.orbit, **restored(saved, installed))
             crew = LiveCrew(session, journal, language, self.publish, voices=self.voices, saved=saved)
             journal.record('operator', event='model-selected', strategy=language.name or 'off', **language.choices())
             journal.event('controller', 'compatible')
@@ -675,7 +697,9 @@ class Operator:
                         self.executing.clear()
                 if not interrupted():
                     await crew.turn(interrupted)
-                await asyncio.sleep(.032 if crew.running and crew.owned else .09)
+                # Limit catch-up bursts and keep the round-robin moving at high occupancy.
+                await asyncio.sleep((.012 if len(crew.owned)>=10 else .032)
+                                    if crew.running and crew.owned else .09)
             if monotonic() >= deadline:
                 journal.event('controller', 'deadline')
                 cause = 'deadline'
@@ -711,6 +735,11 @@ class Operator:
             report = dict(source_drain=cleanup.source_drain_confirmed, exited=cleanup.process_exited,
                 streams=cleanup.streams_completed, forced=cleanup.forced_termination, returncode=cleanup.returncode,
                 model_stopped=bool(model_exit), stop_reason=cause, failure=error or session.failure or '')
+            if journal.orbit and cleanup.process_exited and cleanup.source_drain_confirmed:
+                try:
+                    await asyncio.to_thread(journal.orbit.finish, self.out)
+                except (ValueError, OSError, TypeError):
+                    journal.event('controller','debrief-write-failed')
             journal.finish(report)
             success = (report['source_drain'] and report['exited'] and report['streams'] and
                        not report['forced'] and report['model_stopped'] and not report['failure'])

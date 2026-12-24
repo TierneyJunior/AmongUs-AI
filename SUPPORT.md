@@ -2,7 +2,11 @@
 
 ## I only see the usual Among Us menu
 
-Check the folder you opened. The game file and the BepInEx folder should be together. Open BepInEx, then plugins, and check for EHR.dll. Launch this copy once before choosing it in the AI launcher. If EHR appears but the AI tab is missing, start the game through START.cmd and host a Local Classic room on The Skeld. Look under Edit in the lobby.
+Check the folder you opened. The game file and the BepInEx folder should be together. Open BepInEx, then plugins, and check for EHR.dll. Launch this copy once before choosing it in the AI launcher. If EHR appears but the AI tab is missing, start the game through START.cmd and host a Local Classic room on The Skeld. In the lobby, open Edit and click the helmet beside Game Settings.
+
+## The crew wins as soon as roles appear
+
+In Edit, select Roles Settings, then Impostors. Give the basic Impostor role at least one slot with a 100% chance. A fresh preset can have all Impostor roles set to zero.
 
 ## Setup stops
 
@@ -14,7 +18,7 @@ Check the folder you opened. The game file and the BepInEx folder should be toge
 
 ## Remove the test copy
 
-End the AI session and quit. Wait for cleanup. With the game closed, rename only `%LOCALAPPDATA%\EHR-AI\Beta-7489` to a new sibling archive name. This preserves the copy and backups and uses the same disk space. The original game stays in place. See the [host guide](source/successor/private_alpha/README.md) before restoring any shared settings.
+End the AI session and quit. Wait for cleanup. With the game closed, rename only `%LOCALAPPDATA%\EHR-AI\Beta-20261201` to a new sibling archive name. This preserves the copy and backups and uses the same disk space. The original game stays in place. See the [host guide](source/successor/private_alpha/README.md) before restoring any shared settings.
 
 ## Report a problem
 

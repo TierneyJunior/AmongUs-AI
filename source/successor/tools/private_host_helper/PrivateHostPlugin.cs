@@ -11,12 +11,12 @@ using UnityEngine;
 namespace EHR.PrivateHost;
 
 [BepInPlugin("local.ehr.ai.privatehost", "EHR AI Private Host", "0.4.0")]
-[BepInDependency("com.gurge44.endlesshostroles", "8.0.3")]
+[BepInDependency("com.gurge44.endlesshostroles", "8.1.2")]
 [SupportedOSPlatform("windows")]
 public sealed partial class PrivateHostPlugin : BasePlugin
 {
     private static SessionMap map;
-    private static readonly Version TargetVersion = new Version(8, 0, 3);
+    private static readonly Version TargetVersion = new Version(8, 1, 2);
     private Harmony patches;
     private static long round;
     private static uint ship;

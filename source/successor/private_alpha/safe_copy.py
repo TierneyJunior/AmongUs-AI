@@ -1,4 +1,4 @@
-"""Verified private copy for PC 7489. The selected game is a read-only donor."""
+"""Verified private copy for PC 2026.12.1. The selected game is a read-only donor."""
 from __future__ import annotations
 
 import ctypes
@@ -17,14 +17,14 @@ NAME = 'Among Us.exe'
 HELPER = 'EHRAI.PrivateHost.dll'
 PLUGIN = 'BepInEx/plugins/' + HELPER
 KIT = Path(__file__).absolute().parent
-ROOT = Path(os.environ['LOCALAPPDATA']) / 'EHR-AI' / 'Beta-7489'
+ROOT = Path(os.environ['LOCALAPPDATA']) / 'EHR-AI' / 'Beta-20261201'
 GAME = ROOT / 'Game'
 TASKS = ROOT / 'Sessions'
 PROFILE = Path(os.environ['USERPROFILE']) / 'AppData/LocalLow/Innersloth/Among Us'
 REGISTRY = r'Software\Innersloth\Among Us'
 OWNER = ROOT / 'active-helper.json'
-TARGET = 'PC 7489 / EHR 8.0.3'
-SPEC = '0.4.0-beta.2'
+TARGET = 'PC 2026.12.1 / EHR 8.1.2'
+SPEC = '0.4.0-beta.3'
 CONFIG = (
     'BepInEx/config/BepInEx.cfg', 'BepInEx/config/com.gurge44.endlesshostroles.cfg',
     'BepInEx/config/at.duikbo.regioninstall.cfg',
@@ -34,8 +34,8 @@ CONFIG = (
 )
 OPTIONAL = {'BepInEx/plugins/Mini.RegionInstall.dll', '.doorstop_version', 'OriginalRoleColors.json'}
 BOOT = {
-    NAME, 'GameAssembly.dll', 'UnityPlayer.dll', 'baselib.dll', 'UnityCrashHandler64.exe',
-    'crashpad_handler.exe', 'msvcp140.dll', 'vcruntime140.dll', 'winhttp.dll', 'steam_appid.txt',
+    NAME, 'BepInEx/patchers/Il2CppInteropGcFix.dll', 'GameAssembly.dll', 'UnityPlayer.dll', 'baselib.dll', 'UnityCrashHandler64.exe',
+    'msvcp140.dll', 'vcruntime140.dll', 'winhttp.dll', 'steam_appid.txt',
     'doorstop_config.ini', 'BepInEx/plugins/EHR.dll',
 }
 FOREIGN = {'.exe', '.dll', '.com', '.bat', '.cmd', '.ps1', '.vbs', '.pyd', '.scr', '.asi'}
@@ -178,7 +178,7 @@ def game_inputs(game, progress=lambda _: None):
         if name in OPTIONAL and not item.exists():
             continue
         require(item.is_file(), 'The selected game is missing ' + name +
-                '. Select a working EHR 8.0.3 installation that has already run once.')
+                '. Select a working EHR 8.1.2 installation that has already run once.')
         plain(item, file=True)
         if want:
             require(digest(item) == want, 'This build differs from the tested version in ' + name)

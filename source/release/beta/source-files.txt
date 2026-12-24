@@ -61,6 +61,7 @@ successor/bot/private_lobby.py
 successor/bot/private_match.py
 successor/bot/private_memory.py
 successor/bot/private_models.py
+successor/bot/private_orbit.py
 successor/bot/private_panel.py
 successor/bot/private_passives.py
 successor/bot/private_player.py

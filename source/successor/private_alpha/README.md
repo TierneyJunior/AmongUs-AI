@@ -1,8 +1,14 @@
-# EHR AI 0.4.0-beta.2
+# EHR AI 0.4.0-beta.3
 
 **Private release candidate. Keep this copy private during testing.**
 
 For private Local games on **The Skeld** in **Classic** mode. One person hosts in a game window. Each AI occupies one seat and connects independently, with no extra game window. Invite only players who know they are playing with AI.
+
+## Crew and replays
+
+Choose Crew before starting. Join numbers 01–14 can use different local Ollama models or the LM Studio local server at 127.0.0.1 port 1234. Only use trusted models and a private local server with logging disabled. The existing Hybrid mode needs a supported Qwen model installed in Ollama to schedule decisions. Off disables model calls. Model overrides apply to that guest across phases. If an override is unavailable the standard model can take over. Changing a guest's color does not move their profile.
+
+Both history and replays start off. History stores up to eight completed rounds of that seat's task, message and vote counts plus the most visited room in the last round. It follows the join number across launches. Forget history clears these statistics. Replays may contain player quotes and private bot plans. Get consent before turning them on. Finish the match, close the game and wait for cleanup. Open Replays on the next launch to find the local HTML files. Delete those files separately to remove saved replays. No unfinished guest gets a replay.
 
 ## Play from the game window
 
@@ -44,7 +50,7 @@ If all guests disappear during the intro, disregard the solo result, quit and le
 
 ## Choose voices in Edit → EHR-AI → Models & voting
 
-Use the arrows to choose **Lobby voice** and **Meeting voice** separately before adding guests or while paused in the lobby. During a match you can view these choices from Settings. **Remember voices** saves only the two voice choices and their local model identifiers in `%LOCALAPPDATA%\EHR-AI\Beta-7489\voice-settings.json`. If the saved models are missing or changed, check the selections and save again. To undo a saved choice, reselect the original voices and press **Remember voices**.
+Use the arrows to choose **Lobby voice** and **Meeting voice** separately before adding guests or while paused in the lobby. During a match you can view these choices from Settings. **Remember voices** saves only the two voice choices and their local model identifiers in `%LOCALAPPDATA%\EHR-AI\Beta-20261201\voice-settings.json`. If the saved models are missing or changed, check the selections and save again. To undo a saved choice, reselect the original voices and press **Remember voices**.
 
 | Choice | What it does |
 | --- | --- |
@@ -71,10 +77,10 @@ The beta keeps its own game copy. Keep the earlier alpha folder and finish recov
 ## Before the first game
 
 - Use Windows x64, Python 3.13 x64 with Tk and the Python launcher, and the Microsoft .NET 8 x64 runtime. No Python packages or SDK are required to play.
-- You need your own working Among Us PC build 7489 with EHR 8.0.3 and the matching BepInEx installation. It must have run once to generate its interop files. Game files, mods from the original installation and model weights are excluded from this ZIP.
+- You need your own working Among Us PC build 7489 with EHR 8.1.2 and the matching BepInEx installation. It must have run once to generate its interop files. Game files, mods from the original installation and model weights are excluded from this ZIP.
 - Close Among Us and Steam. Leave at least 7 GiB of disk space and at least 4 GiB of memory free. Use a local drive. Keep the ZIP and extract **all** files to a new folder outside the game. Keep this kit together. Do not copy any DLLs into your installation.
 - Check the ZIP against the separately supplied SHA-256. Double-click **START.cmd**. On the first run choose the folder containing **Among Us.exe**. Select the model and duration, confirm private play and click **Copy and launch**. On later runs choose **Launch private game**.
-- Allow time for verification and backup. The copy is at `%LOCALAPPDATA%\EHR-AI\Beta-7489\Game`. The selected game is read only. Windows Unity saves, logs and preferences are shared across game copies under this Windows account. A restore point is created before each launch.
+- Allow time for verification and backup. The copy is at `%LOCALAPPDATA%\EHR-AI\Beta-20261201\Game`. The selected game is read only. Windows Unity saves, logs and preferences are shared across game copies under this Windows account. A restore point is created before each launch.
 
 ## First match with the optional PANEL.cmd desktop panel
 
@@ -128,7 +134,7 @@ The optional desktop panel counts destinations selected by Qwen and meeting repl
 | --- | --- |
 | Private helper | 0.4.0, in the copy only for the session |
 | Controller and runtime | Matching build in this kit, private protocol 5, personal view 2 |
-| Host | Among Us PC 7489, EHR 8.0.3 |
+| Host | Among Us PC 2026.12.1, EHR 8.1.2 |
 | Guests | Manual, 1 to 14 subject to actual free seats |
 | Map and mode | The Skeld, Classic, Local |
 | Playbook | 431 Classic main entries, 10 ghosts, 104 add-ons and 8 status entries |
@@ -145,10 +151,10 @@ For local troubleshooting, **controller/language.json** includes median, 95th pe
 
 In the earlier full-room tests, a few guests waited at the meeting table until another meeting when movement could not be verified. The crew can also be too far away to staff both Reactor panels before time runs out. You can respond to alarms and use the panels yourself. If you see repeated stalls, pause and review the session before trying again.
 
-The working folder is `%LOCALAPPDATA%\EHR-AI\Beta-7489`. It belongs to this Windows user. Each run gets a new folder inside **Sessions** with its plan, pre-launch **before** backup, active process record, controller outcomes and final **terminal.json**. The controller's **cleanup.json** covers guest shutdown. Never share session folders, saved profiles, registry exports or raw game logs.
+The working folder is `%LOCALAPPDATA%\EHR-AI\Beta-20261201`. It belongs to this Windows user. Each run gets a new folder inside **Sessions** with its plan, pre-launch **before** backup, active process record, controller outcomes and final **terminal.json**. The controller's **cleanup.json** covers guest shutdown. Never share session folders, saved profiles, registry exports or raw game logs.
 
 - After an interruption, quit Among Us. When you launch again, the same kit can archive a verified leftover helper automatically. To check it without launching, open **START.cmd** and choose **Recover**. It checks the session identity and archives only its own matching helper. If recovery reports a mismatch, preserve the folder. Do not replace an unknown file.
-- To roll back, close both programs and use Recover if necessary. Rename **Beta-7489** to a new archive name and keep the extracted ZIP until recovery is complete. The original game needs no plug-in removal. You can now return to your usual launcher.
+- To roll back, close both programs and use Recover if necessary. Rename **Beta-20261201** to a new archive name and keep the extracted ZIP until recovery is complete. The original game needs no plug-in removal. You can now return to your usual launcher.
 - Unity preferences can change even when playing a separate copy. For an intentional profile rollback, first preserve your current files and settings. With the game closed, compare the selected run's **before/profile** with `%USERPROFILE%\AppData\LocalLow\Innersloth\Among Us`. Restore only the saves or preferences you intend to revert. **before/profile.reg** is the current user's Unity preference backup. Review before importing, as it can overwrite newer settings. **before/ehr** and **before/settings** belong to the private copy only.
 - A check failure can indicate a different build, missing generated files, edited controller, unexpected plug-in, a busy local port or too little free memory. Use the precise message in the launcher. Keep the installed game unchanged and extract a fresh kit if the package was edited.
 

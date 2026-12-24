@@ -1,6 +1,6 @@
 # One private game on another PC
 
-This optional check helps compare this beta candidate across two Windows setups. The checker runs locally. It does not upload anything, launch the enclosed game kit, overwrite your game or restore files. Use your own local EHR 8.0.3 installation with Among Us PC 7489. One host can play with AI. No Steam or public matchmaking.
+This optional check helps compare this beta candidate across two Windows setups. The checker runs locally. It does not upload anything, launch the enclosed game kit, overwrite your game or restore files. Use your own local EHR 8.1.2 installation with Among Us PC 2026.12.1. One host can play with AI. No Steam or public matchmaking.
 
 ## Before
 
@@ -12,7 +12,7 @@ This optional check helps compare this beta candidate across two Windows setups.
 
 4. Extract the enclosed private ZIP to another new local folder outside the game. Read its README. Run **START.cmd**, pick the same original game folder, and choose **Copy and launch**. Preserve the pre-launch backup. No need to install a model for this test. If Ollama is unavailable, choose **off** under Local model. The guests use local rules and stay silent.
 5. Host a **Local** Classic game on **The Skeld**, with normal wins enabled. In **Edit → EHR-AI**, add enough guests for a legal game. Five guests is a good starting point. Play through the results. Press **Play Again** and allow them to return. Choose **End AI session** in the same menu and wait for the guests to leave. Quit the game. If interrupted, follow the recovery instructions inside the kit. An interrupted session cannot count as a clean run.
-6. Keep the game closed. Under **%LOCALAPPDATA%\EHR-AI**, rename **Beta-7489** to an unused archive name next to it. Do not rename your original game. Keep all backups. A folder rename removes the active copy from its launch path, but leaves files on disk.
+6. Keep the game closed. Under **%LOCALAPPDATA%\EHR-AI**, rename **Beta-20261201** to an unused archive name next to it. Do not rename your original game. Keep all backups. A folder rename removes the active copy from its launch path, but leaves files on disk.
 
 ## Check the return
 

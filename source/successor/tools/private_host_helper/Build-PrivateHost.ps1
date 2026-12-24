@@ -1,4 +1,4 @@
-# Compile against the isolated PC 7489 VM references. Never deploy or launch.
+# Compile against the isolated PC 2026.12.1 VM references. Never deploy or launch.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ReferenceRoot,
@@ -13,8 +13,8 @@ $dotnet = (Get-Command dotnet -CommandType Application | Select-Object -First 1)
 $compiler = Join-Path (Split-Path $dotnet) 'sdk\8.0.428\Roslyn\bincore\csc.dll'
 if (!(Test-Path -LiteralPath $compiler)) { throw 'Missing pinned .NET SDK 8.0.428' }
 $checks = @{
-    'BepInEx\plugins\EHR.dll' = '612CF1B4A17A985DA49DBB72C0E14C5E98F16C3E5361BBDD850ADD20737DC103'
-    'BepInEx\interop\Assembly-CSharp.dll' = 'DCCC1B0ACD9FD93C826AEEE588EC74E80D2DE5385FFE9A3955C2E5748F39255A'
+    'BepInEx\plugins\EHR.dll' = 'E149C6A2973F440F1CABD12F15C5F2D32FC041EA1D21461FBB899D24FB273561'
+    'BepInEx\interop\Assembly-CSharp.dll' = '8F3E38F4A88C2AA81FE44EA6DB6A5BD7583ABAE5265C5F95EC8D632F7917711D'
 }
 foreach ($file in $checks.Keys) {
     if ((Get-FileHash -LiteralPath (Join-Path $root $file)).Hash -ne $checks[$file]) { throw "Unexpected $file" }

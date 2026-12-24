@@ -84,7 +84,8 @@ def prepare_prompt(messages, schema, *, temperature=0.6, max_output_tokens=None,
 class OllamaLeaseExecutor:
     """Production adapter; uses only fixed loopback HTTP and exact lease settings."""
     def __init__(self, *, max_response_bytes=1048576, clock=time.monotonic,
-                 check_pending=None, keep_alive_policy=None):
+                 check_pending=None, keep_alive_policy=None, seat_router=None):
+        self._seat_router = seat_router
         if type(max_response_bytes) is not int or not 1 <= max_response_bytes <= 8388608:
             raise ValueError('response budget must be between 1 byte and 8 MiB')
         if not callable(clock):
@@ -104,13 +105,27 @@ class OllamaLeaseExecutor:
                        max_output_tokens=prompt['output_tokens'], max_bytes=max_request_bytes)
         output_tokens = min(lease.profile.output_tokens,
                             prompt['output_tokens'] or lease.profile.output_tokens)
+        model = lease.profile.name
+        if self._seat_router:
+            until = min(lease.deadline, self._clock()+lease.timeout_seconds)
+            def remaining_time():
+                remaining = min(self._check_pending(lease), until-self._clock())
+                if remaining <= 0:
+                    raise RuntimeError('expired model request')
+                return remaining
+            route = self._seat_router(lease, prompt['messages'], prompt['schema'], output_tokens,
+                                      prompt['temperature'], remaining_time)
+            if isinstance(route, dict):
+                return _encode(route, max_result_bytes)
+            model = route or model
+            remaining_time()
         residency = {} if self._keep_alive_policy is None else {
-            'keep_alive': self._keep_alive_policy(lease.profile.name, len(lease.memory.data))}
-        remaining = min(lease.timeout_seconds, lease.deadline - self._clock())
+            'keep_alive': self._keep_alive_policy(model, len(lease.memory.data))}
+        remaining = remaining_time() if self._seat_router else min(lease.timeout_seconds, lease.deadline - self._clock())
         if remaining <= 0:
             raise RuntimeError('model lease expired before HTTP')
         result = call_structured_local(
-            prompt['messages'], prompt['schema'], model=lease.profile.name,
+            prompt['messages'], prompt['schema'], model=model,
             context_tokens=lease.profile.context_tokens, output_tokens=output_tokens,
             timeout_seconds=remaining, temperature=prompt['temperature'],
             max_response_bytes=self.max_response_bytes,
@@ -154,7 +169,7 @@ class SharedModelRuntime:
     outstanding-job slot, so a slow consumer cannot create an unbounded outbox.
     """
     def __init__(self, *, limits=None, profiles=None, installed_models=(),
-                 executor=None, clock=time.monotonic, inventory_check=None, keep_alive_policy=None):
+                 executor=None, clock=time.monotonic, inventory_check=None, keep_alive_policy=None, seat_router=None):
         self._scheduler = policy.SharedModelScheduler(
             limits=limits, profiles=profiles, installed_models=installed_models)
         self.limits = self._scheduler.limits
@@ -164,7 +179,7 @@ class SharedModelRuntime:
         if keep_alive_policy is not None and (not callable(keep_alive_policy) or executor is not None):
             raise ValueError('model residence policy requires the built-in executor')
         self._executor = executor if executor is not None else OllamaLeaseExecutor(
-            clock=clock, check_pending=self._check_pending, keep_alive_policy=keep_alive_policy)
+            clock=clock, check_pending=self._check_pending, keep_alive_policy=keep_alive_policy, seat_router=seat_router)
         if not callable(self._executor) or not callable(clock):
             raise ValueError('executor and clock must be callable')
         self._clock = clock

@@ -13,14 +13,14 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RELEASE = '0.4.0-beta.2'
+RELEASE = '0.4.0-beta.3'
 PREFIX = 'EHR-AI-' + RELEASE
 SOURCE_NAME = PREFIX + '-source.zip'
 PLAY_NAME = PREFIX + '-private.zip'
 PC_NAME = PREFIX + '-second-PC.zip'
 SOURCE_LIST = HERE / 'source-files.txt'
 PC = ('1 Before.cmd', '2 After.cmd', 'README.md', 'check_pc.py')
-ADMIN = ('BUILD.md', 'EHR-LICENSE.txt', 'source-files.txt', 'stage.py', 'check_setup.py', 'check_host_exit.ps1')
+ADMIN = ('BUILD.md', 'EHR-LICENSE.txt', 'source-files.txt', 'stage.py', 'check_setup.py', 'check_orbit.py', 'check_host_exit.ps1')
 PIN = '7f12dcf68d601aefc14a004a25997a972cdd02987db6169da73c3b63f3fd03d2'
 EXCLUDE = re.compile(rb'(?i)\b[a-z]:[\\/]+(?:users|projects|games|windows|program files)\b|'
                      rb'-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{25,}'
@@ -169,7 +169,7 @@ def check_play(play, source):
     kit = json.loads(play['kit.json'])
     manifest = json.loads(play['build/candidate.json'])
     require(kit['release'] == RELEASE and kit['publicReleaseAdmitted'] is False
-            and kit['profile'] == manifest['target'] == 'PC 7489 / EHR 8.0.3'
+            and kit['profile'] == manifest['target'] == 'PC 2026.12.1 / EHR 8.1.2'
             and kit['privateMatch'] == manifest['privateMatch'] == 5
             and manifest['baseCommit'] == s['revision'] and manifest['sdk'] == '8.0.428'
             and len(manifest['offlineChecks']) == 9

@@ -1,6 +1,6 @@
 @echo off
 setlocal
-if not exist "%LOCALAPPDATA%\EHR-AI\Beta-7489\Game\Among Us.exe" (
+if not exist "%LOCALAPPDATA%\EHR-AI\Beta-20261201\Game\Among Us.exe" (
   call "%~dp0START.cmd"
   exit /b
 )

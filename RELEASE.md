@@ -1,13 +1,24 @@
-# EHR AI 0.4.0-beta.2 · Orbital
+# EHR AI 0.4.0-beta.3 · Private preview
 
-The launcher and in-game controls now share the same red helmet logo. Open **Edit → EHR-AI** in the lobby or use **Settings → EHR-AI**. The launcher gives clearer messages if the Windows settings backup fails or times out. A failed backup stops the launch.
+Use Among Us v19.1s build 7784 with EHR 8.1.2. Host Classic on The Skeld in Local mode. Click the helmet in Edit to add guests.
 
-## What we checked in beta.2
+- Choose local models by seat. Ollama was exercised on the VM. LM Studio has only been simulated.
+- Opt in to seat history and an offline replay of goals, statements and confirmed actions. No replay is created for an unfinished round.
+- Larger lobbies spread observation work across frames. The historical role list covers 8.0.3. New and changed abilities remain experimental.
 
-- All 18 setup tests and 9 offline checks passed.
-- We checked the launcher artwork and opened the controls in a private Windows VM lobby. The test host closed normally.
-- The 141-file play kit matched the 313-file source snapshot. See [checksums](SHA256SUMS.txt).
-- We did not rerun a full match or confirm the independent PC setup fix in this build.
+## Verification
+
+All 18 setup tests and 9 offline checks passed. The 142-file play package matched the 315-file source snapshot.
+
+### Full-room test on Windows
+
+One Local Classic match on The Skeld ran for about 21 minutes with a graphical host and 14 independent guests. The Impostor won with 8 kills. All 14 clients acknowledged the same result after 6 meetings, 41 confirmed messages and 51 votes. The host skipped the first two votes and was then eliminated. All 14 returned to the lobby after Play Again. The in-game stop button drained the clients and the host and controller both exited normally. No additional human participants joined.
+
+The offline replay included 83 goals, 35 plans, 41 chat lines and 51 votes. Saved counts matched the round log for every seat. The most frequently visited location was recorded as the hall for every bot. This summary currently offers little distinction between players. History is attached to seat numbers only.
+
+The scheduler logged 106 model route choices, 181 expirations and 256 fallbacks. The guests continue moving with local logic when a model is unavailable or late. These counters cover different events and should not be added together.
+
+A preliminary all-Crewmate round ended immediately. It is excluded from the gameplay result. See [preset help](SUPPORT.md).
 
 ## Earlier gameplay results from beta.1
 
@@ -26,7 +37,7 @@ One graphical host participated in the VM checks. No additional human participan
 
 ## Known issues
 
-- Full rooms can lose all guests together. The controller reported `lost-local-authority` after `transport-RemoteDisconnected`. The root cause is unknown. If this happens, quit and let cleanup finish. Disregard the solo outcome.
+- An earlier beta lost all guests together. The issue did not recur in the completed beta.3 match. More full-room runs are needed to measure reliability. The controller reported `lost-local-authority` after `transport-RemoteDisconnected`. The root cause is unknown. If this happens, quit and let cleanup finish. Disregard the solo outcome.
 - Chat may repeat or invent details. Low memory can leave guests silent. Local navigation can take over when the model names an unavailable destination.
 - The backup error reported on a second PC remains undiagnosed. [Troubleshooting](SUPPORT.md)
 - No public matchmaking, cross-version compatibility or complete live validation of the role catalog is claimed.

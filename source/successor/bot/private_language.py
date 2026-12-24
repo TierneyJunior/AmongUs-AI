@@ -79,7 +79,8 @@ class PromptCache:
 class LanguageDesk:
     """Only share model weights. Each request has one actor and its own prompt."""
     def __init__(self, name='', *, installed=(), executor=None, clock=time.monotonic, memory=None,
-                 lobby_voice=None, meeting_voice=None, continuing=False):
+                 lobby_voice=None, meeting_voice=None, continuing=False, orbit=None):
+        self.orbit = orbit
         self.clock = clock
         self.pace = 'lively'
         self.next_message = 0.
@@ -131,7 +132,7 @@ class LanguageDesk:
                             max_total_bytes=65536, max_result_bytes=384,
                             max_request_seconds=ceiling+.5, max_inference_seconds=ceiling)
             worker = SharedModelRuntime(limits=limits, profiles=[profile], installed_models=(model,),
-                                        clock=clock, executor=executor,
+                                        clock=clock, executor=executor, seat_router=orbit.route if orbit else None,
                                         inventory_check=check if type(installed) is dict and executor is None else None,
                                         keep_alive_policy=budget if executor is None else None)
             runtimes[model] = worker

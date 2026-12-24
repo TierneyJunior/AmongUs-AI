@@ -87,30 +87,24 @@ public sealed partial class PrivateHostPlugin
             if (!source || !settings.GameSettingsTab || settings.ControllerSelectable == null) return;
             if (editorTab) Object.Destroy(editorTab.gameObject);
             editor = settings;
-            // Preserve the preset selectors at the bottom of both columns.
-            // Use the narrow band between the mode selector and the EHR tabs.
+            // EHR 8.1.2 leaves a space to the right of the Game Settings heading.
             var tab = Object.Instantiate(source, source.transform.parent);
             tab.name = "EHRAI_LobbyTab";
             tab.OnClick = new();
             tab.OnClick.AddListener((Action)OpenEditor);
-            tab.transform.localPosition = new Vector3(-2.94f, -.21f, -.1f);
+            tab.transform.localPosition = new Vector3(-1.99f, 1.54f, -2.1f);
             var scale = source.transform.localScale;
-            tab.transform.localScale = new(scale.x * 2.04f, scale.y, scale.z);
-            var text = tab.GetComponentInChildren<TextMeshPro>(true);
-            text.text = "EHR-AI";
-            text.color = Color.white;
-            text.alignment = TextAlignmentOptions.Center;
-            var labelScale = text.transform.localScale;
-            text.transform.localScale = new(labelScale.x / 2.04f, labelScale.y, labelScale.z);
-            var at = text.transform.localPosition;
-            text.transform.localPosition = new(0, at.y, at.z);
+            tab.transform.localScale = new(scale.x * .22f, scale.y, scale.z);
+            foreach (var original in tab.GetComponentsInChildren<TextMeshPro>(true))
+                original.gameObject.SetActive(false);
+            events?.LogInfo("Local game version " + global::Constants.GetBroadcastVersion());
             tab.inactiveTextColor = tab.activeTextColor = tab.selectedTextColor = Color.white;
             tab.inactiveSprites.GetComponent<SpriteRenderer>().color = Accent;
             tab.activeSprites.GetComponent<SpriteRenderer>().color = Hover;
             tab.selectedSprites.GetComponent<SpriteRenderer>().color = On;
             tab.SelectButton(false);
             tab.gameObject.SetActive(true);
-            AddOrbital(tab.transform, -1.04f, 0f, .58f, 2.62f, order: 5);
+            AddOrbital(tab.transform, 0f, 0f, .54f, .2933f, order: 5);
             editorTab = tab;
             settings.ControllerSelectable.Add(tab);
             events?.LogInfo("EHR-AI tab attached to Edit. Local tab " + source.transform.localPosition +
@@ -157,7 +151,7 @@ public sealed partial class PrivateHostPlugin
         {
             if (!editor || editor.GameSettingsTab.gameObject.activeSelf || editor.RoleSettingsTab.gameObject.activeSelf ||
                 editor.PresetsTab.gameObject.activeSelf) return true;
-            foreach (var tab in E.GameSettingMenuPatch.ModSettingsTabs.Values)
+            foreach (var tab in editor.GameSettingsTab.transform.parent.GetComponentsInChildren<GameOptionsMenu>(false))
                 if (tab && tab.gameObject.activeInHierarchy) return true;
             return false;
         }

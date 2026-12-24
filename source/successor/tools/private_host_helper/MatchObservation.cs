@@ -258,7 +258,14 @@ public sealed partial class PrivateHostPlugin
             if (movable && !dead) SurveyFloor(p, room.Round);
             if (movable) Sample(p, pos, room.Tick);
             else ForgetMotion();
-            if (lastPage != 0 && room.Tick - lastPage < (meeting ? 180 : 110))
+            // Spread expensive personal page construction across frames in large rooms.
+            // Motion and authority still refresh every tick. Never defer the first view.
+            long period = meeting ? 180 : 110;
+            long offset = index * period / 14;
+            bool defer = room.Occupied >= 10
+                ? (room.Tick + offset) / period == (lastPage + offset) / period
+                : room.Tick - lastPage < period;
+            if (lastPage != 0 && defer)
                 return MeasureMotion(room, req, p, pos, dead, hold);
             lastPage = room.Tick;
             step = 2;

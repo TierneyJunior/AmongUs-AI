@@ -16,9 +16,12 @@ from safe_copy import (BOOT, FOREIGN, HELPER, NAME, OPTIONAL, TARGET, SPEC, chil
 
 REFERENCE = {
     NAME: '209d0cda85a2f86a46b6f3f97843dfee86d18259c987708376f6e1bf87d208e3',
-    'GameAssembly.dll': '615a95c9e09b6ffd45570883cb8459311c2b457533a38b37ed1704d6205aedf9',
-    'BepInEx/interop/Assembly-CSharp.dll': 'dccc1b0acd9fd93c826aeee588ec74e80d2de5385ffe9a3955c2e5748f39255a',
-    'BepInEx/plugins/EHR.dll': '612cf1b4a17a985da49dbb72c0e14c5e98f16c3e5361bbdd850add20737dc103',
+    'Among Us_Data/globalgamemanagers': 'f708946ebd96b4991022b51fc84a57974bc881a6e52f10b7a097fff89589f569',
+    'Among Us_Data/il2cpp_data/Metadata/global-metadata.dat': 'f38b682197f55875a4f6360d1083f79944d80890bbe8fbc8304cc94b62db6b06',
+    'BepInEx/patchers/Il2CppInteropGcFix.dll': 'aa52e57acc30336b362f0d0f73d43ebb6f2b8de60a0751ef57b8cd1a94875593',
+    'GameAssembly.dll': '31042596e987d00a8a2f1e14a74eff3f78adc7852a0ab222d733340b833aa7f1',
+    'BepInEx/interop/Assembly-CSharp.dll': '8f3e38f4a88c2aa81fe44ea6db6a5bd7583abae5265c5f95ec8d632f7917711d',
+    'BepInEx/plugins/EHR.dll': 'e149c6a2973f440f1cabd12f15c5f2d32fc041ea1d21461fbb899d24fb273561',
 }
 CHECKS = {'inventory', 'players', 'speech', 'destinations', 'routes', 'runtime', 'synthetic-room', 'source', 'personal-view'}
 RUNTIME = Path('bin/HeadlessRuntimeHost/release')

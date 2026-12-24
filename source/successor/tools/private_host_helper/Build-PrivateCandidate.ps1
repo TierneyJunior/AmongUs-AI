@@ -66,7 +66,7 @@ try {
         [ordered]@{name=$_.Name; sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}
     })
     [ordered]@{
-        status='compiled-only'; sdk=$version; baseCommit=$head; target='PC 7489 / EHR 8.0.3'
+        status='compiled-only'; sdk=$version; baseCommit=$head; target='PC 2026.12.1 / EHR 8.1.2'
         helper=$helper; privateMatch=5; inputs=$files; dependencies=$packages; outputs=$outputs
     } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$out\candidate.json" -Encoding utf8
     Get-FileHash -LiteralPath "$out\candidate.json"

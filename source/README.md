@@ -1,14 +1,16 @@
-# EHR AI · 0.4.0-beta.2
+# EHR AI · 0.4.0-beta.3
 
 Private evaluation build for Classic games on The Skeld. A licensed host manually adds independent AI guests from **Edit → EHR-AI** in a private Local room. The in-game menu also appears under Settings. Online matchmaking is outside this build. Keep this candidate private pending platform and release review.
 
 For players, open **START HERE.html** in the separate play ZIP and follow the [host guide](successor/private_alpha/README.md). No SDK or rebuild is needed to play. Review the [role assignments](successor/CLASSIC_ASSIGNMENT.csv). The roles describe available strategies. They do not certify observed effects.
 
+The Classic inventory is a historical baseline from EHR 8.0.3. The new game target is PC 2026.12.1 and EHR 8.1.2. Newly added or changed roles need individual review. The historical inventory check does not validate their powers.
+
 ## Rebuild on Windows x64
 
 Use a short, local, empty folder for each extraction. Keep the extracted source tree unchanged. Extract the reviewed source ZIP and run the commands below in PowerShell 7 from its root. Check the outer ZIP against the SHA-256 supplied separately before running anything. A local file inventory can detect changes after extraction but cannot authenticate a download.
 
-You need Git only to export a new snapshot from the private development repository. To rebuild this snapshot, use Python 3.13 x64 with Tk and the Windows launcher, .NET SDK 8.0.428, and a separate licensed PC 7489 / EHR 8.0.3 installation with generated BepInEx references. It must have run once. Supply a local copy of the [pinned EHR source archive](https://github.com/Gurge44/EndlessHostRoles/archive/ce23f0d050f617a59507e5bb0fbfff751d4b5134.zip), SHA-256 7f12dcf68d601aefc14a004a25997a972cdd02987db6169da73c3b63f3fd03d2. The build reads that archive without executing it. The checks stop if the archive differs.
+You need Git only to export a new snapshot from the private development repository. To rebuild this snapshot, use Python 3.13 x64 with Tk and the Windows launcher, .NET SDK 8.0.428, and a separate licensed PC 2026.12.1 / EHR 8.1.2 installation with generated BepInEx references. It must have run once. Supply a local copy of the [pinned EHR source archive](https://github.com/Gurge44/EndlessHostRoles/archive/ce23f0d050f617a59507e5bb0fbfff751d4b5134.zip), SHA-256 7f12dcf68d601aefc14a004a25997a972cdd02987db6169da73c3b63f3fd03d2. The build reads that archive without executing it. The checks stop if the archive differs.
 
 Prepare a local NuGet feed containing these .nupkg files. Use the official NuGet registry. [The library checker](successor/private_alpha/beta_dependencies.py) also pins the actual library members and extra notices.
 
@@ -43,8 +45,8 @@ The source test reads a nested historical workflow as inert text. No GitHub Acti
 Repeat from a second extraction under another path, using a new work folder. To compare the two builds and create the independent-PC check, supply the source ZIP and the two generated play ZIPs.
 
 ~~~powershell
-$name = 'EHR-AI-0.4.0-beta.2-private.zip'
-py -3.13 -I -S -B .\release\beta\stage.py compare 'D:\EHR-AI-0.4.0-beta.2-source.zip' "D:\BuildA\kit\$name" "D:\BuildB\kit\$name" 'D:\Review'
+$name = 'EHR-AI-0.4.0-beta.3-private.zip'
+py -3.13 -I -S -B .\release\beta\stage.py compare 'D:\EHR-AI-0.4.0-beta.3-source.zip' "D:\BuildA\kit\$name" "D:\BuildB\kit\$name" 'D:\Review'
 ~~~
 
 The comparison must find identical ZIP bytes. A successful comparison confirms only those builds. Keep the verification results separate from observed game outcomes. The manifest leaves public release disabled. Never upload the private development history or an installation folder.

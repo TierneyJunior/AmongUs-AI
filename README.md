@@ -5,20 +5,24 @@
 **EHR AI is an Among Us mod that adds bots to private Endless Host Roles games.** Play solo with five bots, save a few seats for friends, or add guests as you go. You only need one game window on the host PC.
 
 <p align="center">
-  <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.2/EHR-AI-0.4.0-beta.2-private.zip"><strong>⬇ Download for Windows</strong></a>
+  <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.3/EHR-AI-0.4.0-beta.3-private.zip"><strong>⬇ Download for Windows</strong></a>
   &nbsp; · &nbsp; <a href="#1-put-ehr-in-a-copy-of-your-game">First-time setup</a>
-  &nbsp; · &nbsp; <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/tag/v0.4.0-beta.2">Release notes</a>
+  &nbsp; · &nbsp; <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/tag/v0.4.0-beta.3">Release notes</a>
   &nbsp; · &nbsp; <a href="SUPPORT.md">Get help</a>
 </p>
 
 | 🎮 Play | 🤖 Fill the lobby | 💬 Chat |
 | :--- | :--- | :--- |
-| Host a private **Local Classic** game on **The Skeld**. | Add or remove bots in **Edit → EHR-AI**. Start with five. | Play silently or enable **Ollama** for group discussions. |
+| Host a private **Local Classic** game on **The Skeld**. | Add or remove bots in **Edit → helmet**. Start with five. | Play silently or enable **Ollama** for group discussions. |
 
 > [!IMPORTANT]
-> **Version 0.4.0-beta.2** requires Among Us PC build **7489** and **EHR 8.0.3**. Tell everyone bots are playing. Stay out of public and online matchmaking. [See what’s been tested](RELEASE.md).
+> **Version 0.4.0-beta.3** requires Among Us PC build **7784** and **EHR 8.1.2**. Tell everyone bots are playing. Stay out of public and online matchmaking. [See what’s been tested](RELEASE.md).
 
-**New in beta.2** — Look for the red helmet with a turquoise ring in the launcher, lobby Edit tab and Settings. If Windows cannot back up your preferences, setup now explains what happened before the game starts.
+**New in beta.3** — Look for the small red helmet beside **Game Settings**. You can now give different bots different local models and review their plans after the game.
+
+[![AI guests joining a lobby, walking through Cafeteria and discussing a meeting](docs/preview.gif)](docs/Orbital.mp4)
+
+[Watch the 21-second gameplay preview](docs/Orbital.mp4) · Recorded in a private Local game with fourteen AI guests.
 
 ## What am I installing?
 
@@ -31,19 +35,19 @@ A **mod** is an add-on that changes a game. This setup uses two of them.
 
 ## Before you start
 
-You need a Windows 64-bit PC and your own copy of **Among Us, PC build 7489**. This beta checks for that specific build and **EHR 8.0.3**. Newer game versions may fail the check. The game and EHR are separate downloads.
+You need a Windows 64-bit PC and your own copy of **Among Us, PC build 7784**. This beta checks for that specific build and **EHR 8.1.2**. Newer game versions may fail the check. The game and EHR are separate downloads.
 
 Leave **7 GiB of free disk space** for the launcher and **4 GiB of available memory**, plus room for the extra game copy below. The launcher keeps your original installation in place. Windows copies of Among Us still share saves and preferences, so keep your backups.
 
 ## 1. Put EHR in a copy of your game
 
-Already have EHR 8.0.3 working with build 7489? Skip to step 2.
+Already have EHR 8.1.2 working with build 7784? Skip to step 2.
 
 1. Close Among Us. In your Steam Library, right-click **Among Us → Manage → Browse local files**. This opens the folder containing `Among Us.exe`. Windows may hide the `.exe` ending.
 2. Make a new folder such as `C:\Games\Among Us EHR`. **Copy** all the files and folders from the game folder into it. Leave the originals where they are.
-3. Open the [official EHR 8.0.3 download page](https://github.com/Gurge44/EndlessHostRoles/releases/tag/v8.0.3). Under **Assets**, choose **`EHR.v8.0.3_Steam_Epic-Games_Microsoft-Store.zip`** for this Steam example. You need the full ZIP, including the mod loader.
+3. Open the [official EHR 8.1.2 download page](https://github.com/Gurge44/EndlessHostRoles/releases/tag/v8.1.2). Under **Assets**, choose the Windows Steam package for this Steam example. You need the full ZIP, including the mod loader.
 4. Right-click the ZIP and choose **Extract All**. Copy the extracted contents into your **new game copy**. Open that folder and check that `BepInEx` and `Among Us.exe` sit side by side.
-5. Open `Among Us.exe` from that copy. The first start can take several minutes. Look for **EHR 8.0.3** on the main menu. Once you see it, quit the game and exit Steam. If you only see the ordinary menu, check the folder layout before continuing.
+5. Open `Among Us.exe` from that copy. The first start can take several minutes. Look for **EHR 8.1.2** on the main menu. Once you see it, quit the game and exit Steam. If you only see the ordinary menu, check the folder layout before continuing.
 
 ## 2. Install the two Windows tools
 
@@ -56,19 +60,19 @@ These let the launcher and the bots run. You don’t need to write any code.
 
 ## 3. Open EHR AI
 
-1. [Download the play ZIP](https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.2/EHR-AI-0.4.0-beta.2-private.zip). Its name ends in **`-private.zip`**. This is the right file for playing. GitHub’s **Source code** downloads are for developers.
+1. [Download the play ZIP](https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.3/EHR-AI-0.4.0-beta.3-private.zip). Its name ends in **`-private.zip`**. This is the right file for playing. GitHub’s **Source code** downloads are for developers.
 2. Right-click the ZIP → **Extract All**. Use a new empty folder such as `C:\Games\EHR AI`, separate from both game folders.
-3. Double-click **`START.cmd`** in that folder. Click **Choose** and select the game copy where you saw EHR 8.0.3.
+3. Double-click **`START.cmd`** in that folder. Click **Choose** and select the game copy where you saw EHR 8.1.2.
 4. Set **Local model** to **off**. Tick **I will host a private Local game only** and click **Copy and launch**. The launcher prepares a separate game for the bots and backs up your settings. Leave the launcher open.
 
 ## 4. Play your first round
 
 1. In Among Us, select **Play → Local → Classic**. Host a room on **The Skeld**.
-2. In the lobby, select **Edit → EHR-AI**. Choose **5** and press **Add & run**.
+2. In the lobby, check **Edit → Roles Settings → Impostors**. If every role is set to zero, raise **Impostor** to 1 and its chance to 100%. Otherwise the whole lobby may win immediately as Crewmates. Then select **Edit → helmet**. Choose **5** and press **Add & run**.
 3. Wait about 20 seconds. When the room shows **6 players** including you, close Edit and press **Start**.
-4. For another round, choose **Play Again** within one minute. When you’re done, open **Edit → EHR-AI → End AI session** in the lobby. Wait for the guests to leave, then quit the game.
+4. For another round, choose **Play Again** within one minute. When you’re done, open **Edit → helmet → End AI session** in the lobby. Wait for the guests to leave, then quit the game.
 
-**Why start with five?** In beta.1, five guests finished a round and returned for another. Fourteen guests filled a 15-player room and played through two meetings, then disconnected before results. Some role abilities are still experimental.
+**Why start with five?** A smaller room gives each bot more time to use the local model. In our beta.3 Windows test, 14 guests finished a six-meeting match and all returned to the lobby. Results may vary on other PCs. Some role abilities are still experimental.
 
 ## Optional · Give the bots a voice in text chat
 
@@ -81,9 +85,18 @@ ollama pull qwen3:4b
 
 These download two models and need extra disk space and memory. The smaller model helps with movement and votes. The larger one can write chat messages. With only the smaller model, guests stay silent.
 
-Restart `START.cmd`, choose **hybrid**, then open **Edit → EHR-AI → Models & voting** in your lobby. Select **Qwen 4B** for lobby and meeting chat. Bots can bluff, repeat themselves or get details wrong.
+Restart `START.cmd`, choose **hybrid**, then open **Edit → helmet → Models & voting** in your lobby. Select **Qwen 4B** for lobby and meeting chat. Bots can bluff, repeat themselves or get details wrong.
 
 Playing alone with bots? **Quiet vote** can give them up to 75 seconds to vote after chat closes. Your own vote carries over.
+
+## Give each bot its own history
+
+Before launching, open **Crew**. Leave a seat on **Default** to follow your usual settings. To experiment, choose a model for a specific AI seat. Keep the Qwen setup above for scheduling. LM Studio support is experimental and uses its local server on port 1234.
+
+Ask everyone first. Both options below start off.
+
+- **Memory** remembers each bot seat’s task, chat and vote counts and a frequently visited room. Seat numbers follow join order. Use **Forget history** to reset them.
+- **Replays** let you compare a bot’s goals with what it said and did. After a completed round, end the session, close the game and open **Replays** in the launcher. Bots may quote people in chat, so keep these files private.
 
 ## Help and technical details
 

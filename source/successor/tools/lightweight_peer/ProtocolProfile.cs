@@ -5,7 +5,7 @@ public static class ProtocolProfile
 {
     public const string ImpostorRevision = "703915f06fcfd17bc8804d36dd67655671a66cf2";
     public const string HazelRevision = "afbf4e4330275c18caf4af688b8f9336c756331e";
-    public const int WireGameVersion = 50_663_600; // GameVersion(2026, 7, 20), PC 19.0 / build 7489.
+    public const int WireGameVersion = 50_665_250; // Constants.GetBroadcastVersion() in Local, PC 19.1s / build 7784.
     public const int MaxMessageBytes = 32 * 1024;
     public const int MaxEvents = 128;
     public const int MaxClients = 32;

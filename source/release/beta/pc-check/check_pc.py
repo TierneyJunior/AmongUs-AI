@@ -19,11 +19,11 @@ import zipfile
 
 HERE = Path(__file__).absolute().parent
 ROOT = Path(os.environ['LOCALAPPDATA']) / 'EHR-AI'
-LIVE = ROOT / 'Beta-7489'
+LIVE = ROOT / 'Beta-20261201'
 PROFILE = Path(os.environ['USERPROFILE']) / 'AppData/LocalLow/Innersloth/Among Us'
 REG = r'Software\Innersloth\Among Us'
 PIN = '__ZIP_PIN__'
-NAME = 'EHR-AI-0.4.0-beta.2-private.zip'
+NAME = 'EHR-AI-0.4.0-beta.3-private.zip'
 FILE = HERE / NAME
 BASE = HERE / 'before.local.json'
 REPORT = HERE / 'report.json'
@@ -249,7 +249,7 @@ def main(stage):
             'Use the 64-bit Windows Python 3.13 launcher.')
     disk(HERE)
     require(HERE != ROOT and ROOT not in HERE.parents and not os.path.lexists(LIVE),
-            'The test requires no active Beta-7489 folder. Read README first.')
+            'The test requires no active Beta-20261201 folder. Read README first.')
     require(stage in ('before', 'after') and not os.path.lexists(REPORT),
             'Use the Before or After button in a fresh folder. Keep previous reports.')
     idle()
@@ -260,7 +260,7 @@ def main(stage):
         base = read(BASE)
         require(base['kit'] == kit, 'Choose the same kit as Before.')
         earliest = datetime.fromisoformat(base['checked'])
-        counts = check_archive(folder_pick('Select the renamed Beta-7489 backup under EHR-AI', ROOT),
+        counts = check_archive(folder_pick('Select the renamed Beta-20261201 backup under EHR-AI', ROOT),
                                kit, build, earliest)
     folder = folder_pick('Select the original EHR game folder containing Among Us.exe')
     print('Reading game files and comparing the local save profile...')
