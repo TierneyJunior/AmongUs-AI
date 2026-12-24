@@ -8,6 +8,7 @@
   <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.4/EHR-AI-0.4.0-beta.4-private.zip"><strong>⬇ Download for Windows</strong></a>
   &nbsp; · &nbsp; <a href="#1-put-ehr-in-a-copy-of-your-game">First-time setup</a>
   &nbsp; · &nbsp; <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/tag/v0.4.0-beta.4">Release notes</a>
+  &nbsp; · &nbsp; <a href="https://tierneyjunior.github.io/AmongUs-AI/">Website</a>
   &nbsp; · &nbsp; <a href="SUPPORT.md">Get help</a>
 </p>
 
@@ -18,7 +19,7 @@
 > [!IMPORTANT]
 > **Version 0.4.0-beta.4** requires Among Us PC build **7784** and **EHR 8.1.2**. Tell everyone bots are playing. Stay out of public and online matchmaking. [See what’s been tested](RELEASE.md).
 
-**New in beta.4** • Assign personalities per seat, try cloud models with consent, follow one guest in spectator debug and replay completed games on a map. See the [showcase](docs/index.html).
+**New in beta.4** • Assign personalities per seat, try cloud models with consent, follow one guest in spectator debug and replay completed games on a map. See the [showcase](https://tierneyjunior.github.io/AmongUs-AI/).
 
 [![AI guests joining a lobby, walking through Cafeteria and discussing a meeting](docs/preview.gif)](docs/Orbital.mp4)
 

@@ -9,7 +9,7 @@ For private Local Classic on The Skeld, Among Us PC build 7784 and EHR 8.1.2. Ex
 - Use **Spectator debug** as an observer to inspect a guest's goals, memories, trust, suspicions and meeting plans. Leave it off during competitive play.
 - Enable replays before a match to follow guest trails, jump between highlights or slow down the action on a schematic map. Keep these private.
 - START.cmd checks for Python and .NET and offers installation through Windows Package Manager. You still supply the game, EHR and any models.
-- The [project showcase](docs/index.html) includes a short gameplay video, screenshots from beta.3 and a first-game guide.
+- The [project showcase](https://tierneyjunior.github.io/AmongUs-AI/) includes a short gameplay video, screenshots from beta.3 and a first-game guide.
 
 ## Beta.4 checks on Windows 11
 
