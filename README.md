@@ -1,4 +1,6 @@
-# ![EHR AI — Among Us bots for Endless Host Roles](docs/banner.svg)
+<p align="center"><img src="docs/EHR-AI.png" alt="EHR AI Orbital logo" width="246"></p>
+
+# EHR AI for Among Us
 
 **EHR AI is an Among Us mod that adds bots to private Endless Host Roles games.** Play solo with five bots, save a few seats for friends, or add guests as you go. You only need one game window on the host PC.
 
