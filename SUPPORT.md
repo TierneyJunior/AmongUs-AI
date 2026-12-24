@@ -1,3 +1,15 @@
+# Cockpit help
+
+**No helmet?** Host a private Local Classic room on The Skeld. Open **Edit**. Check that `BepInEx/plugins/EHRAI.PrivateHost.dll` and `EHR-AI/attach.py` are in the same game copy. Close the game and run `EHR-AI/Setup.cmd` for missing dependencies. Keep the Runtime folder intact.
+
+**Switching or uninstalling?** Quit Among Us. Move only `BepInEx/plugins/EHRAI.PrivateHost.dll` and the `EHR-AI` folder outside the game folder. Keep EHR, BepInEx and your other plugins. Saved profiles and local logs remain.
+
+**Need help?** [Open an issue](https://github.com/TierneyJunior/AmongUs-AI/issues) with the game build, EHR version and the step that failed. Keep logs, chat, keys and personal paths private.
+
+The following sections apply to the original **separate launcher** edition.
+
+---
+
 # Help with a private Local game
 
 ## I only see the usual Among Us menu

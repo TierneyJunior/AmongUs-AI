@@ -1,3 +1,25 @@
+# EHR AI beta.4 · Cockpit
+
+**Run EHR AI from inside Among Us.** Click the red helmet in the lobby's Edit menu. Cockpit brings angled buttons, pixel icons, live seat lights and rotating tips to your game. The main menu stays clear for EHR.
+
+### Get playing
+
+1. [Download the Windows drop-in ZIP](https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.4-cockpit/EHR-AI-0.4.0-beta.4-Cockpit-drop-in.zip). Use a backed-up game copy with **Among Us PC 7784** and **EHR 8.1.2** already working.
+2. Quit the game. Merge the extracted **BepInEx** and **EHR-AI** folders beside **Among Us.exe**. Stop if asked to replace files.
+3. Launch **Among Us.exe**. Host a private **Local → Classic** game on **The Skeld**. Tell everyone bots will join. Choose **Edit → helmet → Add & run**.
+
+[Beginner guide](https://github.com/TierneyJunior/AmongUs-AI/blob/v0.4.0-beta.4-cockpit/README.md) · [Setup and removal](https://github.com/TierneyJunior/AmongUs-AI/blob/v0.4.0-beta.4-cockpit/SUPPORT.md) · [Original beta.4 launcher](https://github.com/TierneyJunior/AmongUs-AI/releases/tag/v0.4.0-beta.4)
+
+### Tested on Windows
+
+Three AI guests joined the host in a private VM lobby. Both menu entry points, the seat display, Models & voting, returning to EHR and clean shutdown worked. The controller exited with code 0. This check covered the lobby only. A full match and a second PC remain unverified for Cockpit.
+
+### For developers
+
+The source supplement overlays the [original beta.4 source](https://github.com/TierneyJunior/AmongUs-AI/releases/tag/v0.4.0-beta.4). [Build instructions](https://github.com/TierneyJunior/AmongUs-AI/blob/v0.4.0-beta.4-cockpit/cockpit/release/dropin/BUILD.md) · [Checksums](https://github.com/TierneyJunior/AmongUs-AI/blob/v0.4.0-beta.4-cockpit/cockpit/SHA256SUMS.txt). The rebuilt plugin matched the tested DLL byte for byte.
+
+---
+
 # EHR AI 0.4.0-beta.4 · Watch the crew think
 
 For private Local Classic on The Skeld, Among Us PC build 7784 and EHR 8.1.2. Extract the play ZIP into an empty folder and open **START.cmd**. In the lobby, choose **Edit → helmet → Add & run**.
