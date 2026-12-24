@@ -5,9 +5,9 @@
 **EHR AI is an Among Us mod that adds bots to private Endless Host Roles games.** Play solo with five bots, save a few seats for friends, or add guests as you go. You only need one game window on the host PC.
 
 <p align="center">
-  <a href="https://github.com/TierneyJunior/EHR-AI/releases/download/v0.4.0-beta.1/EHR-AI-0.4.0-beta.1-private.zip"><strong>⬇ Download for Windows</strong></a>
+  <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.2/EHR-AI-0.4.0-beta.2-private.zip"><strong>⬇ Download for Windows</strong></a>
   &nbsp; · &nbsp; <a href="#1-put-ehr-in-a-copy-of-your-game">First-time setup</a>
-  &nbsp; · &nbsp; <a href="https://github.com/TierneyJunior/EHR-AI/releases/tag/v0.4.0-beta.1">Release notes</a>
+  &nbsp; · &nbsp; <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/tag/v0.4.0-beta.2">Release notes</a>
   &nbsp; · &nbsp; <a href="SUPPORT.md">Get help</a>
 </p>
 
@@ -16,7 +16,9 @@
 | Host a private **Local Classic** game on **The Skeld**. | Add or remove bots in **Edit → EHR-AI**. Start with five. | Play silently or enable **Ollama** for group discussions. |
 
 > [!IMPORTANT]
-> **Version 0.4.0-beta.1** requires Among Us PC build **7489** and **EHR 8.0.3**. Tell everyone bots are playing. Stay out of public and online matchmaking. [See what’s been tested](RELEASE.md).
+> **Version 0.4.0-beta.2** requires Among Us PC build **7489** and **EHR 8.0.3**. Tell everyone bots are playing. Stay out of public and online matchmaking. [See what’s been tested](RELEASE.md).
+
+**New in beta.2** — Look for the red helmet with a turquoise ring in the launcher, lobby Edit tab and Settings. If Windows cannot back up your preferences, setup now explains what happened before the game starts.
 
 ## What am I installing?
 
@@ -54,7 +56,7 @@ These let the launcher and the bots run. You don’t need to write any code.
 
 ## 3. Open EHR AI
 
-1. [Download the play ZIP](https://github.com/TierneyJunior/EHR-AI/releases/download/v0.4.0-beta.1/EHR-AI-0.4.0-beta.1-private.zip). Its name ends in **`-private.zip`**. This is the right file for playing. GitHub’s **Source code** downloads are for developers.
+1. [Download the play ZIP](https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.2/EHR-AI-0.4.0-beta.2-private.zip). Its name ends in **`-private.zip`**. This is the right file for playing. GitHub’s **Source code** downloads are for developers.
 2. Right-click the ZIP → **Extract All**. Use a new empty folder such as `C:\Games\EHR AI`, separate from both game folders.
 3. Double-click **`START.cmd`** in that folder. Click **Choose** and select the game copy where you saw EHR 8.0.3.
 4. Set **Local model** to **off**. Tick **I will host a private Local game only** and click **Copy and launch**. The launcher prepares a separate game for the bots and backs up your settings. Leave the launcher open.
@@ -66,7 +68,7 @@ These let the launcher and the bots run. You don’t need to write any code.
 3. Wait about 20 seconds. When the room shows **6 players** including you, close Edit and press **Start**.
 4. For another round, choose **Play Again** within one minute. When you’re done, open **Edit → EHR-AI → End AI session** in the lobby. Wait for the guests to leave, then quit the game.
 
-**Why start with five?** Five guests finished a round and returned for another. Fourteen guests filled a 15-player room and played through two meetings, then disconnected before results. Some role abilities are still experimental.
+**Why start with five?** In beta.1, five guests finished a round and returned for another. Fourteen guests filled a 15-player room and played through two meetings, then disconnected before results. Some role abilities are still experimental.
 
 ## Optional · Give the bots a voice in text chat
 
@@ -85,7 +87,7 @@ Playing alone with bots? **Quiet vote** can give them up to 75 seconds to vote a
 
 ## Help and technical details
 
-- [Fix setup problems or remove the test copy](SUPPORT.md) · [Report a bug](https://github.com/TierneyJunior/EHR-AI/issues)
+- [Fix setup problems or remove the test copy](SUPPORT.md) · [Report a bug](https://github.com/TierneyJunior/AmongUs-AI/issues)
 - [Detailed host guide](source/successor/private_alpha/README.md) · [Test results and known issues](RELEASE.md)
 - [Build from source](source/README.md) · [File checksums](SHA256SUMS.txt)
 

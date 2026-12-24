@@ -130,7 +130,7 @@ def kit(candidate, game):
         entries[relative or key.as_posix()] = value
 
     for app in ('start_private.py', 'game_session.py', 'safe_copy.py', 'START.cmd', 'PLAY.cmd', 'PANEL.cmd',
-                'README.md', 'START HERE.html', 'CORE_11.md'):
+                'README.md', 'START HERE.html', 'CORE_11.md', 'Orbital-icon.png', 'EHR-AI.png'):
         take(HERE / app, app)
     for p in sorted(modules):
         take(p)

@@ -129,6 +129,13 @@ def interface(op):
     outer.pack(fill='both', expand=True)
     top = box(outer)
     top.pack(fill='x')
+    art = Path(__file__).resolve().parents[1] / 'Orbital-icon.png'
+    if not art.exists():
+        art = art.parent / 'private_alpha' / art.name
+    if art.is_file():
+        root.orbital = tk.PhotoImage(master=root, file=str(art)).subsample(32)
+        root.iconphoto(True, root.orbital)
+        tk.Label(top, image=root.orbital, bg=top.cget('bg'), borderwidth=0).pack(side='left', padx=(0, 8))
     message(top, 'EHR AI', 19, bold=True).pack(side='left')
     message(top, '   /   Private Classic', 13, 'muted').pack(side='left', pady=(6, 0))
     state = message(top, 'WAITING', 10, 'accent', True)

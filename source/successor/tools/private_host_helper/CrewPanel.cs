@@ -145,7 +145,8 @@ public sealed partial class PrivateHostPlugin
                 quietSession = quietSession == seenSession ? 0 : seenSession;
                 events?.LogInfo("Quiet vote requested=" + (quietSession != 0));
             });
-            Text("Summary", 0, 1.56f, 5.8f, 2.6f);
+            AddOrbital(sheet.transform, -2.62f, 1.56f, .48f);
+            Text("Summary", .24f, 1.56f, 5.21f, 2.6f);
             Text("Count", -1.48f, .98f, 1.42f, 2.55f);
             Text("Hint", 0, -1.25f, 5.8f, 1.85f);
             Text("Description", 0, .37f, 5.8f, 2.15f);

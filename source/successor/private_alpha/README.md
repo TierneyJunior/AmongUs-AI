@@ -1,4 +1,4 @@
-# EHR AI 0.4.0-beta.1
+# EHR AI 0.4.0-beta.2
 
 **Private release candidate. Keep this copy private during testing.**
 

@@ -24,7 +24,7 @@ PROFILE = Path(os.environ['USERPROFILE']) / 'AppData/LocalLow/Innersloth/Among U
 REGISTRY = r'Software\Innersloth\Among Us'
 OWNER = ROOT / 'active-helper.json'
 TARGET = 'PC 7489 / EHR 8.0.3'
-SPEC = '0.4.0-beta.1'
+SPEC = '0.4.0-beta.2'
 CONFIG = (
     'BepInEx/config/BepInEx.cfg', 'BepInEx/config/com.gurge44.endlesshostroles.cfg',
     'BepInEx/config/at.duikbo.regioninstall.cfg',
@@ -239,6 +239,27 @@ def prepare(donor, progress=print):
     return check_game(progress)
 
 
+def export_preferences(export):
+    """Keep the backup mandatory. Avoid showing the entire command and profile path."""
+    tool = Path(os.environ['SystemRoot']) / 'System32/reg.exe'
+    try:
+        result = subprocess.run([str(tool), 'export', 'HKCU\\' + REGISTRY, str(export)],
+                                timeout=12, creationflags=subprocess.CREATE_NO_WINDOW,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    except subprocess.TimeoutExpired:
+        raise SetupProblem('Windows settings backup timed out after 12 seconds. No game started.') from None
+    except OSError as error:
+        code = getattr(error, 'winerror', None) or error.errno
+        raise SetupProblem(f'Windows could not start the settings backup (error {code}). No game started.') from None
+    if result.returncode:
+        detail = result.stderr.decode('oem', errors='replace').strip()[:400]
+        summary = f'Windows settings backup failed (reg.exe exit {result.returncode}). No game started.'
+        raise SetupProblem(summary + ('\n' + detail if detail else ''))
+    if not export.is_file() or not export.stat().st_size:
+        raise SetupProblem('Windows produced no settings backup. No game started.')
+    return digest(export)
+
+
 def backup(folder):
     """Keep a guest-local restore point. Never put it in the kit or game."""
     folder.mkdir()
@@ -265,10 +286,7 @@ def backup(folder):
         pass
     else:
         export = folder / 'profile.reg'
-        subprocess.run([str(Path(os.environ['SystemRoot']) / 'System32/reg.exe'), 'export',
-                        'HKCU\\' + REGISTRY, str(export)], check=True, timeout=12,
-                       creationflags=subprocess.CREATE_NO_WINDOW, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        result['profile.reg'] = digest(export)
+        result['profile.reg'] = export_preferences(export)
     save(folder / 'files.json', result)
     return len(result)
 

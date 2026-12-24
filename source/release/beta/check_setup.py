@@ -109,6 +109,36 @@ class Setup(unittest.TestCase):
         self.assertTrue(self.owner.exists())
         self.assertEqual(copy.digest(self.helper), self.expected)
 
+    def test_backup_reports_exit_without_command(self):
+        path = self.session / 'private name.reg'
+        result = copy.subprocess.CompletedProcess([], 1, stderr=b'Example Windows detail\r\n')
+        with patch.object(copy.subprocess, 'run', return_value=result) as run:
+            with self.assertRaises(copy.SetupProblem) as caught:
+                copy.export_preferences(path)
+        self.assertEqual(str(caught.exception),
+                         'Windows settings backup failed (reg.exe exit 1). No game started.\nExample Windows detail')
+        self.assertEqual(run.call_args.args[0][1:], ['export', 'HKCU\\' + copy.REGISTRY, str(path)])
+        self.assertEqual(run.call_args.kwargs['timeout'], 12)
+
+    def test_backup_requires_output(self):
+        path = self.session / 'empty.reg'
+        with patch.object(copy.subprocess, 'run', return_value=copy.subprocess.CompletedProcess([], 0)):
+            with self.assertRaisesRegex(copy.SetupProblem, 'no settings backup'):
+                copy.export_preferences(path)
+            path.touch()
+            with self.assertRaisesRegex(copy.SetupProblem, 'no settings backup'):
+                copy.export_preferences(path)
+            path.write_bytes(b'fixture')
+            self.assertEqual(copy.export_preferences(path), copy.digest(path))
+
+    def test_failed_export_stops_before_launch(self):
+        for failure, reason in ((copy.subprocess.TimeoutExpired(['private'], 12), 'timed out'),
+                                (PermissionError(13, 'private'), 'could not start')):
+            with self.subTest(reason=reason), patch.object(copy.subprocess, 'run', side_effect=failure):
+                with self.assertRaisesRegex(copy.SetupProblem, reason) as caught:
+                    copy.export_preferences(self.session / 'private name.reg')
+                self.assertNotIn('private', str(caught.exception))
+
     def test_new_game_appeared(self):
         with patch.object(launch, 'preflight', return_value={}), patch.object(copy, 'check_game'), \
                 patch.object(launch, 'idle', side_effect=copy.SetupProblem('game')):

@@ -110,6 +110,7 @@ public sealed partial class PrivateHostPlugin
             tab.selectedSprites.GetComponent<SpriteRenderer>().color = On;
             tab.SelectButton(false);
             tab.gameObject.SetActive(true);
+            AddOrbital(tab.transform, -1.04f, 0f, .58f, 2.62f, order: 5);
             editorTab = tab;
             settings.ControllerSelectable.Add(tab);
             events?.LogInfo("EHR-AI tab attached to Edit. Local tab " + source.transform.localPosition +
@@ -133,6 +134,7 @@ public sealed partial class PrivateHostPlugin
             entry.name = "EHRAI_Options";
             entry.transform.localPosition = new(1.35f, ehrHome.y, ehrHome.z);
             entry.Text.text = "EHR-AI";
+            AddOrbital(entry.transform, -.86f, 0f, .34f);
             entry.Background.color = Accent;
             entry.Rollover?.ChangeOutColor(Accent);
             menuEntry = entry.GetComponent<PassiveButton>();
@@ -250,6 +252,7 @@ public sealed partial class PrivateHostPlugin
 
         private void ReleaseMenus()
         {
+            ReleaseOrbital();
             CloseSheet();
             PositionEntries(false);
             if (editorTab) Object.Destroy(editorTab.gameObject);

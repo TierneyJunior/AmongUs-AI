@@ -13,7 +13,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RELEASE = '0.4.0-beta.1'
+RELEASE = '0.4.0-beta.2'
 PREFIX = 'EHR-AI-' + RELEASE
 SOURCE_NAME = PREFIX + '-source.zip'
 PLAY_NAME = PREFIX + '-private.zip'
@@ -51,6 +51,12 @@ def screen(name, body, *, dll=False):
     require(not name.startswith('.github/') and len(name) <= 200 and len(body) < 8 << 20, 'Unexpected member ' + name)
     require(not EXCLUDE.search(body) and (not dll or not EXCLUDE.search(body.replace(b'\0', b''))),
             'Local or sensitive pattern in ' + name)
+    # Only the two approved Orbital images can enter the source or play archive.
+    artwork = {'EHR-AI.png': '68b47e0b96aa9fb26066ac89c3c8ae5869f91ca0b7a7182b506888e06c1f26bd', 'Orbital-icon.png': '95f2d6e54a4d1a50c38c8d9fcee844111b1725c0938767b05527e47dcf6151a7'}
+    if parts.name in artwork:
+        require(name in (parts.name, 'successor/private_alpha/' + parts.name)
+                and sha(body) == artwork[parts.name], 'Unexpected artwork ' + name)
+        return
     if dll:
         require(body.startswith(b'MZ') and name.endswith('.dll'), 'Invalid library ' + name)
     else:

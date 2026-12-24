@@ -109,7 +109,9 @@ successor/bot/world_model.py
 successor/bridge/EHR-AIBridge.csproj
 successor/private_alpha/ACCEPTANCE.md
 successor/private_alpha/CORE_11.md
+successor/private_alpha/EHR-AI.png
 successor/private_alpha/MOTION.md
+successor/private_alpha/Orbital-icon.png
 successor/private_alpha/PANEL.cmd
 successor/private_alpha/PLAY.cmd
 successor/private_alpha/README.md
@@ -276,6 +278,7 @@ successor/tools/private_host_helper/MatchSight.cs
 successor/tools/private_host_helper/MatchStations.cs
 successor/tools/private_host_helper/MatchView.cs
 successor/tools/private_host_helper/NativeMenus.cs
+successor/tools/private_host_helper/Orbital.cs
 successor/tools/private_host_helper/PersonalReceipts.cs
 successor/tools/private_host_helper/PrivateDoorOverlay.cs
 successor/tools/private_host_helper/PrivateHostPlugin.cs

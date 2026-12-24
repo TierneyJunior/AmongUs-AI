@@ -26,7 +26,7 @@ $refs += @('0Harmony','BepInEx.Core','BepInEx.Unity.IL2CPP','BepInEx.Unity.Commo
     ForEach-Object { "$root\BepInEx\core\$_.dll" })
 $refs += @('Assembly-CSharp','Assembly-CSharp-firstpass','Il2Cppmscorlib','Il2CppSystem','Il2CppSystem.Core',
     'UnityEngine.CoreModule','UnityEngine.Physics2DModule','UnityEngine','UnityEngine.UI','Unity.TextMeshPro','Hazel',
-    'UnityEngine.IMGUIModule','UnityEngine.TextRenderingModule','UnityEngine.InputLegacyModule' |
+    'UnityEngine.ImageConversionModule','UnityEngine.IMGUIModule','UnityEngine.TextRenderingModule','UnityEngine.InputLegacyModule' |
     ForEach-Object { "$root\BepInEx\interop\$_.dll" })
 $refs += "$root\BepInEx\plugins\EHR.dll"
 $sources = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | Sort-Object Name |
@@ -34,9 +34,10 @@ $sources = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | Sor
 $arguments = @($refs | ForEach-Object { "-r:$_" })
 New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
 $dll = Join-Path $out 'EHRAI.PrivateHost.dll'
-& $dotnet $compiler -nologo -nostdlib -target:library -deterministic -optimize+ "-out:$dll" @arguments @sources
+$icon = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..\private_alpha\Orbital-icon.png").Path
+& $dotnet $compiler "-resource:$icon,Orbital.png" -nologo -nostdlib -target:library -deterministic -optimize+ "-out:$dll" @arguments @sources
 if ($LASTEXITCODE) { throw 'Host helper compilation failed' }
-@($compiler) + $refs + $sources + @($dll) | ForEach-Object {
+@($compiler) + $refs + $sources + @($icon, $dll) | ForEach-Object {
     $hash = Get-FileHash -LiteralPath $_
     [pscustomobject]@{file = [IO.Path]::GetFileName($_); sha256 = $hash.Hash}
 } | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath "$out\build.json"

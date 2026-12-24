@@ -115,11 +115,11 @@ def ready(donor, minutes, model, trial, progress, identity):
 def choose(identity):
     """All lasting actions require an explicit click. Validation and copying never block Tk."""
     import tkinter as tk
-    from tkinter import filedialog, ttk
+    from tkinter import filedialog, messagebox, ttk
     root = tk.Tk()
     root.title('EHR AI  •  Beta preview')
     root.configure(bg='#101824', padx=24, pady=22)
-    root.geometry('640x492')
+    root.geometry('640x526')
     root.minsize(620, 480)
     root.option_add('*Font', ('Segoe UI', 10))
     root.grid_columnconfigure(0, weight=1)
@@ -132,7 +132,13 @@ def choose(identity):
             bg=accent if primary else '#344459', fg=dark if primary else '#f1f6fc', padx=14, pady=7,
             activebackground='#adf4e2', activeforeground=dark, font=('Segoe UI Semibold', 10))
 
-    label(root, 'EHR AI   /   Local Classic', 18, strong=True).grid(row=0, sticky='w')
+    head = tk.Frame(root, bg=dark)
+    head.grid(row=0, sticky='w')
+    root.orbital = tk.PhotoImage(master=root, file=str(KIT / 'Orbital-icon.png')).subsample(20)
+    root.iconphoto(True, root.orbital)
+    root.brand = tk.PhotoImage(master=root, file=str(KIT / 'EHR-AI.png')).subsample(17)
+    tk.Label(head, image=root.brand, bg=dark, borderwidth=0).pack(side='left', padx=(0, 12))
+    label(head, 'Local Classic', 18, strong=True).pack(side='left')
     label(root, f'{SPEC}     •     {TARGET}     •     The Skeld', 10, accent).grid(row=1, sticky='w', pady=(1, 15))
     card = tk.Frame(root, bg='#1b2736', padx=14, pady=12)
     card.grid(row=2, sticky='ew')
@@ -192,11 +198,16 @@ def choose(identity):
                 if code == 'progress':
                     status.configure(text=data, fg=accent)
                 elif code == 'error':
-                    status.configure(text=data, fg='#ffac98')
-                    unlock()
                     if closing:
                         root.destroy()
                         return
+                    summary = data.splitlines()[0]
+                    if len(summary) > 85:
+                        summary = 'Setup stopped. Check the error details before retrying.'
+                    status.configure(text=summary, fg='#ffac98')
+                    # The inline label has just two lines. Show details on the UI thread.
+                    messagebox.showerror('EHR AI | Setup stopped', data, parent=root)
+                    unlock()
                 elif code == 'recovered':
                     status.configure(text=data, fg=accent)
                     unlock()

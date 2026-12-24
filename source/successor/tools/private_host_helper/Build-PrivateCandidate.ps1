@@ -54,7 +54,7 @@ try {
     $inputs += Get-Item -LiteralPath "$tools\classic_assignment.py", "$tools\lightweight_transport_hazel\DEPENDENCY_PROVENANCE.md"
     $inputs += Get-Item -LiteralPath "$source\third_party\impostor-hazel\LICENSE", "$source\third_party\impostor-hazel\UPSTREAM.md"
     $inputs += @(Get-ChildItem -LiteralPath "$source\private_alpha" -File |
-        Where-Object { $_.Extension -in '.py','.cmd','.md','.csv','.json','.html' })
+        Where-Object { $_.Extension -in '.py','.cmd','.md','.csv','.json','.html','.png' })
     $inputs += @(Get-ChildItem -LiteralPath "$tools\lightweight_transport_hazel\licenses" -Filter '*.txt' -File)
     $files = @($inputs | Sort-Object FullName | ForEach-Object {
         [ordered]@{name=$_.FullName.Substring($source.Length+1); sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}
