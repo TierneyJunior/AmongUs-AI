@@ -24,7 +24,7 @@ PROFILE = Path(os.environ['USERPROFILE']) / 'AppData/LocalLow/Innersloth/Among U
 REGISTRY = r'Software\Innersloth\Among Us'
 OWNER = ROOT / 'active-helper.json'
 TARGET = 'PC 2026.12.1 / EHR 8.1.2'
-SPEC = '0.4.0-beta.3'
+SPEC = '0.4.0-beta.4'
 CONFIG = (
     'BepInEx/config/BepInEx.cfg', 'BepInEx/config/com.gurge44.endlesshostroles.cfg',
     'BepInEx/config/at.duikbo.regioninstall.cfg',

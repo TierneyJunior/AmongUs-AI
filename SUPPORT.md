@@ -8,6 +8,13 @@ Check the folder you opened. The game file and the BepInEx folder should be toge
 
 In Edit, select Roles Settings, then Impostors. Give the basic Impostor role at least one slot with a 100% chance. A fresh preset can have all Impostor roles set to zero.
 
+## Crew, cloud models and replays
+
+- If the observer is waiting, start a match and select a connected guest. Some fields stay empty until the guest observes something or forms a plan.
+- If a cloud model is silent, check the provider model ID, request budget, consent and local model setup. Re-enter the key after restarting the launcher. Never include keys in a bug report. Requests can incur charges even if a reply arrives too late.
+- Enable replay saving before starting. Finish the round, end the session and quit the game. Let cleanup finish, then use **Replays** on the next launch. The HTML can contain private statements and plans.
+- If START.cmd cannot find Windows Package Manager, follow the [manual setup instructions](README.md) for Python 3.13 and the .NET 8 runtime.
+
 ## Setup stops
 
 - **Unexpected files** — Extract the play ZIP into a new, empty folder. Keep all other files outside it. Run `py -3.13 -I -S -B .\start_private.py --check-kit` there to check the package without launching.

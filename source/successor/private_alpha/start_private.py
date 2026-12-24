@@ -62,6 +62,7 @@ class VoiceSettings:
 
 def dependencies():
     import tkinter
+    import private_cinema
     import private_match
     import private_panel
     import ollama_client
@@ -291,7 +292,7 @@ def supervise(host, model, console, identity, *, ingame=False):
     from private_panel import console as prompt, interface
     print('Session', host.folder)
     print('Choose Play, then Local. Host Classic on The Skeld. Keep this window open.')
-    print('Open Edit → EHR-AI in the lobby.' if ingame else 'Manage guests in the separate controller.')
+    print('Open Edit → helmet in the lobby.' if ingame else 'Manage guests in the separate controller.')
     print('End the AI session and quit the game. Keep this window open until cleanup finishes.')
     run = host.run
     op = None
@@ -317,7 +318,8 @@ def supervise(host, model, console, identity, *, ingame=False):
         watcher.start()
         if ingame:
             from private_ingame import in_game
-            result = in_game(op)
+            import private_studio
+            result = private_studio.spectate(op,in_game) if private_studio.WATCH else in_game(op)
         else:
             result = (prompt if console else interface)(op)
         if result:

@@ -1,4 +1,4 @@
-"""Offline integrity check for the reviewed beta.3 snapshot. No game or network access."""
+"""Offline integrity check for the reviewed beta.4 snapshot. No game or network access."""
 from pathlib import Path
 from hashlib import sha256
 import argparse
@@ -9,7 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / 'source'
-REVISION = 'd2a6382fe6d058c884c29e44be28db48d663133f'
+REVISION = 'c7f4245c670f7e3fde3a55532b289f76643307dd'
 
 
 def require(ok, reason):
@@ -32,11 +32,11 @@ def verify(folder):
             continue
         require(stat.S_ISREG(info.st_mode) and info.st_size < 8 << 20, 'unexpected entry')
         files[path.relative_to(SOURCE).as_posix()] = digest(path)
-    require(files.pop('SOURCE.json', '') == '9e4a209f3933815f38cd37844ddb8763461456e13f53e20af4b82e5ff53c6fd3', 'manifest')
+    require(files.pop('SOURCE.json', '') == '338ddc3c86cfb8896c5d7a037daa1221af6d6f2ad5911da021483ade26bb0c57', 'manifest')
     manifest = json.loads((SOURCE / 'SOURCE.json').read_bytes())
-    require(manifest['revision'] == REVISION and manifest['version'] == '0.4.0-beta.3'
+    require(manifest['revision'] == REVISION and manifest['version'] == '0.4.0-beta.4'
             and manifest['publicReleaseAdmitted'] is False, 'revision')
-    require(len(files) == 314 and files == manifest['files'], 'source inventory')
+    require(len(files) == 317 and files == manifest['files'], 'source inventory')
     for name in ('LICENSE', 'NOTICE'):
         require(digest(ROOT / name) == files[name], name)
     for doc in (ROOT / 'README.md', ROOT / 'RELEASE.md', ROOT / 'SUPPORT.md'):
@@ -46,18 +46,18 @@ def verify(folder):
                 target = (ROOT / link).resolve()
                 require(target.is_relative_to(ROOT) and target.exists(), link)
     require(not (ROOT / '.github/workflows').exists(), 'unexpected root workflows')
-    print('Verified 315 source files, notices and local links.')
+    print('Verified 318 source files, notices and local links.')
     if folder:
         pins = (ROOT / 'SHA256SUMS.txt').read_text(encoding='ascii').splitlines()
         require(len(pins) == 2, 'archive list')
         for line, kind in zip(pins, ('private', 'source')):
             pin, name = line.split()
-            require(name == 'EHR-AI-0.4.0-beta.3-' + kind + '.zip', 'archive name')
+            require(name == 'EHR-AI-0.4.0-beta.4-' + kind + '.zip', 'archive name')
             archive = folder / name
             require(archive.stat().st_size < 24 << 20 and digest(archive) == pin, name)
             if kind == 'source':
                 with zipfile.ZipFile(archive) as z:
-                    require(len(z.namelist()) == 315 and all(
+                    require(len(z.namelist()) == 318 and all(
                         z.read(n) == (SOURCE / n).read_bytes() for n in [*files, 'SOURCE.json']
                     ), 'archive contents')
             print('Verified', name)
@@ -65,5 +65,5 @@ def verify(folder):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--archives', type=Path, help='Folder with the two original beta.3 ZIPs')
+    parser.add_argument('--archives', type=Path, help='Folder with the two original beta.4 ZIPs')
     verify(parser.parse_args().archives)

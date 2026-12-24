@@ -1,4 +1,4 @@
-# EHR AI · 0.4.0-beta.3
+# EHR AI · 0.4.0-beta.4
 
 Private evaluation build for Classic games on The Skeld. A licensed host manually adds independent AI guests from **Edit → EHR-AI** in a private Local room. The in-game menu also appears under Settings. Online matchmaking is outside this build. Keep this candidate private pending platform and release review.
 
@@ -45,8 +45,8 @@ The source test reads a nested historical workflow as inert text. No GitHub Acti
 Repeat from a second extraction under another path, using a new work folder. To compare the two builds and create the independent-PC check, supply the source ZIP and the two generated play ZIPs.
 
 ~~~powershell
-$name = 'EHR-AI-0.4.0-beta.3-private.zip'
-py -3.13 -I -S -B .\release\beta\stage.py compare 'D:\EHR-AI-0.4.0-beta.3-source.zip' "D:\BuildA\kit\$name" "D:\BuildB\kit\$name" 'D:\Review'
+$name = 'EHR-AI-0.4.0-beta.4-private.zip'
+py -3.13 -I -S -B .\release\beta\stage.py compare 'D:\EHR-AI-0.4.0-beta.4-source.zip' "D:\BuildA\kit\$name" "D:\BuildB\kit\$name" 'D:\Review'
 ~~~
 
 The comparison must find identical ZIP bytes. A successful comparison confirms only those builds. Keep the verification results separate from observed game outcomes. The manifest leaves public release disabled. Never upload the private development history or an installation folder.

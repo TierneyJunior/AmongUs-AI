@@ -1,10 +1,19 @@
-# EHR AI 0.4.0-beta.3
+# EHR AI 0.4.0-beta.4
 
 **Private release candidate. Keep this copy private during testing.**
 
 For private Local games on **The Skeld** in **Classic** mode. One person hosts in a game window. Each AI occupies one seat and connects independently, with no extra game window. Invite only players who know they are playing with AI.
 
+## Start on Windows
+
+Extract into a new empty folder and double-click START.cmd. It checks for Python 3.13 x64 with Tk and the .NET 8 runtime. If missing, it calls Windows Package Manager for the corresponding installer. Review any prompts. If WinGet is unavailable, use the manual instructions below. Supply your own game, EHR and optional models.
+
 ## Crew and replays
+
+- Assign one of six personality styles per seat. They influence model prompts, including risk and speech. They do not force an action or affect rules-only mode.
+- Spectator debug is off by default. Use only with everyone's permission for observation. It shows private goals, recent places, alarms and suspicion or trust signals for the selected seat. Scores are estimates, not evidence. Closing the window leaves the game running.
+- In Crew choose Add cloud model, enter an exact provider model ID and API key, set the shared request cap, assign the model to a seat and save. Keys and cloud choices expire when the launcher exits. OpenAI, Claude, Gemini, DeepSeek and OpenRouter require separate provider access. Request limits do not cap the dollar cost. Use JSON-capable models with short response times. Keep local Qwen and a supported voice installed for the scheduler. Expired, invalid or unavailable replies can fall back to local behavior. Cloud requests can include private guest observations, past activity counts and player chat. Only enable with everyone's consent. Do not enter secrets in chat.
+- The replay shows numbered seats on a schematic map with trails, event jumps, filters and speed controls. Faded dots indicate ghosts. During meetings and gaps the position display pauses. Older files retain their original viewer.
 
 Choose Crew before starting. Join numbers 01–14 can use different local Ollama models or the LM Studio local server at 127.0.0.1 port 1234. Only use trusted models and a private local server with logging disabled. The existing Hybrid mode needs a supported Qwen model installed in Ollama to schedule decisions. Off disables model calls. Model overrides apply to that guest across phases. If an override is unavailable the standard model can take over. Changing a guest's color does not move their profile.
 
@@ -77,7 +86,7 @@ The beta keeps its own game copy. Keep the earlier alpha folder and finish recov
 ## Before the first game
 
 - Use Windows x64, Python 3.13 x64 with Tk and the Python launcher, and the Microsoft .NET 8 x64 runtime. No Python packages or SDK are required to play.
-- You need your own working Among Us PC build 7489 with EHR 8.1.2 and the matching BepInEx installation. It must have run once to generate its interop files. Game files, mods from the original installation and model weights are excluded from this ZIP.
+- You need your own working Among Us PC build 7784 with EHR 8.1.2 and the matching BepInEx installation. It must have run once to generate its interop files. Game files, mods from the original installation and model weights are excluded from this ZIP.
 - Close Among Us and Steam. Leave at least 7 GiB of disk space and at least 4 GiB of memory free. Use a local drive. Keep the ZIP and extract **all** files to a new folder outside the game. Keep this kit together. Do not copy any DLLs into your installation.
 - Check the ZIP against the separately supplied SHA-256. Double-click **START.cmd**. On the first run choose the folder containing **Among Us.exe**. Select the model and duration, confirm private play and click **Copy and launch**. On later runs choose **Launch private game**.
 - Allow time for verification and backup. The copy is at `%LOCALAPPDATA%\EHR-AI\Beta-20261201\Game`. The selected game is read only. Windows Unity saves, logs and preferences are shared across game copies under this Windows account. A restore point is created before each launch.
@@ -122,7 +131,7 @@ Try asking **“Blue, where were you when the lights went out?”**, **“Who sa
 
 For each vote, Qwen sees that player’s objective, personal evidence, public claims and the actual ballot labels. The controller checks its answer against the current ballot. A vote can be postponed when there is time. The game determines whether skipping is possible. With **Qwen Hybrid** and the reviewed **4B Instruct** meeting voice, the larger model can also handle early ballots and quiet votes while time and memory allow. The smaller model can take over when time is short, available memory drops or a large-model answer fails. Any player can misjudge a claim.
 
-Start local Ollama with both tested Qwen models installed for **Qwen Hybrid**. Check the exact names with `ollama list`. With one Qwen preset installed, Hybrid uses it for routes and votes. Hybrid selects the smaller model if free or reservable memory is below 5,500 MiB at selection. The Models page shows the active mode. The default voices follow the initial choice until you change them. Without Qwen, guests can play and vote, but they do not chat. All model requests use the local service at `127.0.0.1:11434`. The kit never downloads a model. The controller checks local tag metadata again before inference.
+Start local Ollama with both tested Qwen models installed for **Qwen Hybrid**. Check the exact names with `ollama list`. With one Qwen preset installed, Hybrid uses it for routes and votes. Hybrid selects the smaller model if free or reservable memory is below 5,500 MiB at selection. The Models page shows the active mode. The default voices follow the initial choice until you change them. Without Qwen, guests can play and vote, but they do not chat. Default model requests use Ollama on 127.0.0.1 port 11434. Crew can opt into other providers. The kit never downloads a model. The controller checks local tag metadata again before inference.
 
 To limit memory use, the controller periodically asks Ollama to unload each model after an answer. The next request can take longer while it reloads. Each player's notebook stays available in the controller until the round ends. Run other sessions using the same model separately to avoid delays. A session ends early if the machine runs low on available memory or disk space.
 

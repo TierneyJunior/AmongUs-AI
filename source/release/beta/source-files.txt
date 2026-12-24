@@ -47,6 +47,7 @@ successor/bot/own_rendered_feedback.py
 successor/bot/own_world_name_perception_manifest.py
 successor/bot/physicist_policy.py
 successor/bot/private_chains.py
+successor/bot/private_cinema.py
 successor/bot/private_classic.py
 successor/bot/private_clues.py
 successor/bot/private_council.py
@@ -67,6 +68,7 @@ successor/bot/private_passives.py
 successor/bot/private_player.py
 successor/bot/private_roles.py
 successor/bot/private_social.py
+successor/bot/private_studio.py
 successor/bot/private_voice.py
 successor/bot/prompt_budget_diagnostics.py
 successor/bot/registered_crew_task_compatibility.py

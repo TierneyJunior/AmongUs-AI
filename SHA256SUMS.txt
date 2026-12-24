@@ -1,2 +1,2 @@
-9e8a9c94896d0bddec92174dfbc8c5e418fc582baf2bbdd3df1fb9e3cf2a6ca3  EHR-AI-0.4.0-beta.3-private.zip
-35059fba2bc8f311153a2340d28c9c2bdde4d8f1b5359bc75a612ec1cbd2cc90  EHR-AI-0.4.0-beta.3-source.zip
+a8bffa09fd49a3f106448c81344ecf8677a28899ec4feaa698c5cfc68c8423b0  EHR-AI-0.4.0-beta.4-private.zip
+417539f26da9b8e8059a4484aa4d91d120da5ac98344c229dff8115f9cf08313  EHR-AI-0.4.0-beta.4-source.zip

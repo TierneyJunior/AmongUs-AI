@@ -1,14 +1,27 @@
-# EHR AI 0.4.0-beta.3 · Crew profiles and match replays
+# EHR AI 0.4.0-beta.4 · Watch the crew think
 
-Use Among Us v19.1s build 7784 with EHR 8.1.2. Host Classic on The Skeld in Local mode. Click the helmet in Edit to add guests.
+For private Local Classic on The Skeld, Among Us PC build 7784 and EHR 8.1.2. Extract the play ZIP into an empty folder and open **START.cmd**. In the lobby, choose **Edit → helmet → Add & run**.
 
-- Choose local models by seat. Ollama was exercised on the VM. LM Studio has only been simulated.
-- Opt in to seat history and an offline replay of goals, statements and confirmed actions. No replay is created for an unfinished round.
-- Larger lobbies spread observation work across frames. The historical role list covers 8.0.3. New and changed abilities remain experimental.
+## What's new
 
-## Verification
+- Select one of six personalities per guest in **Crew**. They influence how the model speaks, weighs risk and pursues its role.
+- Try OpenAI, Claude, Gemini, DeepSeek or OpenRouter per seat. Cloud use is optional and may cost money. Get everyone's consent before sharing chat or observations. Keep a supported local model installed.
+- Use **Spectator debug** as an observer to inspect a guest's goals, memories, trust, suspicions and meeting plans. Leave it off during competitive play.
+- Enable replays before a match to follow guest trails, jump between highlights or slow down the action on a schematic map. Keep these private.
+- START.cmd checks for Python and .NET and offers installation through Windows Package Manager. You still supply the game, EHR and any models.
+- The [project showcase](docs/index.html) includes a short gameplay video, screenshots from beta.3 and a first-game guide.
 
-All 18 setup tests and 9 offline checks passed. The 142-file play package matched the 315-file source snapshot.
+## Beta.4 checks on Windows 11
+
+One graphical host and three AI crewmates played a complete match with local models. Two guests repaired the reactor. The host called a meeting and skipped. The guests sent eight confirmed meeting messages and cast three votes. The host Impostor was ejected. All three guests acknowledged the result and rejoined through Play Again. Normal shutdown completed with zero dropped guests and both exit codes zero.
+
+The live observer showed distinct locations and alarm memories. The offline replay recorded 94 events, including seven plans and five goals, and 390 position samples. A scripted playback check exercised highlights, trails and seat filtering. Saved action counts matched all three seats in the controller log.
+
+All 18 setup tests and nine offline checks passed. The play archive contains 144 files and the source snapshot contains 318. The VM already had both runtimes. Windows Package Manager found both packages, but a clean installation remains untested. The five cloud integrations used simulated responses only. No paid request was made.
+
+Some model goals were vague or repeated instructions. The scheduler recorded six route choices, eleven expirations and seven fallbacks. These counts measure different events. One ejection briefly showed a stray formatting tag. A single three-guest run cannot establish full-room reliability or the effect of each personality. The larger test below used beta.3.
+
+## Previous beta.3 results
 
 ### Full-room test on Windows
 

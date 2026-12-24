@@ -30,5 +30,6 @@ with tempfile.TemporaryDirectory() as folder:
     with patch.object(o,'local_ids',return_value={'local'}),patch.object(o,'studio',return_value={'choices':[{'message':{'content':'{"reply":"ok"}'}}]}):
         msg,res=request(slot)
         assert '[3, 0, 1]' in msg and res=={'reply':'ok'}
-        assert request('guest-002')==('test',None)
+        other,result=request('guest-002')
+        assert '[3, 0, 1]' not in other and result is None
     print('Passed: opt-in, completed rounds, HTML escaping, persisted counters, seat isolation and simulated local provider.')

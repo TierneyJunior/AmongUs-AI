@@ -113,6 +113,7 @@ def coverage(tactics, effects):
 def kit(candidate, game):
     data = verified(candidate)
     sys.path.insert(0, str(BOT))
+    import private_cinema
     import private_panel
     import private_ingame
     import private_classic

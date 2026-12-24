@@ -13,14 +13,14 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RELEASE = '0.4.0-beta.3'
+RELEASE = '0.4.0-beta.4'
 PREFIX = 'EHR-AI-' + RELEASE
 SOURCE_NAME = PREFIX + '-source.zip'
 PLAY_NAME = PREFIX + '-private.zip'
 PC_NAME = PREFIX + '-second-PC.zip'
 SOURCE_LIST = HERE / 'source-files.txt'
 PC = ('1 Before.cmd', '2 After.cmd', 'README.md', 'check_pc.py')
-ADMIN = ('BUILD.md', 'EHR-LICENSE.txt', 'source-files.txt', 'stage.py', 'check_setup.py', 'check_orbit.py', 'check_host_exit.ps1')
+ADMIN = ('BUILD.md', 'EHR-LICENSE.txt', 'source-files.txt', 'stage.py', 'check_setup.py', 'check_orbit.py', 'check_studio.py', 'check_host_exit.ps1')
 PIN = '7f12dcf68d601aefc14a004a25997a972cdd02987db6169da73c3b63f3fd03d2'
 EXCLUDE = re.compile(rb'(?i)\b[a-z]:[\\/]+(?:users|projects|games|windows|program files)\b|'
                      rb'-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{25,}'
@@ -211,7 +211,7 @@ def check_play(play, source):
     expected.update({helper, 'kit.json', 'build/candidate.json', 'ROLE_COVERAGE.csv',
                      'game-profile.json', 'licenses/RESTORED.json'})
     require(set(play) == expected and {'PLAY.cmd', 'START.cmd', 'PANEL.cmd', 'START HERE.html',
-            'bot/private_ingame.py', 'README.md', 'licenses/Microsoft.MIT.txt',
+            'bot/private_ingame.py', 'bot/private_cinema.py', 'bot/private_studio.py', 'README.md', 'licenses/Microsoft.MIT.txt',
             'licenses/Impostor.Hazel.MIT.txt', 'licenses/Serilog.APACHE-2.0.txt'} <= expected, 'Unexpected kit contents')
     for k, body in play.items():
         screen(k, body, dll=k.endswith('.dll'))
