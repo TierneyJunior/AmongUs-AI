@@ -162,6 +162,9 @@ internal sealed partial class PrivateMatchClient
     internal sealed record ReactorClue(Identity Actor, int Host, long Round, long Life,
         uint Ship, long Tick, int Side)
     {
+        internal bool InUse(Crisis alarm, Station station) =>
+            alarm is { System: 3, State: 1, Stops.Length: 2 } && station.Id == Side;
+
         internal static ReactorClue? Observe(ReactorClue? previous, MatchView v, long now)
         {
             if (!v.Ready || v.Dead || v.InVent || v.Meeting != null ||
@@ -226,7 +229,7 @@ internal sealed partial class PrivateMatchClient
             if (alarm?.Stops.ElementAtOrDefault(cmd.Number) is not { Reachable: true } station ||
                 !Same(old?.Stops.ElementAtOrDefault(cmd.Number), station) ||
                 cmd.Target is 3 or 8 && station.Id is not (0 or 1) ||
-                cmd.Target == 3 && reactorClue?.Side == station.Id ||
+                reactorClue?.InUse(alarm, station) == true ||
                 cmd.Target == 7 && alarm.State < 1 ||
                 v.Powers!.Role == "Fool" && cmd.Target is 7 or 14) return false;
             panel = new(cmd, station, cmd.Target switch { 3 => 16, 7 => 17, 8 => 20, _ => 19 }, 0, station.Id, now);

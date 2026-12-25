@@ -1,119 +1,236 @@
-<p align="center"><img src="docs/banner.svg" width="100%" alt="EHR AI · Bots for Endless Host Roles in Among Us"></p>
-
 <h1 align="center">Among Us with AI guests</h1>
-<p align="center">Short a few friends for game night? Add up to 14 computer players and find out who can bluff their way through a meeting.</p>
+<p align="center"><strong>Fill the ship. Trust no one.</strong></p>
+<p align="center">Play solo or with friends. Invite up to <strong>14 AI guests</strong> to your private lobby on The Skeld.<br>They do tasks, call meetings, trade alibis and vote. One of them might be framing you.</p>
 
-<p align="center">
-<a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.4-cockpit/EHR-AI-0.4.0-beta.4-Cockpit-drop-in.zip"><img alt="Download Cockpit for Windows x64" height="36" src="https://img.shields.io/badge/Download_Cockpit-Windows_x64-65efd0?style=for-the-badge&amp;labelColor=10263b"></a>
-</p>
-<p align="center">
-<a href="#install">Install</a> · <a href="#play">First game</a> · <a href="#chat">Bot chat</a> · <a href="RELEASE.md">Release notes</a> · <a href="https://tierneyjunior.github.io/AmongUs-AI/">Gameplay showcase</a>
-</p>
+<p align="center"><a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip"><strong>↓ Download EHR AI 1.0 for Windows</strong></a> · <a href="#install"><strong>How to install</strong></a> · <a href="https://tierneyjunior.github.io/AmongUs-AI/#preview">Plan a lobby</a></p>
 
-> [!IMPORTANT]
-> **Beta.4 Cockpit** needs Windows x64, **Among Us PC build 7784** and **Endless Host Roles 8.1.2**. Host private **Local → Classic → The Skeld** games only. Tell everyone bots are playing. Public and online matchmaking are unsupported.
+<p align="center"><a href="#install"><img src="docs/crew-wanted.png" width="590" alt="EHR AI. Crew wanted! Play Local Classic on The Skeld with up to 14 AI guests."></a></p>
 
-[![AI guests arriving in the lobby and discussing a meeting](docs/preview.gif)](docs/Orbital.mp4)
+<p align="center">A free Endless Host Roles mod by <a href="https://github.com/TierneyJunior">TierneyJunior</a><br>
+<a href="#play">First match</a> · <a href="#voices">Meet the guests</a> · <a href="SUPPORT.md">Get help</a> · <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/latest">Latest release</a></p>
 
-[Watch 21 seconds of gameplay](docs/Orbital.mp4) · Earlier private session with fourteen AI guests.
+> **Before you download** — Windows x64, Among Us PC 7784 and Endless Host Roles 8.1.2. Private **Local → Classic** on **The Skeld** in Standard mode. [New to mods? Start here](#install).
+>
+> **Playing with friends?** Everyone needs to be on the same local network. We tested one host PC with bots. Playing with friends is still experimental.
+>
+> The AI runs on your PC. No extra AI account, subscription or separate launcher. The ZIP is about 2 GB. Allow about 7 GB free for the ZIP, extraction and installation, plus the game copy. Built-in AI checks for 3.5 GiB of available memory at startup. Low on memory? Try **Silent bots**.
 
-<img align="right" width="108" src="docs/EHR-AI.png" alt="Look for the red helmet in Edit">
+## Three friends. Ten players. Who’s lying?
 
-## Meet the Cockpit
+Only three of you made it to game night? [Add seven bots](https://tierneyjunior.github.io/AmongUs-AI/?crew=3-7#preview) and you’re ready. Walk past Blue in Storage. A minute later, Blue says they were in MedBay. **Who else saw them?** Ask the room before you vote.
 
-Click the red helmet beside **Game Settings** to manage guests inside Among Us. Watch the seat lights turn cyan as bots join. The host has an amber seat.
+- **Pick your crew.** Mix personalities and leave open seats for friends. Use **Share this lineup** in the [lobby planner](https://tierneyjunior.github.io/AmongUs-AI/#preview) to send friends your seat counts. You control the guest count from the game.
+- **Watch the hallways.** Guests can take different routes, fix a sabotage or follow a lead after a vote.
+- **Challenge an alibi.** Everyone can jump in. Guests have their own memories and can bluff, get a detail wrong or spot a contradiction.
 
-| Want to… | In the lobby |
+Our host died after the fourth meeting in a 15-player game. The bots played on. [It came down to Orange, Banana and Lime.](#last-call)
+
+**[Would you vote for Orange?](https://tierneyjunior.github.io/AmongUs-AI/#alibi)** Try two quick votes from real games, one with four players and one with fifteen.
+
+<a id="blue"></a>
+
+## “i've never failed a mission.”
+
+Before the game picked anyone’s role, we asked Blue why we should trust them. That was Blue’s answer.
+
+| In the lobby | After the round |
 | --- | --- |
-| Fill three empty seats | **Edit → helmet → 3 → Add & run** |
-| Change how bots talk or vote | **Pause → Models & voting** |
-| Keep the lobby quiet | Switch **Lobby chat** off |
-| Save a seat for a friend | **Pause → Remove…**, pick a guest, then **Resume** |
-| Return to EHR settings | **Back** |
+| [![Blue answers our question about trust](docs/blue-trust.jpg)](docs/blue-trust.jpg) | [![Blue wins as Impostor with two kills](docs/blue-wins.jpg)](docs/blue-wins.jpg) |
+
+Blue drew Impostor, killed two of us and won before we could vote. [Try the same four-player setup](https://tierneyjunior.github.io/AmongUs-AI/?crew=1-3#preview).
+
+<a id="solo"></a>
+<details open>
+<summary><strong>Playing solo? Try the three-bot challenge.</strong></summary>
+
+[Set up a four-player game](https://tierneyjunior.github.io/AmongUs-AI/?crew=1-3#preview) and give the crew seven tasks each. When you draw Impostor, can you win before they finish?
+
+Before our first round, we asked [who hated going to Electrical alone](docs/electrical.jpg). Orange replied “Me too, I'm just gonna go with the crew.”
+
+Then we drew Impostor. We killed the lights, cut Communications, drained oxygen and set off Reactor. Pink and Orange split the oxygen fix and stopped the meltdown together. All three guests finished **7 out of 7** tasks. The crew won without a single meeting.
+
+We pressed **Play Again**. The same three bots came back. This time Orange killed two of us and won as the Impostor.
+
+| Round 1 · Orange saves the ship | Round 2 · Orange kills us |
+| --- | --- |
+| [![The crew victory screen shows all three AI guests alive with seven tasks complete](docs/three-guests.jpg)](docs/three-guests.jpg) | [![The Impostor victory screen shows Orange with two kills](docs/orange-wins.jpg)](docs/orange-wins.jpg) |
+
+</details>
+
+<a id="final-three"></a>
+
+### Three left. Who do you believe?
+
+You’re Red. Blue is dead. You hit the emergency button. In our fourth round with the same three guests, we asked who saw Blue last.
+
+> 🟠 **Orange**  “I saw Blue near the Reactor, then moved off to the hall.”<br>
+> 🩷 **Pink**  “I was at the Reactor.”
+
+So we asked Orange which vent they cleaned and whether they saw Pink. “I cleaned the west vent.”
+
+[Read the chat](docs/last-sighting.jpg) · [See the follow-up](docs/west-vent.jpg)
+
+<details>
+<summary><strong>Orange or Pink? Make your pick, then reveal the vote.</strong></summary>
+
+We voted Orange. [Two votes for Orange, one for us](docs/final-vote.jpg).
+
+**Pink won.** Orange was a Crewmate. The scorecard showed zero tasks complete, even after that story about cleaning the vent.
+
+[See the final roles](docs/final-result.jpg) · [Try the same lineup](https://tierneyjunior.github.io/AmongUs-AI/?crew=1-3#preview)
+
+</details>
+
+<a id="last-call"></a>
+<details>
+<summary><strong>What happens with 14 bots? See the last vote.</strong></summary>
+
+In a separate game with 15 players, we died after the fourth meeting. The guests kept arguing. With four players left, Orange went after Banana.
+
+> 🟠 **Orange** “Banana's skulking again.”<br>
+> 🍌 **Banana** “rose had wires, i saw it.”<br>
+> 🟠 **Orange** “Banana's been dodging since the start.”
+
+Nobody got ejected. Cyan died next. With three left, **Orange voted for Lime**. Banana sided with Lime. They sent Orange out the airlock, 2–1.
+
+**Orange got it right.** Lime was the Impostor and won with ten kills.
+
+| The last vote | The winner |
+| --- | --- |
+| [![Orange voted for Lime. Banana and Lime voted for Orange.](docs/last-call.jpg)](docs/last-call.jpg) | [![Lime wins as the Impostor with ten kills.](docs/lime-wins.jpg)](docs/lime-wins.jpg) |
+
+[Plan a full lobby](https://tierneyjunior.github.io/AmongUs-AI/?crew=1-14#preview)
+
+</details>
+
+[![Earlier footage of guests joining a lobby and discussing a report](docs/preview.gif)](docs/Orbital.mp4)
+
+[Watch 21 seconds of gameplay](docs/Orbital.mp4) · Recorded in an earlier private game.
+
+## How does the mod work?
+
+A **mod** is an add-on for a game. **Endless Host Roles**, or EHR, adds roles and settings to Among Us. **EHR AI** adds computer players, also called bots. You host a private game and decide how many to invite. Leave seats open for friends or play on your own with up to 14 guests.
+
+**This build is for Windows x64, Among Us PC build 7784, EHR 8.1.2 and The Skeld in Standard mode.** Use **Local → Classic** only. Tell everyone there will be AI guests before they play. Public and Online matchmaking are unsupported.
 
 <a id="install"></a>
 
-## Install Cockpit
+## Put the mod in your game
 
-A **mod** is an add-on that changes a game. This setup uses two of them.
+You need two add-ons. **Endless Host Roles** gives you the extra roles. **EHR AI** adds the guests. If you already see **EHR 8.1.2** on your main menu and **7784** next to the game version, skip the box below.
 
-- **Endless Host Roles (EHR)** adds roles and settings to Among Us.
-- **EHR AI** lets you fill empty seats with computer players, often called bots. They walk around, do tasks, use abilities, report bodies and vote. Each keeps its own notes about what it saw.
-
-**Ollama** is an optional app that runs a language model on your PC. A language model is a program that can write chat messages and help bots make decisions. Skip it for your first game. The bots can play silently.
+Use a **copy** of your licensed game so you can go back easily. Windows saves and settings can still be shared between copies. Back them up first.
 
 <details>
-<summary><strong>First mod? Click here to set up EHR in a copy of your game.</strong></summary>
+<summary><b>First mod? Start here to get Endless Host Roles working.</b></summary>
 
-1. Close Among Us. In your Steam Library, right-click **Among Us → Manage → Browse local files**. This opens the folder containing `Among Us.exe`. Windows may hide the `.exe` ending.
-2. Make a new folder such as `C:\Games\Among Us EHR`. **Copy** all the files and folders from the game folder into it. Leave the originals where they are.
-3. Open the [official EHR 8.1.2 download page](https://github.com/Gurge44/EndlessHostRoles/releases/tag/v8.1.2). Under **Assets**, choose the Windows Steam package for this Steam example. You need the full ZIP, including the mod loader.
-4. Right-click the ZIP and choose **Extract All**. Copy the extracted contents into your **new game copy**. Open that folder and check that `BepInEx` and `Among Us.exe` sit side by side.
-5. Open `Among Us.exe` from that copy. The first start can take several minutes. Look for **EHR 8.1.2** on the main menu. Once you see it, quit the game and exit Steam. If you only see the ordinary menu, check the folder layout before continuing.
+1. Close Among Us. In your Steam Library, right-click **Among Us → Manage → Browse local files**. Look for **Among Us.exe**. Windows may hide the ending.
+2. Make a new empty folder. Copy everything from the game folder into it. Leave the originals where they are.
+3. Get [Endless Host Roles 8.1.2](https://github.com/Gurge44/EndlessHostRoles/releases/tag/v8.1.2). Scroll down to **Assets**. For the Steam example, download **`EHR.v8.1.2_Steam_Epic-Games_Microsoft-Store.zip`**. It includes the files needed for a first install. The single DLL is for people who already have the loader.
+4. Right-click the downloaded ZIP, select **Extract All**, then copy its contents into your new game copy. Open **Among Us.exe** there. The first launch can take a few minutes.
+5. Look at the main menu. The bar at the top should say **EHR 8.1.2**. The small text near the bottom should include **build num: 7784**. Quit the game. If either number differs, [check compatibility](SUPPORT.md#versions) before continuing.
 
 </details>
 
-1. **Quit the game.** Use a separate copy that already opens with EHR 8.1.2. Back up your settings first. Game copies share Windows saves.
-2. **[Download the Cockpit ZIP](https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.4-cockpit/EHR-AI-0.4.0-beta.4-Cockpit-drop-in.zip)** and choose **Extract All**. Copy both **BepInEx** and **EHR-AI** into the folder containing `Among Us.exe`. Merge folders. If Windows asks to replace a file, cancel and check for an older installation.
-3. **Double-click `Among Us.exe`.** If Python or .NET is missing, close the game and run `EHR-AI/Setup.cmd` once. It can help install [Python 3.13 x64](https://www.python.org/downloads/windows/) and [.NET 8 Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
+### Add EHR AI to your working EHR copy
 
-```text
-Your EHR game copy
+1. Close Among Us. If upgrading from Cockpit, [move the old mod aside](SUPPORT.md#remove) first.
+2. Download [EHR-AI-1.0.0-Windows-x64.zip](https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip). Wait for it to finish, then right-click the ZIP and choose **Extract All**. The downloads called **Source code** are for programmers.
+3. Open the extracted folder. Copy **BepInEx** and **EHR-AI** into the same folder as **Among Us.exe**. Windows can merge the folders. If it asks to replace files, cancel and [check the installation](SUPPORT.md).
+4. Open **Among Us.exe** in that folder. Everything else happens in the game.
+
+Look for the yellow **EHR AI** ticket in the left menu. It opens the **Crew Wanted!** sign. Tap the red helmet for a surprise, or choose **How to play** for the first three steps. Press **Play** or the minus button to put the sign away. The blue **GitHub** ticket opens [TierneyJunior/AmongUs-AI](https://github.com/TierneyJunior/AmongUs-AI). The bottom-left GitHub button belongs to Endless Host Roles.
+
+~~~text
+Your working game copy
 ├── Among Us.exe
 ├── BepInEx
 │   └── plugins
+│       ├── EHR.dll
 │       └── EHRAI.PrivateHost.dll
 └── EHR-AI
-    ├── Setup.cmd
-    ├── attach.py
-    └── Runtime
-```
-
-Already using the separate launcher? Follow the [original beta.4 guide](LAUNCHER.md) for that edition. Only run one controller at a time.
+    ├── Engine
+    ├── Runtime
+    └── Read me.txt
+~~~
 
 <a id="play"></a>
 
-## Play your first round
+## Play your first match
 
-1. Choose **Play → Local → Classic**. Host **The Skeld** in **Standard** mode.
-2. Open **Edit → Roles Settings → Impostors**. If all roles are at zero, set one Impostor to **100%** so the round can start properly.
-3. Open **Edit → helmet**. Pick **3** and press **Add & run**. Wait for **3 AI ready** and **4 of 15 seats**, including you. Close Edit and press **Start**.
-4. Choose **Play Again** for another round. To stop, use **End AI session** in the lobby. Restart the game to begin a fresh AI session. Sessions last up to two hours.
+<img align="right" width="110" src="docs/EHR-AI.png" alt="Red helmet with a mint ring">
 
-<a id="chat"></a>
+1. Go to **Play → Local → Classic** and host on **The Skeld**. Use **Standard** mode. If all roles are off, set one Impostor to **100%** in the role settings.
+2. Click **Edit**, find the **red helmet** next to Game Settings and choose **Start built-in AI**. Wait for the controls to appear.
+3. Choose **3**, press **Add & run** and wait for the three guests to join. You now have four players. Go **Back**, close Edit and press **Start**.
+4. Choose **Play Again** after a match. Open the helmet and choose **Last round** for a summary. **Model choices** shows how many guest votes and completed trips the model chose. When you’re done, open the helmet and choose **End crew → End session**. This removes the AI guests.
 
-## Give the bots a voice
-
-Install [Ollama for Windows](https://ollama.com/download/windows) and open it. Open **PowerShell** from the Windows Start menu. Paste each command below and press Enter. Wait for the first download to finish before starting the second.
-
-```powershell
-ollama pull qwen3:0.6b
-ollama pull qwen3:4b
-```
-
-These download two models and need extra disk space and memory. The smaller model helps with movement and votes. The larger one can write chat messages. With only the smaller model, guests stay silent.
-
-Restart the game. In the lobby, open **Edit → helmet → Models & voting** while paused. Choose **Qwen 4B** for lobby and meeting chat if available. Bots can bluff, repeat themselves or get details wrong.
+**Missing helmet or “Lobby message waiting”?** Close Edit with the **X** and check the message in the lobby. If EHR asks to clear old logs, choose **No** to keep them. Open Edit again.
 
 <details>
-<summary><strong>Personalities, memory and optional cloud models</strong></summary>
+<summary><b>Show me where to click</b></summary>
 
-Hold **Shift** the first time you click the helmet to open Crew settings. Choose a personality for each seat or leave it on Default. Ask everyone before enabling memory, replays, spectator tools or cloud models. Cloud services can receive chat and observations and may charge for requests. Keep logs and replays private.
+**1. Find the yellow ticket** under Play. The sign is optional. Choose Play to open the normal game menu.
+
+[![Yellow EHR AI ticket just below Play, with the Crew Wanted sign open](docs/crew-ticket.jpg)](docs/crew-ticket.jpg)
+
+**2. Open Edit in your Local lobby.** The small red helmet is to the right of “Game Settings”. Select the green **Start built-in AI** button.
+
+[![The red helmet next to Game Settings opens a green Start built-in AI button](docs/helmet.jpg)](docs/helmet.jpg)
+
+**3. Add your first three guests.** Seeing “Paused” here is normal. **Add & run** starts the crew. Wait for the amber seats to turn mint before starting the match.
+
+[![The guest counter is set to three, with Add and run on the right](docs/add-guests.jpg)](docs/add-guests.jpg)
 
 </details>
 
-## Help and downloads
+| If you want to… | Use the helmet |
+| --- | --- |
+| Keep a seat open for a friend | Select one fewer guest before adding them |
+| Give a guest a different personality | Before starting a crew, open **Crew profiles**, choose a guest and click the style |
+| Turn off small talk in the lobby | Switch **Lobby chat** off |
+| Change a model or the voting period | **Pause → Models & voting** |
+| Let everyone finish voting in silence | Use **Quiet vote** with just you and the bots |
+| Remove a guest | **Pause → Remove…**, choose a number, then resume |
+| Try a different engine | End the session and choose another crew in the same menu |
 
-- [Troubleshooting and removal](SUPPORT.md) · [Report a bug](https://github.com/TierneyJunior/AmongUs-AI/issues)
-- [Cockpit test results](RELEASE.md) · [Checksums](cockpit/SHA256SUMS.txt) · [Build Cockpit from source](cockpit/release/dropin/BUILD.md)
-- [Original launcher](LAUNCHER.md) · [Base source](source/README.md) · [Base checksums](SHA256SUMS.txt)
+<details>
+<summary><strong>How can I tell which decisions came from the AI?</strong></summary>
 
-## License and credits
+Choose **Play Again → Edit → red helmet → Last round**. Here’s a match with 14 guests. Click a picture to see it full size.
 
-**EHR AI was created by [TierneyJunior](https://github.com/TierneyJunior)** so friends can play together even when they don’t have a full lobby. The host chooses how many computer players to add and how many seats to save for friends.
+| Last round | Model choices |
+| --- | --- |
+| [![Last round shows confirmed guest actions and how many guests spoke](docs/last-round.jpg)](docs/last-round.jpg) | [![Model choices shows how many votes and completed trips the model chose](docs/model-choices.jpg)](docs/model-choices.jpg) |
 
-Thanks to [Gurge44 and the Endless Host Roles contributors](https://github.com/Gurge44/EndlessHostRoles) for the mod that EHR AI builds on.
+A guest can speak more than once. The number of trips counts destinations reached. The mod steers each step and handles urgent decisions while the model thinks.
 
-Original EHR AI contributions use [GPL-3.0-only](LICENSE). See [notices](NOTICE), the [EHR license](source/release/beta/EHR-LICENSE.txt) and [Hazel license](source/successor/third_party/impostor-hazel/LICENSE). Supply your own game, EHR installation and any model weights.
+</details>
+
+<a id="voices"></a>
+
+## How do the bots talk?
+
+**AI** means artificial intelligence. Here it means a computer program that writes chat messages and helps each guest decide where to go and how to vote. The included model is called **Qwen**. Pick **Start built-in AI** to use it. Qwen runs on your PC and needs no separate account, subscription or download.
+
+Suppose the lights go out and someone calls a meeting. Ask **“Who was near Electrical?”** in chat. If Blue says they saw two players together, follow up with **“Blue, which way did they go?”** You can also use a guest’s name, like **EHRAI05**. Everyone can read the conversation and jump in.
+
+Each guest has a separate memory. Some stay quiet, some challenge another player’s story, and even a crewmate can bluff. A guest can also get a detail wrong. Listen for a second account before voting.
+
+A guest can make a private plan during a meeting and try to carry it out afterward. Its own vote can influence where it heads next. Try inviting the group to meet you in MedBay. Each guest can decide whether to go. Seeing someone earlier gives the guest a place to check. Following that player needs a fresh sighting.
+
+One copy of Qwen handles requests from all your guests. While it thinks, the game keeps moving. The mod handles each step, and local rules can pick the next action if a reply comes too late. Leave time for discussion, especially in a full room. If you're playing solo, try **Pause → Models & voting → Quiet vote** before the game. If a guest still needs to vote when time runs out, chat closes and a separate ballot opens for up to 75 seconds. Votes already cast still count.
+
+**Silent bots** use rules to play without conversation. Try this if your PC struggles with Qwen. **Ollama** is another app that can run AI on your PC. You can ignore **My Ollama** unless you've already set it up.
+
+Memory across games and saving replays both start off. Ask everyone before enabling either. With **Memory** on, try asking a returning guest how many tasks they finished last game. They can recall their own counts and a room they visited. Keep local records private. See [privacy, removal and troubleshooting](SUPPORT.md).
+
+## About the project
+
+Created by [TierneyJunior](https://github.com/TierneyJunior) for private game nights. Thanks to [Gurge44 and the Endless Host Roles contributors](https://github.com/Gurge44/EndlessHostRoles). [Test results and limits](RELEASE.md) · [Source and rebuild guide](source/README.md) · [Checksums](SHA256SUMS.txt) · [License](LICENSE) · [Credits](NOTICE)
+
+Read Innersloth’s [Mod Policy](https://www.innersloth.com/among-us-mod-policy/) and [Terms of Use](https://www.innersloth.com/terms-of-use-for-the-games/), especially sections 9 and 11. This is an unofficial project. We have no specific approval for automated guests.
+
+Original EHR AI code uses GPL-3.0-only. Third-party components have their own terms. The download includes no game or EHR installation.
 
 This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.

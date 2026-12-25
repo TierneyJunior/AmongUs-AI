@@ -17,14 +17,14 @@ NAME = 'Among Us.exe'
 HELPER = 'EHRAI.PrivateHost.dll'
 PLUGIN = 'BepInEx/plugins/' + HELPER
 KIT = Path(__file__).absolute().parent
-ROOT = Path(os.environ['LOCALAPPDATA']) / 'EHR-AI' / 'Beta-20261201'
+ROOT = Path(os.environ['LOCALAPPDATA']) / 'EHR-AI' / 'Cockpit-1'
 GAME = ROOT / 'Game'
 TASKS = ROOT / 'Sessions'
 PROFILE = Path(os.environ['USERPROFILE']) / 'AppData/LocalLow/Innersloth/Among Us'
 REGISTRY = r'Software\Innersloth\Among Us'
 OWNER = ROOT / 'active-helper.json'
 TARGET = 'PC 2026.12.1 / EHR 8.1.2'
-SPEC = '0.4.0-beta.4'
+SPEC = '1.0.0'
 CONFIG = (
     'BepInEx/config/BepInEx.cfg', 'BepInEx/config/com.gurge44.endlesshostroles.cfg',
     'BepInEx/config/at.duikbo.regioninstall.cfg',
@@ -136,7 +136,8 @@ def check_kit():
     files = marker['files']
     require(len(files) in range(25, 500) and
             {'start_private.py', 'game_session.py', 'safe_copy.py', 'build/candidate.json',
-             'build/helper/' + HELPER, 'bot/private_panel.py', 'game-profile.json'} <= files.keys(),
+             'bot/private_panel.py', 'game-profile.json'} <= files.keys() and
+            (marker.get('edition') == 'cockpit' or 'build/helper/' + HELPER in files),
             'Incomplete controller package.')
     for rel, value in files.items():
         file = child(KIT, rel)

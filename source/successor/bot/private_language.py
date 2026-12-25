@@ -10,7 +10,7 @@ from private_destinations import DestinationDesk
 from private_decisions import DecisionDesk, MEETING_SECONDS
 from private_lobby import LobbyDesk
 
-from private_models import (FAST, WRITER, INSTRUCT, INSTRUCT_DIGEST, MODELS, LFM_NAMES, MIXED,
+from private_models import (BUILTIN, FAST, WRITER, INSTRUCT, INSTRUCT_DIGEST, MODELS, LFM_NAMES, MIXED,
                             Channel, Warmup, inventory, local_models, voice_options)
 
 PACING = {'calm': 2.8, 'social': 1.95, 'lively': 1.42}
@@ -85,12 +85,20 @@ class LanguageDesk:
         self.pace = 'lively'
         self.next_message = 0.
         self.warmup = None
-        self.live_inventory = executor is None and type(installed) is dict
+        self.embedded = getattr(orbit, 'engine', None) is not None
+        if name == BUILTIN and not self.embedded:
+            raise ValueError('Built-in engine unavailable')
+        if self.embedded and (installed or name not in (BUILTIN, 'off', '')):
+            raise ValueError('Cannot mix local runners')
+        self.live_inventory = not self.embedded and executor is None and type(installed) is dict
         # A missing model never triggers a pull. Hybrid can run with the one
         # model present. A specific choice never silently changes to another.
         present = [n for n in (FAST, WRITER) if n in installed and name in ('hybrid', n)]
         self.installed = installed
         self.options = voice_options(installed)
+        if name == BUILTIN:
+            present = [BUILTIN]
+            self.options = (BUILTIN,)
         if memory and not continuing and present and present[0] == FAST and min(memory()) < 5500 << 20:
             present = [FAST]
             self.options = ()
@@ -122,18 +130,19 @@ class LanguageDesk:
                 return runtimes[model]
             self.budgets[model] = budget = budget or PromptCache(memory)
             budget.between_meetings = self.live_inventory and model in (WRITER, meeting_voice or default_voice)
-            profile = ModelProfile(model, 'quality', 1536 if model == FAST else 4096, True,
+            profile = ModelProfile(model, 'quality', 1536 if model in (FAST, BUILTIN) else 4096, True,
                                    context_tokens=1280, output_tokens=72)
-            # Only a meeting line on a large writer can request the longer
-            # lease. Lobby, route and ballot tickets retain their own limits.
-            ceiling = MEETING_SECONDS if model in (INSTRUCT, WRITER) else 9.5
+            # One shared CPU runner. A full room may leave the game in
+            # the foreground throughout a turn. Only a public discussion
+            # gets the longer lease. The game clock always wins.
+            ceiling = MEETING_SECONDS if model in (INSTRUCT, WRITER, BUILTIN) else 9.5
             limits = Limits(enabled=True, max_actors=14, max_queued=14, max_queued_per_actor=1,
                             max_inflight=1, max_request_bytes=4096, max_actor_bytes=8192,
                             max_total_bytes=65536, max_result_bytes=384,
                             max_request_seconds=ceiling+.5, max_inference_seconds=ceiling)
             worker = SharedModelRuntime(limits=limits, profiles=[profile], installed_models=(model,),
                                         clock=clock, executor=executor, seat_router=orbit.route if orbit else None,
-                                        inventory_check=check if type(installed) is dict and executor is None else None,
+                                        inventory_check=check if self.live_inventory else None,
                                         keep_alive_policy=budget if executor is None else None)
             runtimes[model] = worker
             self.workers.append(worker)
@@ -163,12 +172,15 @@ class LanguageDesk:
             for worker in self.workers:
                 worker.close(timeout=1.)
             raise
-        self.routes = DestinationDesk(self.worker, clock)
+        self.routes = DestinationDesk(self.worker, clock, embedded=self.embedded)
         self.decisions = DecisionDesk(self.worker, clock, voice=self.voice, channel=self.meeting_channel,
                                       busy=self.busy, seconds=9.5 if self.writer != FAST or self.meeting_channel else 5.,
-                                      instruct_votes=self.writer == INSTRUCT, memory=memory)
+                                      instruct_votes=self.writer == INSTRUCT, memory=memory, embedded=self.embedded)
         self.lobby = LobbyDesk(self.lobby_channel.engines[0] if self.lobby_channel else None, clock,
-                               channel=self.lobby_channel, busy=self.busy, seconds=9.5)
+                               channel=self.lobby_channel, busy=self.busy, seconds=9.5, embedded=self.embedded,
+                               rematch_room=getattr(orbit, 'rematch_room', None),
+                               rematch_counts=getattr(orbit, 'rematch_counts', None),
+                               saved_round=getattr(orbit, 'saved_round', None))
 
     def warm(self):
         """Use early lobby time. Cold starts remain functional if this is skipped."""
@@ -193,7 +205,7 @@ class LanguageDesk:
     def controls(self):
         # Only the local controls need the inventory. Don't put a list of
         # unrelated models installed on this PC in the session receipts.
-        mask = 1
+        mask = 17 if self.embedded else 1
         for index, tag in enumerate((FAST, WRITER), 1):
             if tag in self.installed:
                 mask |= 1 << index

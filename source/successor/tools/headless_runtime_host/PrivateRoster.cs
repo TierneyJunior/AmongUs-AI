@@ -42,7 +42,8 @@ internal sealed class PrivateRoster : IDisposable
         if (!room.Valid(now, pid))
         {
             bool ended = room.Phase == RoomPhase.Closed && room.Version == Room.WireVersion &&
-                room.Pid == pid && room.Host == host && room.Tick >= lastSeen && room.Tick <= now;
+                room.Pid == pid && room.Host == host && room.Session == session &&
+                room.Tick >= lastSeen && room.Tick <= now;
             // With active connections the participants enforce their own
             // deadlines, including the longer Play Again transition. Even an
             // empty, paused panel must release its session if the host exits.

@@ -85,7 +85,14 @@ def _compile():
     if (len(roles) != 441 or set(roles) != kinds('main', 'ghost') or len(modifiers) != 112 or
             set(modifiers) != kinds('addon', 'status') or any(not effect for effect in modifiers.values())):
         raise ValueError('Incomplete Classic playbook')
-    return roles, modifiers, kinds('ghost')
+    # Keep the historical contracts and their upstream pin intact. The
+    # following two additional capabilities are from the 8.1.2 host.
+    # Upstream references and file digests are listed in the build guide.
+    roles['Tundra'] = Strategy('Tundra', 'coven', True, 'hunt', (Clause('strike','lone','prey'),),
+        'bloc', 'Freeze a lone opponent. Keep allies away from an empowered attack.', False, '')
+    roles['Influencer'] = Strategy('Influencer', 'crew', False, 'guard', (Clause('guide','close','trust'),),
+        'defend', 'Send an available picture to a living player through Spirit Guide.', False, '')
+    return roles, modifiers, kinds('ghost') | {'Influencer'}
 
 
 ROLES, MODIFIERS, GHOSTS = _compile()

@@ -112,7 +112,8 @@ internal sealed record RoomLimit(float Left, float Right, float Bottom, float To
 }
 internal sealed record WalkSurface(float X, float Y, int Sequence, int Axes, float Speed,
     int Stable, int Queue, int DurationMs, string Floor = "", float FixedSeconds = .02f,
-    int Lengths = 0, int Separating = 0, RoomLimit? Restricted = null, int Approach = 0)
+    int Lengths = 0, int Separating = 0, RoomLimit? Restricted = null, int Approach = 0,
+    bool Parked = false)
 {
     internal const int MaxTenths = 12;
     internal int FinalHundredths(int bit)
@@ -179,12 +180,25 @@ internal sealed record OwnPowers(string Role, string[] Modifiers, string Faction
     bool Tasks, bool Kill, bool Sabotage, bool Vent, bool Report, bool Pet, bool AbilityReady,
     float Charges, float Cooldown, float Range, bool Shifted, bool Invisible, bool Immobile,
     string Ghost, TeamMember[] Allies, string Notice, PersonalOptions Options);
+// Only this guest's stationary playback buffer. This is never a walk
+// permit, a task surface, or part of the model's player observation.
+internal sealed record WaitingTail(ushort Sequence, short Count, float X, float Y)
+{
+    // Receiver sometimes keeps copies of the last position after playback stops.
+    // A closed loop with one travelling point is NOT a stopped receiver.
+    internal static bool AtRest(long heldMs, int count, float speedSquared, float transformGap,
+        float maxDistance) =>
+        heldMs >= 625 && count is >= 2 and <= MotionSample.RefillWindow &&
+        speedSquared is >= 0 and <= .0001f && transformGap is >= 0 and < .01f &&
+        maxDistance is >= 0 and <= .004f;
+}
+
 internal sealed record MatchView(long Tick, long Round, uint Ship, int Phase, int Host,
     Identity Actor, long Revision, long Life, uint Physics, bool Dead, bool Ready, bool InVent,
     int Inside, string Area, int Color, float X, float Y, WalkSurface? Walk, OwnPowers? Powers,
     Encounter[] Nearby, BodyMarker[] Bodies, Duty[] Tasks, Passage[] Vents, Crisis[] Alarms,
     Station? Button, Debate? Meeting, bool CanSabotage, int Reported, int Errors, UseState? Uses = null,
-    CameraConsole? Cameras = null)
+    CameraConsole? Cameras = null, WaitingTail? Waiting = null)
 {
     internal bool Valid(Room room, Identity id, long now) =>
         Tick > 0 && now >= Tick && now - Tick <= 600 && Actor == id && id.Valid(room.Host) &&

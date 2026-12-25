@@ -21,7 +21,12 @@ with tempfile.TemporaryDirectory() as folder:
     orbit.finish(o.HOME)
     page=(o.HOME/'replay-1.html').read_text('utf8')
     assert '</script>skip' not in page and 'check Admin' in page and 'skip' in page
+    assert orbit.rematch_counts(1,slot)==(3,0,1)
     new=o.Orbit({})
+    assert new.saved_round(slot)==('',(3,0,1))
+    assert new.saved_round('guest-002') is None
+    with patch.dict(new.cfg,remember=False):
+        assert new.saved_round(slot) is None
     def request(actor):
         mem=NS(data=b'',owner=NS(scope=NS(actor=actor+'-abc-1',round='2-1')))
         msgs=[dict(role='system',content='test')]
@@ -29,7 +34,12 @@ with tempfile.TemporaryDirectory() as folder:
         return msgs[0]['content'],response
     with patch.object(o,'local_ids',return_value={'local'}),patch.object(o,'studio',return_value={'choices':[{'message':{'content':'{"reply":"ok"}'}}]}):
         msg,res=request(slot)
-        assert '[3, 0, 1]' in msg and res=={'reply':'ok'}
+        assert res=={'reply':'ok'}
+        # A lobby question reads the seat's record explicitly. Ordinary
+        # inference must be identical with or without the persisted history.
+        with patch.object(new,'history',{}):
+            assert new.saved_round(slot) is None
+            assert request(slot)==(msg,res)
         other,result=request('guest-002')
         assert '[3, 0, 1]' not in other and result is None
     print('Passed: opt-in, completed rounds, HTML escaping, persisted counters, seat isolation and simulated local provider.')

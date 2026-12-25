@@ -14,8 +14,55 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'bot'))
 from independent_runtime import IndependentRuntimeConfig, IndependentRuntimeSession, IndependentRuntimeError
 
 
+def completed_choices():
+    from tempfile import TemporaryDirectory
+    from private_match import Journal
+    with TemporaryDirectory() as root:
+        journal = Journal(Path(root)/'results', {})
+        frame = dict(slot='one',generation=1,round=1,phase='playing',status='ready',owned=True,
+                     fault='',occupied=3,capacity=15,ready_requested=True)
+        def receive(kind, action, outcome='confirmed'):
+            entry = dict(round=1, action=action, kind=kind, tick=1, outcome=outcome,
+                         detail='arrival' if kind in ('roam','to_task') else '')
+            journal.observe(dict(frame,events=[entry]))
+        def propose(kind, action, source):
+            journal.record(frame['slot'],round=1,action=action,kind=kind,source=source,
+                           event='ballot' if kind=='vote' else 'destination',outcome='queued')
+        try:
+            receive('ready',0,'sent')
+            propose('vote',1,'qwen')
+            receive('vote',1,'blocked')
+            propose('vote',2,'deadline')
+            receive('vote',2)
+            propose('vote',3,'qwen')
+            receive('vote',3)
+            propose('roam',4,'model')
+            receive('move',4)
+            receive('roam',4)
+            propose('to_task',5,'plan')
+            receive('to_task',5)
+            propose('roam',6,'model')
+            receive('roam',6,'cancelled')
+            propose('roam',7,'model')
+            frame['generation'] += 1
+            receive('roam',7)
+            receive('task',8)
+            receive('chat',9)
+            receive('chat',10)
+            frame['slot'] = 'unfinished'
+            receive('chat',11)
+            receive('vote',12)
+            assert journal.debrief() == (0,)*10
+            frame['slot'] = 'one'
+            receive('end',13)
+            assert journal.debrief() == (1,1,1,2,2,0,1,1,3,2)
+        finally:
+            journal.log.close()
+    print('PASS last round model choices, separate motion, stale generation, fallback and unfinished guests')
+
+
 def controls():
-    from private_ingame import LocalControls, REQUEST, STATUS, selection
+    from private_ingame import LocalControls, REQUEST, STATUS, RECAP, LANE_SIZE, selection
     from types import SimpleNamespace
     from threading import Event
     from queue import Queue
@@ -49,24 +96,37 @@ def controls():
     op.executing.clear()
     channel = LocalControls(543, str(uuid4()))
     assert not channel.opened()
-    with mmap.mmap(-1, 256, tagname=channel.name) as lane:
+    with mmap.mmap(-1, LANE_SIZE, tagname=channel.name) as lane:
         try:
             now = channel.k.GetTickCount64()
             for seq, tick in ((1, now), (2, now - 1500), (4, now), (4, now)):
-                REQUEST.pack_into(lane, 0, seq, tick, 31, 2, 1, 5)
+                REQUEST.pack_into(lane, 0, seq, tick, 31, 3, 1, 5)
                 assert channel.tick(op, room, 1800)
             seq, at, ack, session, *values = STATUS.unpack_from(lane, 64)
             assert seq == 8 and ack == 4 and session == 31 and values[15:17] == [2, -1] and values[10:12] == [1, 2]
-            assert values[0] == 2 and values[17:22] == [15, 3, 36, 1, 2]
+            assert values[0] == 3 and values[17:22] == [15, 3, 36, 1, 2]
             assert [item.rstrip(b'\0') for item in values[-2:]] == [b'LFM 1.2B', b'Mixed']
-            assert STATUS.size <= 256-64 and calls == ['add-run 5']
+            assert STATUS.size + RECAP.size == LANE_SIZE-64 == 208 and calls == ['add-run 5']
             for n, (button, value) in enumerate(((10, 2), (11, 0), (12, 0)), 3):
-                REQUEST.pack_into(lane, 0, n*2, now, 31, 2, button, value)
+                REQUEST.pack_into(lane, 0, n*2, now, 31, 3, button, value)
                 assert channel.tick(op, room, 1800)
             assert calls[1:] == ['voice lobby_voice 2', 'voice meeting_voice 0', 'remember']
+            recap = (1, 3, 11, 9, 4, 2, 3, 3, 16, 6)
+            op.current['debrief'] = recap
+            REQUEST.pack_into(lane, 0, 14, now, 31, 2, 1, 1)
+            assert channel.tick(op, room, 1600) and len(calls) == 4
+            assert RECAP.unpack_from(lane, 232) == recap
+            for index, value in [(1,15), (3,2), (6,4), (7,5), (8,5), (9,-1)]:
+                wrong = list(recap)
+                wrong[index] = value
+                op.current['debrief'] = tuple(wrong)
+                assert channel.tick(op, room, 1600)
+                assert not any(RECAP.unpack_from(lane, 232))
+            op.current['debrief'] = recap
             from time import monotonic
             op.current.update(return_since=monotonic()-47, lobby=False)
             assert channel.tick(op, None, 1600) and 51 <= STATUS.unpack_from(lane, 64)[20] <= 53
+            assert not any(RECAP.unpack_from(lane, 232))
             op.current = dict(stage='stopped', stop_reason='return-timeout')
             assert channel.tick(op, None, 0) and STATUS.unpack_from(lane, 64)[20] == -2
             from private_match import Operator
@@ -341,4 +401,5 @@ if __name__ == '__main__':
         views(Path(sys.argv[2]).resolve(strict=True))
     else:
         controls()
+        completed_choices()
         asyncio.run(main(Path(sys.argv[1]).resolve(strict=True)))

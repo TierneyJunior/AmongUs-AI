@@ -129,6 +129,8 @@ public sealed partial class PrivateHostPlugin
         private int motionFrame;
         private MatchView motionView;
         private Vector2 motionAnchor;
+        private int waitingSequence, waitingCount;
+        private long lastMotionTick;
         private int errors, step;
         private long noViewSince, nextWarning, heldSince, nextMotionNotice;
         private bool observedInVent;
@@ -214,6 +216,7 @@ public sealed partial class PrivateHostPlugin
                 ventExitAt = 0;
                 lastPage = 0;
                 motionView = null;
+                heldSince = lastMotionTick = 0;
                 ForgetMotion();
             }
             var pos = p.NetTransform.body.position;
@@ -230,14 +233,26 @@ public sealed partial class PrivateHostPlugin
                 ventExitAt = 0;
             }
             if (hold is not ("unsettled-queue" or "velocity" or "transform")) heldSince = 0;
-            else if (heldSince == 0 || Vector2.Distance(motionAnchor, pos) > .02f)
+            else if (heldSince == 0 || room.Tick - lastMotionTick is < 0 or > 180 ||
+                Vector2.Distance(motionAnchor, pos) > .003f ||
+                waitingSequence != p.NetTransform.lastSequenceId ||
+                waitingCount != (p.NetTransform.incomingPosQueue?.Count ?? -1))
             {
                 // An occupied queue is expected during a continuous walk.
                 // Diagnose only a queue that isn't actually moving the body.
+                waitingSequence = p.NetTransform.lastSequenceId;
+                waitingCount = p.NetTransform.incomingPosQueue?.Count ?? -1;
                 motionAnchor = pos;
                 heldSince = room.Tick;
             }
-            else if (room.Tick - heldSince >= 2300 && room.Tick >= nextMotionNotice)
+            bool parked = false;
+            WaitingTail waiting = null;
+            if (hold == "unsettled-queue" && heldSince > 0 && room.Tick - heldSince >= 625)
+            {
+                waiting = TailAtRest(p, pos, room.Tick - heldSince, out parked);
+                if (parked) movable = true;
+            }
+            if (heldSince > 0 && room.Tick - heldSince >= 750 && room.Tick >= nextMotionNotice)
             {
                 // No coordinates or role data. Report a persistent local wait
                 // without changing clearance or accepting the interrupted step.
@@ -251,10 +266,13 @@ public sealed partial class PrivateHostPlugin
                     int count = queued.Count;
                     float gap = Vector2.Distance(pos, queued.Peek());
                     string head = gap < .01f ? "at-rest" : gap < .1f ? "near" : "distant";
-                    detail += $", {count} samples, head {head}";
+                    string state = parked ? "parked" : waiting != null ? "trailing" :
+                        p.NetTransform.body.velocity.sqrMagnitude > .0001f ? "velocity" : "unverified";
+                    detail += $", {count} samples, head {head}, {state}";
                 }
                 events?.LogInfo($"Private motion wait for slot {index + 1} ({detail})");
             }
+            lastMotionTick = room.Tick;
             if (movable && !dead) SurveyFloor(p, room.Round);
             if (movable) Sample(p, pos, room.Tick);
             else ForgetMotion();
@@ -303,7 +321,7 @@ public sealed partial class PrivateHostPlugin
             int inside = p.inVent ? Inside(p.PlayerId) : -1;
             step = 9;
             var signals = ReadRole(room, req, p, st, powers, nearby, debate);
-            var walk = movable && !asleep ? Surface(p, pos, room.Tick, dead, signals.Restricted) : null;
+            var walk = movable && !asleep ? Surface(p, pos, room.Tick, dead, signals.Restricted, parked) : null;
             var cameras = meeting ? null : Cameras(p, feet, shift, asleep || st.IsBlackOut || radius <= 0 ||
                 Array.IndexOf(powers.Modifiers, "Blind") >= 0, signals, walk);
             if (cameras?.Watching == true)
@@ -316,7 +334,8 @@ public sealed partial class PrivateHostPlugin
                 req.Actor, ++revision, life, p.MyPhysics.NetId, dead, ready, p.inVent, inside, area, color, pos.x, pos.y,
                 walk, powers, nearby, bodies, tasks, passages, alarms, button, debate, sab,
                 debate == null ? -1 : Array.Find(debate.Players, x => x.Reporter)?.Id ?? -1, errors,
-                ReadUse(p, powers, signals), cameras);
+                ReadUse(p, powers, signals), cameras,
+                !asleep && !signals.Hold && cameras?.Watching != true ? waiting : null);
             map.PublishMatch(index, view);
             motionView = view;
             step = 0;
@@ -353,6 +372,35 @@ public sealed partial class PrivateHostPlugin
             float speed = dead ? p.MyPhysics.GhostSpeed : p.MyPhysics.TrueSpeed;
             return new MotionSample(page.Revision, page.Life, ++motionFrame, n.lastSequenceId,
                 (short)queued, pos.x, pos.y, speed, Time.fixedDeltaTime, sweep ? axes : -1, lengths, separating, free);
+        }
+
+        // A short last packet can arrive after interpolation has gone idle.
+        // Read the last accepted position. Never dequeue, snap, or write to
+        // the host's transform. Only an unchanged, stopped buffer qualifies.
+        private static WaitingTail TailAtRest(PlayerControl p, Vector2 pos, long heldMs, out bool parked)
+        {
+            parked = false;
+            var n = p.NetTransform;
+            var queue = n.incomingPosQueue;
+            if (queue == null || queue.Count is < 2 or > MotionSample.RefillWindow ||
+                !(n.body.velocity.sqrMagnitude <= .0001f) ||
+                !(Vector2.Distance(pos, p.transform.position) < .01f) ||
+                !(Vector2.Distance(pos, queue.Peek()) < .01f)) return null;
+            var points = queue.ToArray();
+            if (points == null || points.Length != queue.Count) return null;
+            var last = pos;
+            float furthest = 0;
+            for (int i = 0; i < points.Length; ++i)
+            {
+                var next = points[i];
+                if (!(Vector2.Distance(last, next) <= .105f)) return null;
+                furthest = Math.Max(furthest, Vector2.Distance(pos, next));
+                last = next;
+            }
+            parked = WaitingTail.AtRest(heldMs, points.Length, n.body.velocity.sqrMagnitude,
+                Vector2.Distance(pos, p.transform.position), furthest);
+            if (parked) return null;
+            return new WaitingTail(n.lastSequenceId, (short)queue.Count, last.x, last.y);
         }
 
         private static string MovementHold(PlayerControl p, Vector2 pos, bool dead, bool lobby = false)
@@ -400,7 +448,7 @@ public sealed partial class PrivateHostPlugin
             last = now;
             ++ticks;
         }
-        private WalkSurface Surface(PlayerControl p, Vector2 pos, long now, bool dead, int forbidden)
+        private WalkSurface Surface(PlayerControl p, Vector2 pos, long now, bool dead, int forbidden, bool parked)
         {
             int axes = 0, lengths = 0, separating = 0, approach = 0;
             var avoid = dead ? null : RestrictedArea(forbidden);
@@ -412,7 +460,7 @@ public sealed partial class PrivateHostPlugin
             float speed = dead ? p.MyPhysics.GhostSpeed : p.MyPhysics.TrueSpeed;
             return new WalkSurface(pos.x, pos.y, sequence, axes, speed, ticks, p.NetTransform.incomingPosQueue.Count,
                 (int)Math.Min(now - since, int.MaxValue), dead ? "" : Floor(room: lastRound),
-                Time.fixedDeltaTime, lengths, separating, avoid, approach);
+                Time.fixedDeltaTime, lengths, separating, avoid, approach, parked);
         }
 
         private static bool ImpBasis(string basis) => basis is "Impostor" or "Shapeshifter" or "Viper" or "Phantom";

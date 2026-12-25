@@ -15,7 +15,7 @@ from independent_runtime import IndependentRuntimeConfig, IndependentRuntimeErro
 from private_crew import PrivateCrew
 from private_orbit import Orbit
 from private_language import LanguageDesk, MODELS, PACING
-from private_models import inventory, preset, restored
+from private_models import BUILTIN, inventory, preset, restored
 from private_player import Player, ROUTES
 from private_voice import ROLE_TEXT
 
@@ -40,8 +40,15 @@ def digest(path):
 def inspect_build(build):
     manifest = build / 'candidate.json'
     data = json.loads(manifest.read_text(encoding='utf-8-sig'))
+    if data.get('edition') == 'cockpit':
+        root = build.parents[1]
+        receipt = json.loads((root/'install.json').read_bytes())
+        helper = root.parent/'BepInEx/plugins/EHRAI.PrivateHost.dll'
+        data['helper'] = receipt['plugin'].upper()
+    else:
+        helper = build / HELPER
     if (data.get('privateMatch') != 5 or data.get('target') != TARGET or
-            data.get('status') != 'compiled-only' or digest(build / HELPER) != data['helper']):
+            data.get('status') != 'compiled-only' or digest(helper) != data['helper']):
         raise ValueError('Profile mismatch')
     dll = build / RUNTIME
     pinned = {Path(e['name']): e['sha256'] for e in data['outputs']}
@@ -74,6 +81,7 @@ class Journal:
         self.phases = {}
         self.stats = {}
         self.results = {}
+        self.model_actions = {}
         self.languages = {}
         self.previous_model = {}
         self.current_round = 0
@@ -88,6 +96,16 @@ class Journal:
         self.record('controller', event='start', **identity)
 
     def record(self, slot, **payload):
+        # At most one pending source per seat and kind, even if the
+        # event log is full. Never retain a vote label or destination.
+        if payload.get('event') in ('ballot','destination') and payload.get('outcome') == 'queued':
+            kind = 'vote' if payload['event'] == 'ballot' else payload.get('kind')
+            if (kind == 'vote' or kind in ROUTES) and slot in self.phases:
+                self.model_actions.pop((slot,kind), None)
+                source = payload.get('source')
+                model = source in (('qwen','lfm','other') if kind=='vote' else ('model','plan'))
+                if model and payload.get('action'):
+                    self.model_actions[slot,kind] = self.phases[slot][0], payload['round'], payload['action']
         if self.log.tell() > 12_000_000:
             self.dropped += 1
             return
@@ -126,6 +144,12 @@ class Journal:
                                         slot in self.results.get(number, {})):
                 row = self.stats.setdefault(number, {}).setdefault(slot, Counter())
                 row[f"{e['kind']}.{e['outcome']}"] += 1
+                key = slot, e['kind']
+                if (e['outcome'] in ('confirmed','blocked','cancelled','expired','unknown') and
+                        self.model_actions.get(key) == (f['generation'], number, e.get('action'))):
+                    del self.model_actions[key]
+                    if e['outcome'] == 'confirmed':
+                        row['model_votes' if e['kind']=='vote' else 'model_stops'] += 1
                 self.dirty.add(number)
                 if e['kind'] == 'binding' and e['outcome'] == 'confirmed':
                     self.returns.setdefault(number, {})[slot] = f['generation']
@@ -137,13 +161,31 @@ class Journal:
                 continue
             self.record(slot, event='action', **e)
 
+    def debrief(self):
+        # Called only while back in the lobby. Count confirmed actions from
+        # seats with their own end event. No current match, role or guest IDs.
+        number = max((n for n, group in self.results.items() if group and n in self.stats), default=0)
+        if not number:
+            return (0,) * 10
+        seats = [self.stats[number].get(s, {}) for s in self.results[number]]
+        def count(key):
+            return sum(s.get(key, 0) for s in seats)
+        speakers = sum(s.get('chat.confirmed',0) > 0 for s in seats)
+        return (number, len(seats), count('task.confirmed'), count('chat.confirmed'),
+                count('vote.confirmed'), count('report.confirmed'), speakers, count('model_votes'),
+                sum(count(k + '.confirmed') for k in ROUTES), count('model_stops'))
+
     def counts(self, player, number):
         if number not in self.stats or not player.key or player.key[3] != number or not player.debate:
             return
         self.dirty.add(number)
         row = self.stats.setdefault(number, {}).setdefault(player.slot, Counter())
         for tag in ('after_meeting', 'role_changes', 'relocated', 'model_walks', 'model_arrivals',
-                    'changed_walks'):
+                    'changed_walks', 'walk_discontinuities', 'walk_sample_ms', 'walk_stops',
+                    'walk_intervals', 'walk_still_ms', 'walk_longest_ms', 'walk_no_surface_ms',
+                    'walk_settling_ms', 'walk_settled_ms', 'walk_pauses_500ms',
+                    'walk_pauses_1000ms', 'walk_turn_samples', 'walk_reversals', 'walk_stalls',
+                    'walk_stalled_ms', 'walk_stalled_no_surface_ms', 'walk_max_stall_ms'):
             if player.metrics[tag]:
                 row[tag] = player.metrics[tag]
         for tag in ('heard', 'challenge', 'answered', 'spoken', 'contradiction'):
@@ -157,8 +199,9 @@ class Journal:
             counts = data.setdefault(model['model'], Counter())
             for name in ('requests', 'used', 'fallback', 'expired', 'retired', 'rejected',
                          'route_requests', 'route_replies', 'route_choices', 'route_changed',
+                         'route_second_plans', 'route_second_choices', 'route_carried', 'route_resumed',
                          'route_expired', 'route_rejected', 'route_fallback', 'route_single',
-                         'route_bad_proposals', 'route_unavailable', 'route_pauses',
+                         'route_bad_proposals', 'route_unavailable', 'route_pauses', 'route_missed_fork',
                          'route_holds', 'route_follows', 'camera_offers', 'camera_choices',
                          'camera_leads', 'camera_investigations',
                          'opening_requests', 'opening_replies', 'opening_choices',
@@ -267,7 +310,15 @@ class LiveCrew(PrivateCrew):
         if f['phase'] != 'lobby' or not self.running or f['closed'] or f['fault'] or interrupted():
             self.language.lobby.retire(f['slot'])
             return
-        line = self.language.lobby.visit(f)
+        stage = self.language.lobby
+        before = stage.turn
+        line = stage.visit(f)
+        # One local hint on starting a reply. No text, no waiting for
+        # inference and no reuse of this permission to publish the result.
+        if stage.turn is not None and stage.turn is not before and stage.turn.slot == f['slot']:
+            if not interrupted():
+                await self.session.match_input(f, 'lobby_typing')
+            return
         if line and not interrupted():
             outcome, action = await self.session.match_input(f, 'lobby_chat', text=line)
             self.language.lobby.queued(f['slot'], action, line)
@@ -278,6 +329,10 @@ class LiveCrew(PrivateCrew):
         self.log.observe(f)
         self.language.lobby.observe(f)
         slot = f['slot']
+        # A confirmed close from this bound host outranks the attendant
+        # peer disconnect. An unconfirmed mass disconnect still fails.
+        if f['lost_host'] and any(e['kind'] == 'room' and e['outcome'] == 'closed' for e in f['events']):
+            raise RoomClosed
         if f['fault']=='transport-RemoteDisconnected' and slot not in self.link_losses:
             now = monotonic()
             self.link_losses[slot] = now
@@ -285,8 +340,6 @@ class LiveCrew(PrivateCrew):
             if simultaneous >= 2 and all(now-self.link_losses.get(k, -100.)<1.5 for k in self.owned):
                 self.log.record('controller',event='group-link-loss', guests=simultaneous, phase=f['phase'])
                 raise IndependentRuntimeError('group-disconnected')
-        if f['lost_host'] and any(e['kind'] == 'room' and e['outcome'] == 'closed' for e in f['events']):
-            raise RoomClosed
         if f['lost_host'] or f['fault'] in ('host-replaced', 'owner-conflict', 'public-room', 'wrong-room'):
             raise IndependentRuntimeError('lost-local-authority')
         if f['fault'] == 'shutdown-failed':
@@ -374,7 +427,8 @@ class LiveCrew(PrivateCrew):
             controls=dict(self.language.controls(), can_save=self.voices is not None,
                           saved=bool(self.saved and not self.stale_voices and self.saved.get('choices') == self.language.choices()),
                           stale=self.stale_voices),
-            return_since=self.return_since)
+            return_since=self.return_since,
+            debrief=self.log.debrief() if lobby and hasattr(self.log, 'debrief') else ())
         self.publish(live)
 
     async def run_state(self, enabled):
@@ -420,11 +474,15 @@ class LiveCrew(PrivateCrew):
         # Keep the menu order fixed for this session. A changed tag cannot
         # be substituted between the displayed choice and the next inference.
         installed = before.installed
-        if not installed and name != 'off':
+        embedded = getattr(getattr(before, 'orbit', None), 'engine', None) is not None
+        if ((embedded and name not in ('off', BUILTIN)) or (not embedded and name == BUILTIN)):
+            self.problem = 'End this session to change engines.'
+            return
+        if not installed and name != 'off' and not embedded:
             installed = await asyncio.to_thread(inventory)
         if name != 'off' and not choices and self.voices:
             choices = restored(self.saved, installed)
-        if (name != 'off' and not any(tag in installed and name in (tag, 'hybrid') for tag in MODELS[:2])):
+        if (not embedded and name != 'off' and not any(tag in installed and name in (tag, 'hybrid') for tag in MODELS[:2])):
             self.problem = 'Local model unavailable.'
             return
         if interrupted():
@@ -510,7 +568,7 @@ class LiveCrew(PrivateCrew):
                     self.status(True)
                 if removed != len(selected):
                     self.problem = 'Removal interrupted. Check the roster before continuing.'
-        elif (op == 'language' and len(args) == 1 and args[0] in (*MODELS, 'off') or
+        elif (op == 'language' and len(args) == 1 and args[0] in (*MODELS, BUILTIN, 'off') or
               op == 'voice' or op == 'remember' and not args):
             await self.configure(op, args, interrupted)
         elif op != 'status':
@@ -546,6 +604,10 @@ class LiveCrew(PrivateCrew):
                 await self.release(slot, disconnected=True)
                 continue
             f = await self.session.match_view(slot)
+            if f['fault'] == 'transport-RemoteDisconnected' and slot not in self.link_losses:
+                # A local Leave may already have closed the whole room,
+                # before any one guest finishes its departure handshake.
+                await self.poll_room()
             self.capture(f)
             if f['closed']:
                 await self.release(slot, disconnected=True)
@@ -608,13 +670,14 @@ class LiveCrew(PrivateCrew):
 
 class Operator:
     """One producer at the UI and one serialized IPC owner. Stop always has priority."""
-    def __init__(self, build, pid, run_id, out, language='hybrid', seconds=1800, limit=14):
+    def __init__(self, build, pid, run_id, out, language='hybrid', seconds=1800, limit=14, *, dotnet_path=None, engine=None, crew_config=None):
         self.build = build.resolve(strict=True)
         self.identity = inspect_build(self.build)
         self.out = out
         self.seconds = seconds
         self.model = language
-        dotnet = shutil.which('dotnet')
+        self.engine, self.crew_config = engine, crew_config
+        dotnet = dotnet_path or shutil.which('dotnet')
         if not dotnet:
             raise ValueError('Install the .NET 8 runtime')
         self.config = IndependentRuntimeConfig(Path(dotnet), self.build / RUNTIME,
@@ -675,9 +738,9 @@ class Operator:
             return self.stop.is_set() or self.interrupt.is_set() or monotonic() >= deadline
         try:
             await session.start()
-            installed = await asyncio.to_thread(inventory) if self.model != 'off' else {}
+            installed = await asyncio.to_thread(inventory) if self.model not in ('off', BUILTIN) else {}
             saved = await asyncio.to_thread(self.voices.read) if self.voices and installed else None
-            journal.orbit = Orbit(installed)
+            journal.orbit = Orbit(installed, engine=self.engine, crew_config=self.crew_config)
             language = LanguageDesk(self.model, installed=installed, memory=self.memory, orbit=journal.orbit, **restored(saved, installed))
             crew = LiveCrew(session, journal, language, self.publish, voices=self.voices, saved=saved)
             journal.record('operator', event='model-selected', strategy=language.name or 'off', **language.choices())

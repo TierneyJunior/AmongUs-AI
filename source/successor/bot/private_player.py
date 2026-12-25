@@ -10,7 +10,8 @@ from private_classic import compose
 from private_destinations import Approach, Context, Option, MeetingTrip, Proposal, WAYPOINTS as PLACES
 from private_destinations import PLACES as LABELS, clean_plan, place_of, resolve
 from private_council import Council
-from private_voice import mission
+from private_memory import ALARMS
+from private_voice import mission, post_counters
 from private_roles import Tactics, Clause, gap
 from private_passives import PassiveChoices, viable_neighbour
 from private_social import DebateMind, Notebook, Decision, ROOMS, color
@@ -48,6 +49,7 @@ class Request:
     walked: bool = False
     workplace: str = ''
     work: str = ''
+    report: tuple[int, str, str] | None = None
 
 
 class Player(Tactics, PassiveChoices):
@@ -60,6 +62,7 @@ class Player(Tactics, PassiveChoices):
         self.warning = ''
         self.played = self.playing = False
         self.metrics = Counter()
+        self.walk_sample = self.arrival_heading = None
         self.paused = False
         self.last_seq = 0
         self.revision = 0
@@ -67,13 +70,18 @@ class Player(Tactics, PassiveChoices):
         self.incidents = deque(maxlen=6)
         self.route_receipt = None
         self.next_preview = 0
+        self.panel_visit = None
         self.opening = None
+        self.return_ready = None
         self.trip: MeetingTrip | None = None
+        self.reflection: Approach | None = None
 
     def retire(self, pause=False):
+        self.panel_visit = None
+        self.walk_sample = self.arrival_heading = None
         self.monitor_until = 0
         self.opening = None
-        self.trip = None
+        self.trip = self.reflection = None
         if self.key and self.debate:
             self.debate.next_plan = None
         self.private_goal = self.last_trip_result = ''
@@ -95,6 +103,9 @@ class Player(Tactics, PassiveChoices):
         self.warning = ''
         self.retired = self.played = self.playing = False
         self.rng = random.Random()
+        # A small, stable preference for which side of the ship to clear
+        # first. Previewing a walk never rerolls a decision.
+        self.task_bias = self.rng.uniform(-1.65, 1.65), self.rng.uniform(-1.65, 1.65)
         self.last_seq = self.revision = self.meetings = 0
         self.in_meeting = False
         self.last_meeting = self.last_call = 0
@@ -111,12 +122,14 @@ class Player(Tactics, PassiveChoices):
         self.debate = DebateMind(self.book, self.language, self.rng)
         self.journeys = deque(maxlen=6)
         self.metrics.clear()
+        self.walk_sample = self.arrival_heading = None
         self._role_reset()
 
     def _role_reset(self):
         self.language.cancel(self.slot)
-        self.trip = None
+        self.trip = self.reflection = None
         self.debate.next_plan = None
+        self.book.interrupted_walk = ''
         self.last_trip_result = self.private_goal = self.debate.earlier_plan = self.debate.current_plan = ''
         self.item = ''
         self.cycled_recipes = set()
@@ -149,13 +162,16 @@ class Player(Tactics, PassiveChoices):
         self.mode_changed = True
 
     def _phase(self):
+        self.walk_sample = self.arrival_heading = None
         self.monitor_until = 0
         self.last_trip_result = ''
         self.vitals = None
         self.fresh_death = -10000
-        self.opening = None
+        self.opening = self.reflection = None
+        self.return_ready = None
         self.language.cancel(self.slot)
         self.next_preview = 0
+        self.panel_visit = None
         self.council = Council()
         self.previous_target = self.last_target
         self.last_target, self.last_action, self.last_verb = -1, 0, ''
@@ -180,6 +196,7 @@ class Player(Tactics, PassiveChoices):
         self.breakaway = 0
         self.failures = Counter()
         self.focus = None
+        self.panel_visit = None
         self.wait_until = self.vent_until = self.vent_ready = 0
         self.vent_position = None
         self.stuck = False
@@ -194,11 +211,15 @@ class Player(Tactics, PassiveChoices):
             else:
                 self._end_trip('interrupted')
         if self.v['meeting'] and not self.in_meeting:
+            self.debate.confirmed_vote = ''
             if self.private_goal:
                 self.debate.earlier_plan = self.private_goal
                 self.private_goal = ''
             if not self.v['dead']:
                 self.book.discussion(self.v['meeting'])
+            else:
+                # A later revival must not relabel an older choice as the last one.
+                self.book.memory.my_ballot = None
             self.meetings += 1
             self.metrics['meetings'] += 1
         if not self.v['meeting'] and self.in_meeting:
@@ -206,25 +227,50 @@ class Player(Tactics, PassiveChoices):
                 self.item = ''
             self.fresh_effects()
             self.last_meeting = self.now
+            # The host seats everyone for a meeting. A pre-report field
+            # position cannot anchor the first fresh view on return. Keep
+            # the jump check active for all subsequent observations, and
+            # never excuse a jump for an action still in progress.
+            if not self.current:
+                self.last_position = None
             self.book.report = None
             self.book.bodies.clear()
             self.book.associations.clear()
+            self.book.earlier_at_scene.clear()
             for k in list(self.book.guesses):
                 self.book.guesses[k] *= .45
         self.in_meeting = bool(self.v['meeting'])
         self.mode_changed = False
 
+    def _task_panel(self, d):
+        if d.kind != 'task':
+            return
+        progress = next((s for s in self.details['tasks']
+                         if s['id'] == d.target and s['stage'] == d.number), None)
+        item = next((t for t in self.v['tasks'] if t['id'] == d.target and not t['done']), None)
+        if not progress or not item or not 0 <= progress['stop'] < len(item['stops']):
+            return
+        index = progress['stop']
+        s = item['stops'][index]
+        if s['reachable']:
+            return index, item, s
+
+    def _bound_panel(self, d):
+        panel = self._task_panel(d)
+        if panel:
+            index, item, s = panel
+            if 'x' in s and 'y' in s and 'id' in s:
+                return Option('to_task', d.target, d.number, index, s['room'], s['x'], s['y'],
+                              console=s['id'], label=TASK_NAMES.get(item.get('type'), ''))
+
     def _workplace(self, d):
         # A console may be usable from the corridor. Pin its room while
         # the selected stage still exists, before a receipt advances it.
         if d.kind == 'task':
-            progress = next((s for s in self.details['tasks']
-                             if s['id'] == d.target and s['stage'] == d.number), None)
-            if progress is None:
-                return ''
-            index = progress['stop']
-            item = next((t for t in self.v['tasks'] if t['id'] == d.target and not t['done']), None)
-        elif d.kind == 'repair':
+            panel = self._task_panel(d)
+            room = panel[2]['room'] if panel else None
+            return ROOMS[room] if type(room) is int and 0 < room < len(ROOMS) else ''
+        if d.kind == 'repair':
             index = d.number
             item = next((a for a in self.v['alarms'] if a['system'] == d.target), None)
         else:
@@ -238,7 +284,10 @@ class Player(Tactics, PassiveChoices):
         return ''
 
     def queued(self, d, action_id):
+        self.arrival_heading = None
         self.opening = None
+        self.language.routes.depart(self.slot, d.kind, d.target, action_id, stage=d.number,
+                                     panel=self._bound_panel(d) if d.kind == 'task' else None)
         if self.trip and self.route_receipt and self.route_receipt.get('after_vote') and d.kind in ('roam', 'to_task', 'to_cams', 'follow'):
             if action_id:
                 self.trip.action = action_id
@@ -248,12 +297,14 @@ class Player(Tactics, PassiveChoices):
                 self._end_trip('declined')
         if action_id:
             route = self.route_receipt or {}
+            reported = None
             if d.kind == 'report':
                 # Pin the selected visible body. Another body in the same
                 # view must not overwrite the reporter's own account.
                 body = next((b for b in self.v['bodies'] if b['index'] == d.target), None)
                 if body is not None:
-                    self.book.report = self.now, self.book.room, color(body['color'])
+                    reported = self.now, self.book.room, color(body['color'])
+                    self.book.report = reported
             if d.kind == 'watch_cams':
                 self.monitor_until = 0
                 self.next_camera = self.now + self.rng.randint(42000, 79000)
@@ -262,10 +313,14 @@ class Player(Tactics, PassiveChoices):
             if workplace and d.kind == 'task':
                 panel = next((t.get('type') for t in self.v['tasks'] if t['id'] == d.target and not t['done']), None)
                 work = TASK_NAMES.get(panel, '') if type(panel) is int else ''
+            elif workplace and d.kind == 'repair' and type(d.target) is int and d.target in ALARMS:
+                # Capture the console before the alarm clears. The receipt still
+                # has to confirm my own action before it enters my memory.
+                work = ALARMS[d.target] + ' repair'
             self.pending[action_id] = Request(d, self.life, self.intent, self.subject,
                 (self.v['x'], self.v['y']), self.v['area'],
                 model=route.get('source') == 'model', changed=bool(route.get('changed')),
-                workplace=workplace, work=work)
+                workplace=workplace, work=work, report=reported)
             if len(self.pending) > 60:
                 del self.pending[next(iter(self.pending))]
         elif d.kind == 'vote':
@@ -347,6 +402,9 @@ class Player(Tactics, PassiveChoices):
             self.last_seq = e['id']
             outcome, kind, detail, tick = e['outcome'], e['kind'], e['detail'], e['tick']
             request = self.pending.get(e['action'])
+            if (request and request.life == self.life and kind == request.decision.kind and
+                    (kind in ('task','roam') or request.model and kind == 'to_task')):
+                self.language.routes.finish_stop(self.slot, e['action'], kind, outcome, detail)
             if (request and self.trip and self.trip.action == e['action'] and self.trip.life == request.life
                     and self._same_trip() and kind == request.decision.kind):
                 if outcome == 'confirmed' and detail == 'arrival':
@@ -360,18 +418,30 @@ class Player(Tactics, PassiveChoices):
                     self._end_trip('interrupted')
             if outcome == 'confirmed':
                 self.metrics[kind] += 1
+                if (request and request.life == self.life and request.decision.kind == kind == 'report'
+                        and detail == 'reporter' and request.report and self.book):
+                    # A second body can come into view between pressing
+                    # Report and the meeting. Recall the one I selected.
+                    self.book.report = request.report
                 if (request and request.life == self.life and request.decision.kind == kind == 'chat'
                         and self.book and self.debate):
-                    self.book.memory.public(self.debate.names.get(self.key[-1], ''), request.decision.text)
+                    speaker = self.debate.names.get(self.key[-1], '')
+                    memory = self.book.memory
+                    self.language.decisions.stats.update(post_counters(speaker, request.decision.text, memory))
+                    memory.public(speaker, request.decision.text)
                     self.book.stories.append((self.book.memory.meeting, request.decision.text))
                     self.language.decisions.stats['own_posts_confirmed'] += 1
                 if (request and request.life == self.life and request.decision.kind == kind == 'vote'
                         and self.debate and self.debate.sent_vote):
                     selected = request.decision.target
                     self.debate.confirmed_vote = 'Skip' if selected == 253 else self.debate.names.get(selected, '')
+                    if self.book and self.debate.confirmed_vote and self.book.memory.meeting:
+                        self.book.memory.my_ballot = self.book.memory.meeting, self.debate.confirmed_vote
                 if (request and request.life == self.life and kind in ('task', 'repair') and
                         request.decision.kind == kind):
                     self.book.last_work = tick, request.workplace, request.work or kind
+                    if kind == 'task':
+                        self.book.completed_tasks.append(self.book.last_work)
                     place = ' by ' + request.workplace if request.workplace else ''
                     self.book.memory.events.append((tick, (request.work or kind) + ' done' + place))
                 if request and request.model:
@@ -432,9 +502,9 @@ class Player(Tactics, PassiveChoices):
                         self.trail_until = tick + 22000
                     if d.kind in ROUTES:
                         self.focus = None
-                        if d.kind == 'roam':
-                            self.wait_until = tick + (0 if 'continuous' in self.flags or 'rogue-run' in self.cues else
-                                                     2200 if self.policy.approach in ('ambush', 'trap') else 540)
+                        if d.kind == kind == 'roam' and detail == 'arrival':
+                            self._remember_arrival(d, tick)
+                            self.wait_until = tick + self._room_pause(d.target)
                     if d.kind in ('pet', 'kill') and self.role == 'Medic':
                         self.metrics['personal_effect'] += int(detail in ('own-resource', 'visible-sign'))
             if outcome in ('blocked', 'expired', 'cancelled', 'unknown', 'confirmed', 'local-stage'):
@@ -621,6 +691,16 @@ class Player(Tactics, PassiveChoices):
                         continue
                 bias = (self.v['player'] + self.meetings) % 2
                 if system in (3, 8) and len(alert['stops']) == 2:
+                    if system == 3:
+                        # From the far side of the ship, straight-line distance
+                        # understates the detour across Reactor. Favour the
+                        # scanner on our approach from the upper or lower engine.
+                        # Keep the individual split when entering from the middle.
+                        a, b = alert['stops']
+                        y = self.v['y']
+                        if (a['y'] != b['y'] and self.v['x'] > max(a['x'], b['x']) + 6 and
+                                (y > max(a['y'], b['y']) or y < min(a['y'], b['y']))):
+                            bias = int(abs(y - b['y']) < abs(y - a['y']))
                     # A preference for the other console must not make us
                     # walk away from a usable panel as the clock runs down.
                     if 0 < alert['remaining'] <= 7 and station['reachable']:
@@ -638,6 +718,29 @@ class Player(Tactics, PassiveChoices):
                 if self.allowed(d) and (system != 7 or kind == 'to_alarm' or alert['state'] > 0):
                     ranked.append((int(system not in (3, 8)), dist, index, d))
         return min(ranked, key=lambda pair: pair[:3])[-1] if ranked else None
+
+    def _task_turn(self, station, distance):
+        # Break close ties on routine walks. Follow our own recent direction
+        # when two jobs are about as close, without displacing an urgent job,
+        # an interaction already in reach or a model-chosen destination.
+        if (self.current or self.alarm or self.urgent or self.v['dead'] or
+                self.policy.approach != 'work' or self.objective.task_focus or
+                self.flags.intersection(('group', 'bait', 'rush', 'deadline'))):
+            return 0.
+        x, y = self.v['x'], self.v['y']
+        dx = (station['x']-x) / max(3., distance)
+        dy = (station['y']-y) / max(3., distance)
+        ax, ay = self.task_bias
+        cost = ax*dx + ay*dy
+        for tick, room in reversed(self.book.rooms):
+            if not 0 <= self.now - tick <= 26000:
+                break
+            if room != self.book.room and room in ROOMS[1:]:
+                px, py = PLACES[ROOMS.index(room)]
+                ux, uy = x-px, y-py
+                cost += 2.2 * max(0., -(ux*dx+uy*dy) / max(3., hypot(ux,uy)))
+                break
+        return min(2.1, max(-2.1, cost))
 
     def duty(self, destinations=None):
         if 'order-no-task' in self.orders or not self.p['tasks'] or (self.hostile and not self.objective.task_focus and
@@ -662,9 +765,12 @@ class Player(Tactics, PassiveChoices):
             d = Decision('task' if s['reachable'] else 'to_task', k, t['stage'])
             if not self.allowed(d):
                 continue
-            score = gap(self.v, s) + self.station_bias(task, t, s)
+            distance = gap(self.v, s)
+            score = distance + self.station_bias(task, t, s)
             if d.kind == 'task':
                 score -= 15
+            elif len(stages) > 1:
+                score += self._task_turn(s, distance)
             if t['stage']:
                 score -= 1.4
             if self.policy.approach in ('rush', 'travel') or self.objective.task_focus or self.urgent:
@@ -686,6 +792,42 @@ class Player(Tactics, PassiveChoices):
                 destinations.append((rank, Option(d.kind, k, t['stage'], t['stop'], s['room'], s['x'], s['y'],
                                                   console=s.get('id', -1), label=TASK_NAMES.get(task.get('type'),''))))
         return min(choices)[2] if choices else None
+
+    def _room_pause(self, room):
+        # Look around at the end of a walk, never between strides. Once
+        # tasks are done, a short stop with other people in sight is more
+        # useful than continually changing rooms. Reports and alarms still
+        # take priority. This timing is independent of model availability.
+        if 'continuous' in self.flags or 'rogue-run' in self.cues:
+            return 0
+        if self.policy.approach in ('ambush', 'trap'):
+            return self.rng.randint(1600, 2800)
+        if (self.finished and self.objective.friendly and self.policy.approach == 'work'
+                and not self.trip and not self.urgent and not self.danger and not self.alarm
+                and not self.v['dead'] and not self.v['bodies'] and room in range(1, 15)):
+            company = any(person.get('visible', True) for person in self.v['nearby'])
+            if self.rng.random() < (.79 if company else .48):
+                return self.rng.randint(1150 if company else 750, 2450 if company else 1650)
+        return self.rng.randint(180, 720)
+
+    def _remember_arrival(self, d, tick):
+        # The final approach can differ from a straight line to the destination.
+        # Keep only the last short stride, and only after confirmed arrival.
+        self.arrival_heading = None
+        if self.walk_sample:
+            key, before, x, y, _, idle, _, _, heading = self.walk_sample
+            if (key[:4] == (self.life, self.role_key, 'roam', d.target) and
+                    heading and idle < 180 and 0 <= tick-before <= 400):
+                self.arrival_heading = tick, x, y, heading
+
+    def _carry_heading(self):
+        if (self.arrival_heading and not self.current and not self.v['dead'] and
+                not self.v['in_vent'] and not self.v['meeting'] and not self.v['bodies'] and
+                not self.alarm and not self.danger and not self.urgent and
+                self.policy.approach in ('work', 'survive', 'stealth')):
+            tick, x, y, heading = self.arrival_heading
+            if 0 <= self.now-tick <= 1300 and hypot(self.v['x']-x, self.v['y']-y) <= 1.35:
+                return heading
 
     def roam(self, preferred=None, direction=-1, flee=False, *, destinations=None, preview_from=None):
         style = self.policy.approach
@@ -711,6 +853,10 @@ class Player(Tactics, PassiveChoices):
                  'arrow' in self.flags or self.role in ('Rabbit', 'Sensor', 'Spiritualist', 'Adventurer'))):
             direction = self.s['direction']
         x, y = preview_from if preview_from is not None else (self.v['x'], self.v['y'])
+        # A soft preference on routine walks only. Every candidate stays
+        # available to the model, including the way we just came.
+        heading = (self._carry_heading() if preview_from is None and not flee and
+                   preferred is None and direction == -1 else None)
         goals = []
         for number, (tx, ty) in PLACES.items():
             point = Decision('roam', number)
@@ -722,6 +868,9 @@ class Player(Tactics, PassiveChoices):
                 continue
             # A forecast must not consume the personal policy's random stream.
             score = (0 if preview_from is not None else self.rng.random()*6) + .22 * dist - 3.8 * (number in menu)
+            if heading:
+                projection = ((tx-x)*heading[0] + (ty-y)*heading[1]) / dist
+                score += 2.4 * max(0., -projection)
             if self.role == 'Patroller' and number in self.patrol.values() and number in menu:
                 score -= 4.
             score += (5 if style != 'ambush' else 2) * self.journeys.count(number)
@@ -794,6 +943,36 @@ class Player(Tactics, PassiveChoices):
         return Approach(run, self.slot, owner, generation, number, self.life, self.meetings,
                         self.trip.place, self.trip.purpose, mission(self.p))
 
+    def _consider_return(self):
+        # The ballot is closed. With no explicit plan, a silent voter or a
+        # speaker can use spare time for one destination proposal. No commands
+        # or character positions are available until play really resumes.
+        desk = self.language.routes
+        if self.trip:
+            if not self.trip.follows_player:
+                if desk.prepare_approach(self._approach(), first=not self.trip.prepared):
+                    self.trip.prepared = True
+            return
+        if not self.language.embedded or not self.debate.planning or self.v['dead']:
+            return
+        fresh = self.reflection is None
+        if fresh:
+            run, owner, generation, number, _ = self.key
+            memory = self.book.memory
+            vote = memory.ballot_memory(self.debate.confirmed_vote)
+            own = self.book.walk_remarks()
+            suggestion = self.book.meetup_note()
+            # A quiet player can have unfinished business too. Only a
+            # previously observed assignment can start this on its own.
+            # The destination must bind again in the new play view.
+            if not (vote or own or suggestion or self.book.in_progress):
+                return
+            prior = self.book.in_progress or self.book.interrupted_walk
+            notes = tuple(x for x in (vote, suggestion, 'Before voting I was ' + prior if prior else '') if x)
+            self.reflection = Approach(run, self.slot, owner, generation, number, self.life,
+                                       self.meetings, 0, '', mission(self.p), own, notes)
+        desk.prepare_approach(self.reflection, first=fresh)
+
     def _trip_route(self, duties, origin, *, preview=False):
         """Ground a participant's own private intention on return from a vote."""
         trip = self.trip
@@ -804,10 +983,23 @@ class Player(Tactics, PassiveChoices):
             if not preview:
                 self._end_trip('priority')
             return
+        # A follow plan depends on sight once the meeting has closed. No
+        # advance prediction or second model decision can establish that.
+        follow = trip.follows_player
+        if preview and follow:
+            return
         space = self._space(duties, origin)
         # When a place was explicit the planner may approach it indirectly
         # once. It cannot replace the destination with a different objective.
         front = resolve(Proposal(trip.purpose, trip.room or trip.purpose), space)
+        if follow:
+            if not front or front.kind != 'follow' or not front.valid():
+                self._end_trip('unavailable')
+                return
+            self.language.routes.cancel(self.slot)
+            self.private_goal = trip.purpose
+            self.route_receipt = dict(source='plan', options=len(space), after_vote=True, via=False)
+            return self._movement(front)
         if trip.place and not front:
             if not preview:
                 self._end_trip('already_there' if self.book.room == trip.room else 'unavailable')
@@ -851,6 +1043,21 @@ class Player(Tactics, PassiveChoices):
         return (self.last_meeting == self.opened and self.meetings > 0 and
                 self.elapsed < 12000 and self.p['immobile'] and not self.current)
 
+    def _departure_window(self):
+        # An ejection can keep the guest seated after play views resume.
+        # Start the short departure window at the first unlocked view, once.
+        # The original model deadline, life, role and location checks still
+        # apply. A later lock cannot reset the clock or restore a lost plan.
+        if not self.opening or not 0 <= self.elapsed < 12000:
+            return False
+        if not isinstance(self.opening.context, Approach):
+            return self.elapsed < 1800
+        if self.return_ready is None:
+            if self._waiting_at_table():
+                return True
+            self.return_ready = self.now
+        return 0 <= self.now - self.return_ready < 1800
+
     def _trip_allowed(self):
         return (not self.deadline_due and not self.s['hold'] and
                 not self.v['bodies'] and not self.v['in_vent'] and
@@ -893,23 +1100,153 @@ class Player(Tactics, PassiveChoices):
             options.append(Option('stay', -1, 0, 0, 0, *origin))
         return tuple(dict.fromkeys(options))
 
+    def _measure_walk(self):
+        """Count within-route stops in the guest view. No position goes into a log."""
+        old, self.walk_sample = self.walk_sample, None
+        current = self.current or {}
+        # Powers.immobile is an INPUT lock. The host also sets it when
+        # normal movement is playing back (velocity, queued positions).
+        # Measure those views without changing any input or physics gate.
+        if (current.get('state') not in ('moving','route') or self.v['dead'] or self.v['meeting']
+                or self.s.get('hold') or self.v.get('in_vent')):
+            return
+        key = (self.life, self.role_key, current.get('kind'), current.get('target'),
+               current.get('number'), current.get('until'))
+        x, y = self.v['x'], self.v['y']
+        underway, idle, no_surface, settled = False, 0, 0, 0
+        heading = None
+        if old and old[0] == key:
+            _, before, px, py, underway, idle, no_surface, settled, heading = old
+            gap = self.now-before
+            distance = hypot(x-px, y-py)
+            if not 0 < gap <= 350 or distance > 1.75:
+                # A gap in the samples says nothing about a gap in movement.
+                self.metrics['walk_discontinuities'] += int(gap > 350)
+                underway, idle, no_surface, settled = False, 0, 0, 0
+                heading = None
+            elif distance > .015:
+                # Count a near reversal between substantial consecutive
+                # steps. Camera noise or an ordinary right-angle bend need
+                # not look like a U-turn. Retain no vectors in the journal.
+                current_heading = ((x-px)/distance, (y-py)/distance) if distance >= .06 else None
+                if heading and current_heading and idle < 180:
+                    self.metrics['walk_turn_samples'] += 1
+                    dot = heading[0]*current_heading[0] + heading[1]*current_heading[1]
+                    if dot < -.8660254:
+                        self.metrics['walk_reversals'] += 1
+                heading = current_heading
+                if underway:
+                    self.metrics['walk_intervals'] += 1
+                    self.metrics['walk_sample_ms'] += gap + idle
+                    if idle >= 180:
+                        self.metrics['walk_stops'] += 1
+                        if idle >= 500:
+                            self.metrics['walk_pauses_500ms'] += 1
+                        if idle >= 1000:
+                            self.metrics['walk_pauses_1000ms'] += 1
+                        self.metrics['walk_still_ms'] += idle
+                        self.metrics['walk_longest_ms'] = max(self.metrics['walk_longest_ms'], idle)
+                        self.metrics['walk_no_surface_ms'] += no_surface
+                        self.metrics['walk_settled_ms'] += settled
+                        self.metrics['walk_settling_ms'] += idle - no_surface - settled
+                underway, idle, no_surface, settled = True, 0, 0, 0
+            else:
+                idle += gap
+                # Distinguish a missing walk surface from time waiting for
+                # physics to settle and time with an already settled surface.
+                # Do not infer a cause or use these counters to permit movement.
+                w = self.v.get('walk')
+                if not w:
+                    no_surface += gap
+                elif w.get('stable', 0) >= 6 and w.get('duration_ms', 0) >= 150 and w.get('queue', 2) <= 1:
+                    settled += gap
+                # Count long waits while still happening, even if the first
+                # step never arrives or a meeting ends this trip. Keep these
+                # separate from the interior, resumed-pause statistic above.
+                if idle >= 3000:
+                    first = idle - gap < 3000
+                    self.metrics['walk_stalls'] += int(first)
+                    self.metrics['walk_stalled_ms'] += idle if first else gap
+                    self.metrics['walk_stalled_no_surface_ms'] += no_surface if first else (0 if w else gap)
+                    self.metrics['walk_max_stall_ms'] = max(self.metrics['walk_max_stall_ms'], idle)
+        # Count an interior pause only if the same walk actually resumes. Finishing
+        # a task, stopping at a body and choosing a new goal are separate.
+        self.walk_sample = (key, self.now, x, y, underway, idle, no_surface, settled, heading)
+
+    def _forecast_window(self, distance):
+        # Scheduling hint only, from this player's travel and hands. A
+        # camera visit or task often leaves time to plan a little earlier.
+        speed = (self.v.get('walk') or {}).get('speed', 2.5)
+        if type(speed) not in (int, float) or not .1 <= speed <= 20:
+            speed = 2.5
+        current = self.current or {}
+        activity = current.get('kind')
+        pause = max(0., (self.wait_until - self.now) / 1000.)
+        if activity != 'task':
+            self.panel_visit = None
+        if activity in ('task','to_task'):
+            # Estimate from the visible assignment and elapsed visit. The
+            # transport deadline for a minigame can be much later than its
+            # completion. It must never be treated as expected play time.
+            key = current.get('target'), current.get('number'), current.get('until')
+            panel = next((t.get('type') for t in self.v['tasks'] if t['id'] == key[0]), None)
+            span = {0:10., 3:7., 4:14., 5:4.8, 6:14., 7:9., 12:7., 15:10.}.get(panel, 5.)
+            if activity == 'task':
+                if not self.panel_visit or self.panel_visit[0] != key or self.panel_visit[1] > self.now:
+                    self.panel_visit = key, self.now
+                span -= (self.now - self.panel_visit[1]) / 1000.
+            pause = max(pause, span)
+        elif activity == 'watch_cams':
+            pause = max(pause, min(9., (current.get('until', self.now) - self.now) / 1000.))
+        elif activity == 'to_cams':
+            pause = max(pause, 5.)
+        elif self._waiting_at_table():
+            pause = max(pause, 2.)
+        return distance / speed + pause
+
     def _request_trip(self, space, origin, default=None, *, trip=None, preview=False, admit=None, underway=''):
         run, owner, generation, number, player = self.key
         memory = self.book.memory
         lead = place_of(memory.camera_lead(self.now)) if not self.v['dead'] else 0
+        # A fresh movement decision can take our last public promise into
+        # account, or depart from it. No chat text is ever resolved as a walk.
+        claim, vote, suggestion = '', '', ''
+        if (self.language.embedded and not trip and not self.private_goal and
+                not self.v['dead'] and self.meetings and 0 <= self.now-self.last_meeting < 20000):
+            claim = self.book.walk_remarks()
+            # A quiet guest can also remember the choice it actually cast.
+            # Only the model sees this history. Fresh vision alone can
+            # identify a target for the movement resolver.
+            vote = memory.ballot_memory(self.debate.confirmed_vote)
+            suggestion = self.book.meetup_note()
         context = Context(run, self.slot, owner, generation, number, player, self.life, self.role_key,
                           self.s['restricted'], mission(self.p, self.v['dead']),
                           trip.place if trip else 0, lead, trip.purpose if trip else self.private_goal,
-                          self.meetings, bool(trip and trip.approached))
+                          self.meetings, bool(trip and trip.approached), own_words=claim)
         recent = tuple(ROOMS.index(room) for _, room in self.book.rooms if room in ROOMS)
         observations = memory.travel(self.now) if self.language.worker and not self.v['dead'] else ()
+        if suggestion:
+            observations = (suggestion, *observations)
+        if vote:
+            observations = (*observations, vote)
         if self.last_trip_result:
             observations = (*observations, self.last_trip_result)
         desk = self.language.routes
+        distance = hypot(origin[0]-self.v['x'], origin[1]-self.v['y']) if preview else 0.
+        inbound = 0
+        if preview and underway and desk.embedded and (self.current or {}).get('kind') == 'roam':
+            room = self.current['target']
+            if room in PLACES and origin == PLACES[room] and underway == LABELS[room]:
+                actions = [i for i, r in self.pending.items() if r.life == self.life and
+                           r.decision.kind == 'roam' and r.decision.target == room]
+                if len(actions) == 1:
+                    inbound = actions[0]
         result = desk.consider(context, space, origin, recent, choose=not preview, default=default,
                                observations=observations, location=self.book.room, underway=underway, admit=admit,
+                               approach_distance=distance, inbound=inbound,
+                               lead_seconds=self._forecast_window(distance) if preview else None,
                                forecast=trip.forecast if trip else None,
-                               opening=self.opening if not trip and self.elapsed < 1800 else None)
+                               opening=self.opening if not trip and self._departure_window() else None)
         if not preview:
             self.opening = None
             proposed = desk.take_intent(context)
@@ -935,12 +1272,60 @@ class Player(Tactics, PassiveChoices):
             selected, self.route_receipt = result
             return self._movement(selected) if selected else default
 
+    def _walk_memory(self):
+        """Own current purpose, never an arrival or another player's intent."""
+        current = self.current or {}
+        if current.get('state') not in ('route', 'moving'):
+            return ''
+        kind, target = current.get('kind'), current.get('target')
+        if kind == 'roam' and type(target) is int and 0 < target < len(LABELS):
+            return 'heading toward ' + LABELS[target]
+        if kind == 'to_cams':
+            return 'on my way to the cameras in Security'
+        if kind == 'to_button':
+            return 'heading for the meeting button'
+        if (kind == 'follow' and type(target) is int and target >= 0 and target != self.v['player']):
+            visible = [p for p in self.v['nearby'] if p.get('visible', True)]
+            matches = [p for p in visible if p['id'] == target]
+            if len(matches) == 1:
+                shade = color(matches[0]['color'])
+                if shade and sum(color(p['color']) == shade for p in visible) == 1:
+                    return 'following ' + shade
+        return ''
+
+    def _task_visit(self):
+        """The active assignment and its next console, from this guest's view only."""
+        current = self.current or {}
+        if current.get('kind') not in ('task', 'to_task'):
+            return
+        task = current['target']
+        stage = next((x for x in self.details['tasks'] if x['id'] == task and
+                      x['stage'] == current.get('number')), None)
+        item = next((x for x in self.v['tasks'] if x['id'] == task and not x['done']), None)
+        if not stage or not item or not 0 <= stage['stop'] < len(item['stops']):
+            return
+        stop = item['stops'][stage['stop']]
+        label = TASK_NAMES.get(item.get('type'), 'task')
+        if stop['room'] in PLACES:
+            label += ' at ' + LABELS[stop['room']]
+        return label, (stop['x'], stop['y']), stage['submitted']
+
     def _look_ahead(self):
         desk = self.language.routes
         if not desk.worker:
             return
         if not self._routine(preview=True):
             desk.cancel(self.slot)
+            return
+        if self.urgent or self.v['dead']:
+            desk.stops.pop(self.slot, None)
+            job = desk.jobs.get(self.slot)
+            if job and job.waypoint:
+                desk.cancel(self.slot)
+        if (self.opening and isinstance(self.opening.context, Approach) and
+                self._waiting_at_table()):
+            # Spend the spare inference slot on a guest still considering
+            # their next trip. A forecast is rebound only on departure.
             return
         if self.now < self.next_preview or (not self.current and self.elapsed >= 550 and
                                              self.now >= self.wait_until and not self._waiting_at_table()):
@@ -959,16 +1344,9 @@ class Player(Tactics, PassiveChoices):
             task = current['target']
             # The current stop may already be in reach or pending and so
             # absent from the list of *next* trips. Use the active stage.
-            index = next((t['stop'] for t in self.details['tasks'] if t['id'] == task and
-                          t['stage'] == current.get('number')), -1)
-            item = next((t for t in self.v['tasks'] if t['id'] == task and not t['done']), None)
-            stops = item['stops'] if item else ()
-            if 0 <= index < len(stops):
-                origin = stops[index]['x'], stops[index]['y']
-                underway = TASK_NAMES.get(item.get('type'), 'task')
-                room = stops[index]['room']
-                if room in PLACES:
-                    underway += ' at ' + LABELS[room]
+            visit = self._task_visit()
+            if visit:
+                underway, origin, _ = visit
             choices = [(rank, x) for rank, x in choices if x.target != task]
         elif current.get('kind') == 'roam':
             origin = PLACES.get(current['target'], origin)
@@ -1234,7 +1612,7 @@ class Player(Tactics, PassiveChoices):
 
     def idle(self, frame):
         """Retire an outstanding request even if its cancellation arrived while paused."""
-        self.opening = None
+        self.opening = self.reflection = None
         if frame['slot'] != self.slot:
             raise ValueError('Wrong player slot')
         self.language.cancel(self.slot)
@@ -1244,6 +1622,7 @@ class Player(Tactics, PassiveChoices):
             self._end_trip('interrupted')
         if self.key and (frame['run_id'], frame['owner'], frame['generation'], frame['round']) == self.key[:4]:
             self._consume(frame['events'])
+        self.walk_sample = self.arrival_heading = None
         if frame['phase'] in ('lobby', 'ended', 'closed') or frame['closed']:
             self.retire()
 
@@ -1254,14 +1633,14 @@ class Player(Tactics, PassiveChoices):
         v = frame.get('view')
         if (frame.get('status') == 'transition' and frame['phase'] == 'meeting' and not v and
                 frame['owned'] and not frame['paused'] and not frame['closed'] and
-                not frame.get('fault') and not frame.get('lost_host') and self._same_trip() and
-                self.in_meeting and self.trip.life is None and
+                not frame.get('fault') and not frame.get('lost_host') and self.key and not self.paused and
+                self.in_meeting and (not self.trip or self._same_trip() and self.trip.life is None) and
                 (frame['run_id'], frame['owner'], frame['generation'], frame['round']) == self.key[:4]):
             # The ejection screen deliberately withholds play observations
-            # and inputs. Use only a private plan from the preceding meeting.
+            # and inputs. Only memories from the preceding meeting are used.
             self.language.decisions.cancel(self.slot)
             self._consume(frame['events'])
-            self.language.routes.prepare_approach(self._approach(), self.trip)
+            self._consider_return()
             return
         if (not v or not frame['owned'] or not frame['permission'] or frame['paused'] or
                 frame['phase'] == 'meeting' and not v['meeting'] or frame.get('status') == 'transition'):
@@ -1330,6 +1709,10 @@ class Player(Tactics, PassiveChoices):
             if (self.in_meeting and not v['meeting'] and not v['dead'] and frame['phase'] == 'playing'
                     and self._same_trip() and self.trip.life is None and self.trip.prepared):
                 self.trip.forecast = self.language.routes.take_approach(self._approach())
+            elif (self.reflection and self.in_meeting and not v['meeting'] and not v['dead']
+                  and frame['phase'] == 'playing' and self.reflection.life == self.life and
+                  self.reflection.meeting == self.meetings and not self.trip):
+                idea = self.language.routes.take_approach(self.reflection)
             self._phase()
             if idea and not v['dead'] and not v['meeting']:
                 self.opening = idea
@@ -1338,7 +1721,16 @@ class Player(Tactics, PassiveChoices):
         self.channelled = self.role in ('Revolutionist', 'Arsonist', 'Scavenger', 'Samurai', 'Analyst', 'Investigator')
         self.can_report = self.p['report'] and 'no_report' not in self.flags and not v['dead']
         counts = self.book.memory.readings.copy()
+        self._measure_walk()
         self.book.observe(v)
+        # Freeze the active errand in the final living view before a
+        # meeting. A destination is neither evidence of arrival nor proof
+        # of completion. Only a matching task receipt can update last_work.
+        if not v['meeting'] and not v['dead']:
+            visit = self._task_visit()
+            self.book.interrupted_walk = self._walk_memory()
+            self.book.in_progress = (('heading to ' if self.current['kind'] == 'to_task' else 'working on ') +
+                                     visit[0] if visit and not visit[2] else '')
         for kind, count in self.book.memory.readings.items():
             if count > counts[kind]:
                 self.language.decisions.stats[kind + '_readings'] += count-counts[kind]
@@ -1393,6 +1785,7 @@ class Player(Tactics, PassiveChoices):
         if self.last_position and hypot(self.last_position[0]-v['x'], self.last_position[1]-v['y']) > 1.75:
             self.opening = None
             self.language.routes.cancel(self.slot)
+            self.arrival_heading = None
             self.metrics['relocated'] += 1
             self.focus = self.track = self.aim = None
             self.last_position = None
@@ -1420,7 +1813,7 @@ class Player(Tactics, PassiveChoices):
                     self.language.decisions.stats['plans_deferred'] += 1
             elif not self._routine(preview=True) or self.urgent:
                 self._end_trip('priority')
-        if self.elapsed >= 1800 or not self._routine(preview=True):
+        if not self._departure_window() or not self._routine(preview=True):
             self.opening = None
         self._look_ahead()
         return self.play()

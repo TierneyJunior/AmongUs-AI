@@ -1,0 +1,90 @@
+CREW WANTED!     EHR AI 1.0.0 by TierneyJunior     Windows x64
+Fill the ship. Trust no one.
+
+Short a few players? Bring friends or play solo with up to 14 AI guests.
+The AI runs on your PC. You can add guests right from the lobby.
+
+Private Local Classic games on The Skeld only.
+First mod? Follow the illustrated guide at
+https://github.com/TierneyJunior/AmongUs-AI#install
+
+Your first game
+  1. Use a separate, backed-up game copy with Among Us PC 7784 and
+     Endless Host Roles 8.1.2 already working. Check the top of the main
+     menu for EHR 8.1.2 and the small game version near the bottom for
+     build number 7784. If these differ, stop here. Close the game.
+  2. Extract the Windows ZIP. Merge BepInEx and EHR-AI into that copy,
+     beside Among Us.exe. If Windows asks to replace a file, cancel.
+     For an upgrade, move the two old items listed below out first.
+  3. Open Among Us.exe in the copy. Host Play > Local > Classic. Use Standard,
+     The Skeld and one guaranteed Impostor for a four-player first game.
+  4. Tell everyone that AI guests will join. Choose Edit > red helmet >
+     Start built-in AI. Pick 3 and press Add & run. Wait for the guests
+     to appear, go Back, close Edit and press Start in the lobby.
+
+From the main menu, press the yellow EHR AI ticket to open Crew Wanted!
+How to play shows the steps. Tap the helmet for a surprise. Press the
+minus button or Play to put the sign away. The blue GitHub ticket opens
+https://github.com/TierneyJunior/AmongUs-AI in your browser. The bottom
+left GitHub button still belongs to Endless Host Roles.
+
+Make your case
+  Saw Blue coming out of Electrical? Ask where they were. Ask the room
+  who can back them up. Anyone can speak up, and even a crewmate can bluff.
+
+  Built-in AI includes Qwen. No extra launcher, AI account or subscription.
+  Each guest has their own memories. They can make mistakes. Qwen writes
+  their chat and helps them pick destinations and vote. Local decisions
+  keep the game moving while it thinks.
+
+  Choose Silent bots to play without chat. My Ollama is for people who
+  already use that app.
+
+Your lobby
+You control the count. Max uses the remaining seats, up to 14 AI guests.
+Blue lights are people, mint lights are AI and amber means joining.
+
+Open the helmet before starting a session to change Crew profiles. Try a
+curious Scout or a playful Wildcard.
+
+Memory and Save replay start off. Ask everyone before turning either on.
+Memory keeps activity counts and a favorite room.
+Replay files contain guest paths, plans, roles and chat. Keep them private.
+
+Meetings and rematches
+During a session, use Edit or the AI entry in General. Pause to change
+models. In a busy room, allow at least 60 seconds for discussion and voting.
+If you're the only human, you can turn on Quiet vote before the match.
+If a guest still needs to vote when the normal timer ends, chat closes
+and a separate ballot opens for up to 75 seconds. Earlier votes count.
+Choose Play Again to return to the lobby, then open the helmet and Last round.
+Model choices shows how many guest votes and completed trips the model chose.
+Local rules handle each step and fill in when a reply comes too late.
+Select End crew, then End session to remove all AI guests. You can start a new
+crew from the same menu.
+The two-hour session limit ends the AI guests only.
+
+Trouble?
+  - No helmet? Check that you are hosting a Local Classic game on The Skeld
+    with the game and EHR versions above, and that both folders were merged.
+  - Different files? Quit. Move only the two items below aside and extract
+    the full Windows archive together. Never overwrite the EHR plugin.
+  - Low resources? The built-in model needs 3.5 GiB of free memory when you
+    start. Try Silent bots or free memory and leave 768 MiB of disk space.
+  - Bots can be wrong, bluff or stay quiet. Some roles are experimental.
+    Use private Local games only. Never use public or Online matchmaking.
+
+To remove or upgrade, quit Among Us and move only these items out of the copy
+  BepInEx\plugins\EHRAI.PrivateHost.dll
+  EHR-AI
+
+Leave BepInEx, EHR.dll and game files in place. Game settings still use
+your normal Windows profile. Local records and any optional replays remain
+in %LOCALAPPDATA%\EHR-AI\Cockpit-1. For support, a session's readiness.json
+lists a build ID, mode and exit status. Do not post whole session folders.
+
+See Runtime\LICENSE, Runtime\NOTICE, Runtime\licenses and Engine for
+attribution, origins and applicable licenses. This package contains no
+game files or EHR installation.
+
+This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.

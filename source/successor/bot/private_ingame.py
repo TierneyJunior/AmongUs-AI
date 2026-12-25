@@ -7,13 +7,15 @@ from time import monotonic
 from uuid import UUID
 
 from private_panel import _end_wait, _lobby_sample, _LobbyReady
-from private_models import MIXED, LFM_NAMES, INSTRUCT, badge, origin
+from private_models import BUILTIN, MIXED, LFM_NAMES, INSTRUCT, badge, origin
 
 STAGES = ('waiting', 'connecting', 'paused', 'running', 'stopping', 'stopped', 'failed')
-MODELS = ('off', 'qwen3:0.6b', 'qwen3:4b', 'hybrid')
+MODELS = ('off', 'qwen3:0.6b', 'qwen3:4b', 'hybrid', BUILTIN)
 PACES = ('calm', 'social', 'lively')
 REQUEST = struct.Struct('<qqqqii')
 STATUS = struct.Struct('<qqqq22i24s24s')
+RECAP = struct.Struct('<10i')
+LANE_SIZE = 64 + STATUS.size + RECAP.size
 
 
 def selection(op, number, value, room, issued_in):
@@ -43,7 +45,8 @@ def selection(op, number, value, room, issued_in):
     if state['stage'] == 'paused':
         if number == 6 and room[0] == 1 and (room[1], value) in ((10, 15), (15, 10)):
             return f'seats {value}'
-        if number == 9 and 0 <= value < len(MODELS):
+        if (number == 9 and 0 <= value < len(MODELS) and
+                state.get('controls', {}).get('brain_mask', 15) & (1 << value)):
             return 'language ' + MODELS[value]
         controls = state.get('controls', {})
         if (state.get('batch') or state.get('pending') or not controls.get('options') or
@@ -80,7 +83,7 @@ def fields(state, room, busy, seconds, rejected):
     flags = (int(bool(choices.get('saved'))) | int(bool(choices.get('stale'))) << 1 |
              int(any(tag in options for tag in LFM_NAMES)) << 2 | int(extra(left)) << 3 |
              int(extra(right)) << 4 | int(bool(choices.get('can_save'))) << 5)
-    return (2, STAGES.index(state['stage']), int(lobby), state.get('active', 0), state.get('pending', 0),
+    return (3, STAGES.index(state['stage']), int(lobby), state.get('active', 0), state.get('pending', 0),
             room[1] if lobby else 0, room[0] if lobby else 0,
             max(0, min(room[1] - room[0], state.get('free', 0))) if lobby else 0,
             state.get('batch', 0), int(busy), MODELS.index(model) if model in MODELS else 0,
@@ -91,10 +94,20 @@ def fields(state, room, busy, seconds, rejected):
             badge(left).encode('ascii'), badge(right).encode('ascii'))
 
 
+def recap(state, room):
+    values = state.get('debrief', ())
+    if (room and state.get('lobby') and isinstance(values, tuple) and len(values) == 10 and
+            all(type(n) is int and 0 <= n < 1000000 for n in values) and
+            values[0] > 0 and 1 <= values[1] <= 14 and values[6] <= min(values[1], values[3]) and
+            values[7] <= values[4] and values[9] <= values[8]):
+        return RECAP.pack(*values)
+    return bytes(RECAP.size)
+
+
 class LocalControls:
     """Only the private helper may create this mapping. Each side owns one aligned lane."""
     def __init__(self, pid, run):
-        self.name = fr'Local\EhrAiControls2-{pid}-{UUID(run).hex}'
+        self.name = fr'Local\EhrAiControls3-{pid}-{UUID(run).hex}'
         self.handle = self.ptr = None
         self.ack = self.sequence = 0
         self.rejected = False
@@ -112,7 +125,7 @@ class LocalControls:
             return True
         self.handle = self.k.OpenFileMappingW(6, False, self.name)
         if self.handle:
-            self.ptr = self.k.MapViewOfFile(self.handle, 6, 0, 0, 256)
+            self.ptr = self.k.MapViewOfFile(self.handle, 6, 0, 0, LANE_SIZE)
             if not self.ptr:
                 self.close()
         return bool(self.ptr)
@@ -137,20 +150,22 @@ class LocalControls:
             if first == seq == stamp.value:
                 self.ack = seq
                 command = selection(op, number, value, room, session) if (
-                    version == 2 and 0 <= now - at <= 900) else None
+                    version == 3 and 0 <= now - at <= 900) else None
                 self.rejected = not (command and op.submit(command))
         busy = op.executing.is_set() or not op.commands.empty() or op.interrupt.is_set()
-        data = fields(op.current, room, busy, seconds, self.rejected)
+        state = op.current
+        data = fields(state, room, busy, seconds, self.rejected)
         self.sequence += 2
         payload = STATUS.pack(self.sequence, now, self.ack, room[3] if room else 0, *data)
         stamp = C.c_int64.from_address(ptr + 64)
         stamp.value = self.sequence - 1
         C.memmove(ptr + 72, payload[8:], len(payload) - 8)
+        C.memmove(ptr + 232, recap(state, room), RECAP.size)
         stamp.value = self.sequence
         return True
 
 
-def in_game(op):
+def in_game(op, *, startup_seconds=600, expected_room=None):
     """Preserve the same fresh lobby and lifetime checks as the desktop panel."""
     pid, run = op.config.private_host_pid, op.config.run_id
     channel = LocalControls(pid, run)
@@ -163,11 +178,14 @@ def in_game(op):
             room = _lobby_sample(pid, run)
             connected = channel.tick(op, room, op.session_end - now)
             if not began:
-                if op.stop.is_set() or now - start > 600:
+                if expected_room is not None and (room and room[3] != expected_room or now - start > startup_seconds):
+                    _end_wait(op, expired=True)
+                    return 16
+                if op.stop.is_set() or now - start > startup_seconds:
                     _end_wait(op, expired=not op.stop.is_set())
                     break
-                if room and not connected and now - start > 90:
-                    raise RuntimeError('The private controls did not load. Quit the copy and use START.cmd.')
+                if room and not connected and now - start > min(15, startup_seconds):
+                    raise RuntimeError('The private controls did not load. Reopen the helmet in a Local Classic lobby.')
                 if connected and ready.update(room):
                     threading.Thread(target=op.work, name='local-controller').start()
                     began = True

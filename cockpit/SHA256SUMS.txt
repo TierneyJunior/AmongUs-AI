@@ -1,2 +1,0 @@
-67887257e8a7c125eb335097e1bf10899a4dd5623c092ebeb789a6421bf0c5b4  EHR-AI-0.4.0-beta.4-Cockpit-drop-in.zip
-3cf46ac6f32e2f4e0e225d96f47c94a1bea0d9818e326f0fbbcdde76490a1dcb  EHR-AI-0.4.0-beta.4-Cockpit-source-supplement.zip

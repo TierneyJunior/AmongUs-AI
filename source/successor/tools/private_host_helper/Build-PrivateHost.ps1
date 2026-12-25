@@ -2,7 +2,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ReferenceRoot,
-    [Parameter(Mandatory)][string]$OutputDirectory
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [switch]$DropIn,
+    [string]$Payload
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $ReferenceRoot).Path
@@ -35,9 +37,19 @@ $arguments = @($refs | ForEach-Object { "-r:$_" })
 New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
 $dll = Join-Path $out 'EHRAI.PrivateHost.dll'
 $icon = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..\private_alpha\Orbital-icon.png").Path
+if ($DropIn) {
+    if (!$Payload -or !(Test-Path -LiteralPath $Payload -PathType Leaf)) { throw 'Use release/dropin/build.ps1 to bind the controller.' }
+    $arguments += "-resource:$Payload,Payload.sha256"
+    $extra = (Resolve-Path "$PSScriptRoot/../../../release/dropin").Path
+    $sources += "$extra/DropIn.cs", "$extra/Presentation.cs", "$extra/Title.cs", "$extra/TitleRail.cs"
+    $arguments += "-resource:$extra/CrewNotice.png,CrewNotice.png"
+    $arguments += '-define:EHR_DROPIN'
+    $arguments += "-resource:$extra/attach.py,Attach.py"
+}
 & $dotnet $compiler "-resource:$icon,Orbital.png" -nologo -nostdlib -target:library -deterministic -optimize+ "-out:$dll" @arguments @sources
 if ($LASTEXITCODE) { throw 'Host helper compilation failed' }
-@($compiler) + $refs + $sources + @($icon, $dll) | ForEach-Object {
+$resources = if ($DropIn) { @("$extra/CrewNotice.png","$extra/attach.py",$Payload) } else { @() }
+@($compiler) + $refs + $sources + $resources + @($icon, $dll) | ForEach-Object {
     $hash = Get-FileHash -LiteralPath $_
     [pscustomobject]@{file = [IO.Path]::GetFileName($_); sha256 = $hash.Hash}
 } | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath "$out\build.json"

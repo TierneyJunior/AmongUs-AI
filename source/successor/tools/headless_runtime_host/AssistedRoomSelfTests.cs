@@ -218,6 +218,10 @@ internal static partial class SelfTests
                     "One public hand and a visible visitor at exactly one scanner identify a likely occupied side");
                 var held = repairing with { Tick = 1100, Revision = 5, Uses = repairing.Uses! with { ReactorHand = 1 } };
                 var clue = PrivateMatchClient.ReactorClue.Observe(null, repairing with { Tick = 1000 }, 1050);
+                Check(clue != null && clue.InUse(crisis, upperScanner) && !clue.InUse(crisis, lowerScanner) &&
+                    !clue.InUse(crisis with { State = 0 }, upperScanner) &&
+                    !clue.InUse(crisis with { System = 8 }, upperScanner),
+                    "A visible Reactor hold retires only the route to that side, independent of array index");
                 var across = repairing with { Tick = 6000, Nearby = [near with { Y = -3 }] };
                 int Side(MatchView v) => PrivateMatchClient.ReactorClue.Observe(clue, v, v.Tick)?.Side ?? -1;
                 Check(clue?.Side == 1 && PrivateMatchClient.OccupiedScanner(across) == 0 &&
@@ -345,6 +349,17 @@ internal static partial class SelfTests
                     !Current(reading, work with { Ship = 801 }) && !Current(reading, work with { Round = 2 }),
                     "A movement refill requires its own current Playing registration and live observation");
                 map.Publish(lastSlot, default);
+                var stopped = work with { Revision = work.Revision + 1, Walk = null,
+                    X = pulse.X, Y = pulse.Y, Waiting = new WaitingTail(pulse.Sequence, 2, pulse.X + .05f, pulse.Y) };
+                map.PublishMatch(0, stopped);
+                var received = guest.ReadMatch(0)!;
+                var observed = reading with { Motion = pulse with { Revision = stopped.Revision, Queue = 2 } };
+                Check(received.Waiting == stopped.Waiting && received.Walk == null && guest.ReadMatch(1) == null &&
+                    Current(observed, received) && !Current(reading, received) && !Current(observed, received, 21),
+                    "A stationary tail crosses just its own page without granting a walk or reviving a stale pose");
+                map.PublishMatch(0, work with { Revision = stopped.Revision + 1 });
+                Check(guest.ReadMatch(0)!.Waiting == null && !Current(observed, guest.ReadMatch(0)!),
+                    "Another sample supersedes the pre-stop snapshot immediately");
                 map.PublishMatch(0, null);
                 Check(guest.ReadMatch(0) == null, "Withdrawal revokes a cached personal view");
             }
@@ -479,7 +494,81 @@ internal static partial class SelfTests
         var rolling = new PrivateMatchClient.Stride(1, clearance with { Speed = 2.5f, FixedSeconds = dt30,
             Sequence = 65534 }, StepHeading.Right, 60, 250, 8);
         var moving = new MotionSample(2, 1, 6, 6, 6, .2f, 0, 2.5f, dt30, 15, 0xcccc, 0);
+        Check(WaitingTail.AtRest(625, 5, 0, .001f, .003f) &&
+            WaitingTail.AtRest(890, 2, .0001f, 0, .004f) &&
+            !WaitingTail.AtRest(624, 5, 0, 0, 0) &&
+            !WaitingTail.AtRest(900, 5, .0002f, 0, 0) &&
+            !WaitingTail.AtRest(900, 5, 0, .01f, 0) &&
+            !WaitingTail.AtRest(900, 5, 0, 0, .005f) &&
+            !WaitingTail.AtRest(900, 2, 0, 0, float.NaN) &&
+            !WaitingTail.AtRest(900, 1, 0, 0, 0) &&
+            !WaitingTail.AtRest(900, 8, 0, 0, 0),
+            "Every buffered point must already be under stationary feet");
+        var parked = rolling.From with { Queue = 5, Parked = true };
+        Check(PrivateMatchClient.RestartFits(parked, 10) &&
+            PrivateMatchClient.RestartFits(parked with { Queue = 7 }, 3) &&
+            !PrivateMatchClient.RestartFits(parked with { Parked = false }, 10) &&
+            !PrivateMatchClient.RestartFits(parked with { Stable = 5 }, 10) &&
+            !PrivateMatchClient.RestartFits(parked with { DurationMs = 149 }, 10) &&
+            !PrivateMatchClient.RestartFits(parked with { Queue = 1 }, 10) &&
+            !PrivateMatchClient.RestartFits(parked with { Queue = 8 }, 10) &&
+            !PrivateMatchClient.RestartFits(parked with { Speed = .01f }, 10) &&
+            !PrivateMatchClient.RestartFits(parked with { Queue = 7, FixedSeconds = .05f }, 10) &&
+            !PrivateMatchClient.RestartFits(parked, 11), "No restart without fresh space and a bounded step");
+        var restart = new PrivateMatchClient.Stride(1, parked, StepHeading.Up, 10, 250);
+        Check(restart.Samples == 2 && restart.Correct(0) && !restart.Correct(1) &&
+            Math.Abs(restart.EndY - .1f) < .00001f, "Account for only the new movement across sequence rollover");
+        var emptying = moving with { Queue = 2, X = .52f };
+        var tail = new WaitingTail(6, 2, .599f, -.001f);
+        int Fill(MotionSample pose, WaitingTail end, long at = 980) =>
+            PrivateMatchClient.RestFill(rolling, pose, end, at);
+        Check(Fill(emptying, tail) == 6 &&
+            Fill(moving, tail with { Count = 6 }) == 2 &&
+            Fill(moving with { Queue = 7 }, tail with { Count = 7 }) == 1,
+            "A stalled playback buffer can only be topped up with copies of its own last point");
+        Check(Fill(emptying, tail, 949) == 0 && Fill(emptying, tail, 2151) == 0 &&
+            Fill(emptying with { X = .2f }, tail) == 0 &&
+            Fill(emptying with { Queue = 3 }, tail) == 0 &&
+            Fill(emptying with { Sequence = 7 }, tail with { Sequence = 7 }) == 0 &&
+            Fill(emptying, tail with { Sequence = 5 }) == 0 &&
+            Fill(emptying, tail with { X = .58f }) == 0 &&
+            Fill(emptying, tail with { Y = float.NaN }) == 0 &&
+            Fill(emptying with { FixedSeconds = .02f }, tail) == 0 &&
+            Fill(emptying with { Speed = 0 }, tail) == 0 &&
+            Fill(emptying with { X = float.NaN }, tail) == 0,
+            "Reject stale, changing, foreign or implausible stop acknowledgments");
+        var coasted = rolling with { RestSamples = 6 };
+        Check(rolling.Correct(6) && !coasted.Correct(6) && coasted.Correct(12) &&
+            PrivateMatchClient.RestFill(coasted, emptying, tail, 1080) == 0 &&
+            PrivateMatchClient.RestFill(coasted, emptying with { Sequence = 12 },
+                tail with { Sequence = 12 }, 1680) == 0,
+            "One stop packet only and no arrival on the pre-stop sequence, even through wraparound");
         var atTable = rolling.From with { Axes = 0, Lengths = 0x20, Separating = 2 };
+        var aisle = rolling.From with { Axes = 15, Lengths = 0xcccc, Floor = "sample" };
+        var paused = aisle with { Stable = 13, DurationMs = 330 };
+        Check(PrivateMatchClient.SameWall(aisle, paused) &&
+              !PrivateMatchClient.SameWall(aisle, aisle) &&
+              !PrivateMatchClient.SameWall(aisle, paused with { X = .04f }) &&
+              !PrivateMatchClient.SameWall(aisle, paused with { DurationMs = 305 }) &&
+              !PrivateMatchClient.SameWall(aisle, paused with { Lengths = 0xccca }) &&
+              !PrivateMatchClient.SameWall(aisle, paused with { Separating = 1 }) &&
+              !PrivateMatchClient.SameWall(aisle, paused with { Queue = 2 }) &&
+              !PrivateMatchClient.SameWall(aisle, paused with { Restricted = new(-1, 1, 0, 1) }),
+              "Only independent and consistent wall views can speed up replanning");
+        foreach (var (side, ax, ay) in new[] { (StepHeading.Left, -1, 0), (StepHeading.Right, 1, 0),
+            (StepHeading.Down, 0, -1), (StepHeading.Up, 0, 1) })
+        {
+            var turn = new LocalSkeldRoute.Place(ax * .11f + ay * .10f, ay * .11f + ax * .10f, .14f);
+            var onward = new LocalSkeldRoute.Place(turn.X + ax, turn.Y + ay);
+            Check(!turn.Near(0, 0) && turn.Near(ax * .2f, ay * .2f) &&
+                  PrivateMatchClient.CornerExit(aisle, turn, onward) == side &&
+                  PrivateMatchClient.CornerExit(aisle, turn, turn) == null &&
+                  PrivateMatchClient.CornerExit(aisle, turn with { Below = true }, onward) == null &&
+                  PrivateMatchClient.CornerExit(aisle, turn, new(2, 2)) == null &&
+                  PrivateMatchClient.CornerExit(aisle with { Lengths = 0x1111 }, turn, onward) == null &&
+                  PrivateMatchClient.CornerExit(atTable, turn, onward) == null,
+                  "A rolling exit must reach the surveyed corner inside the current clearance");
+        }
         int Outward(WalkSurface feet, int n = 2) => PrivateMatchClient.Opening(feet, StepHeading.Right, n);
         Check(Outward(atTable) == 2 && Outward(atTable, 1) == 0 && Outward(atTable, 3) == 0 &&
             Outward(atTable with { Restricted = new(-1, 1, 0, 1) }) == 0 &&
@@ -511,11 +600,23 @@ internal static partial class SelfTests
         int Pace(float speed, float dt) => PrivateMatchClient.Extension(
             rolling with { From = rolling.From with { Speed = speed, FixedSeconds = dt } },
             moving with { Queue = 7, Speed = speed, FixedSeconds = dt }, 3, 0, out _);
-        Check(Pace(2.5f, dt30) == 23 && Pace(2.2f, dt30) == 20 && Pace(1.9f, dt30) == 15 &&
+        Check(Pace(3.125f, dt30) == 30 && Pace(3f, dt30) == 23 && Pace(2.5f, dt30) == 23 && Pace(2.2f, dt30) == 20 && Pace(1.9f, dt30) == 15 &&
             Pace(1.3f, dt30) == 10 && Pace(.9f, dt30) == 0 && Pace(3, .06f) == 0,
             "Shrink the packet or stop when speed and time limits cannot carry three ordinary samples");
         Check(final.Approach && !precise.Approach && (rolling with { StreamSamples = 0, Hundredths = 23 }).Samples == 0 &&
             (final with { Hundredths = 1 }).Samples == 0, "Fractional refills cannot be used as isolated steps");
+        Check(Extend(moving with { Queue = 0, X = .6f }) == 0 &&
+            Extend(moving with { Queue = 1, X = .6f }) == 0 &&
+            Extend(moving with { Queue = 2, X = .53f }) > 0,
+            "A fresh settled step is needed to restart a drained route");
+        var edge = moving with { Queue = 2 };
+        Check(!PrivateMatchClient.PlayingBack(edge, -1) &&
+            PrivateMatchClient.PlayingBack(edge, 32) && !PrivateMatchClient.PlayingBack(edge, 34) &&
+            PrivateMatchClient.PlayingBack(edge with { Queue = 3 }, 50) &&
+            !PrivateMatchClient.PlayingBack(edge with { Queue = 3 }, 67) &&
+            !PrivateMatchClient.PlayingBack(moving, 73) &&
+            !PrivateMatchClient.PlayingBack(moving with { FixedSeconds = float.NaN }, 10),
+            "Do not append short turns after the remaining playback window has elapsed");
         Check(Extend(moving with { X = 0 }) == 0 && Extend(moving with { Y = .03f }) == 0 &&
             Extend(moving with { Sequence = 5 }) == 0 && Extend(moving with { Speed = 2 }) == 0 &&
             Extend(moving with { Queue = 8 }) == 0 && Extend(moving with { X = .63f }) == 0 &&
@@ -529,6 +630,54 @@ internal static partial class SelfTests
             Again(moving with { Sequence = 10, X = .55f, Frame = 7 }) == 30,
             "Each packet needs new forward progress even across sequence wrap");
         var bend = moving with { FreeRadius = .7f };
+        var crossing = new LocalSkeldRoute.Place(1.24f, 0, .14f, OpenTurn: 1);
+        var onwardFloor = new LocalSkeldRoute.Place(1.24f, 2, .14f);
+        var broad = bend with { FreeRadius = .90f };
+        PrivateMatchClient.Stride? Slant(MotionSample pose) =>
+            PrivateMatchClient.BeginDiagonal(rolling, pose, crossing, onwardFloor, 300)?.Next;
+        var slant = Slant(broad)!;
+        Check(slant is { Across: StepHeading.Up, Diagonals: 1 } &&
+            Math.Abs(slant.EndX - .81213f) < .0001f && Math.Abs(slant.EndY - .21213f) < .0001f &&
+            slant.ReportTenths == 9 && slant.Correct(10) &&
+            PrivateMatchClient.Extension(slant, broad, 1, 1, out _) == 0,
+            "A two-key turn has a measured origin, a true distance and no one-axis extension");
+        Check(Slant(broad with { FreeRadius = .48f }) == null && Slant(broad with { Separating = 1 }) == null &&
+              Slant(broad with { Axes = 2, Lengths = 0x40 }) == null && Slant(broad with { Queue = 8 }) == null &&
+              Slant(broad with { Sequence = 5 }) == null && Slant(broad with { FreeRadius = float.NaN }) == null &&
+              PrivateMatchClient.BeginDiagonal(rolling, broad, crossing with { OpenTurn = .5f }, onwardFloor, 300) == null &&
+              PrivateMatchClient.BeginDiagonal(rolling, broad, crossing, onwardFloor with { X = 1.4f }, 300) == null &&
+              PrivateMatchClient.BeginDiagonal(rolling, broad, crossing, onwardFloor with { Y = .96f }, 300) == null,
+            "A short aisle, occupied square, stale sample or wrong exit prevents a diagonal");
+        var following = broad with { Frame = 7, Sequence = 10, X = .55f };
+        PrivateMatchClient.Stride? Diagonal(PrivateMatchClient.Stride leg, MotionSample pose) =>
+            PrivateMatchClient.ContinueDiagonal(leg, pose, onwardFloor, 320)?.Next;
+        var acrossFloor = Diagonal(slant!, following)!;
+        Check(acrossFloor is { Hundredths: 60, Diagonals: 1 } && acrossFloor.Correct(14) &&
+              Diagonal(slant!, following with { FreeRadius = .26f }) == null &&
+              Diagonal(slant!, following with { Y = .12f }) == null &&
+              Diagonal(slant!, following with { Frame = 6 }) == null &&
+              Diagonal(slant!, following with { FixedSeconds = .02f }) == null &&
+              Diagonal(slant!, following with { Sequence = 9 }) == null &&
+              Diagonal(slant!, following with { Separating = 2 }) == null &&
+              Diagonal(slant!, following with { Axes = -1 }) == null &&
+              Diagonal(slant!, following with { X = .2f }) == null,
+            "A diagonal needs new progress, clearance of queued points and matching speed on every sample");
+        var mid = following with { Frame = 8, Sequence = 14, X = .81f, Y = .21f };
+        var aligned = Diagonal(acrossFloor!, mid)!;
+        var enteringLine = mid with { Frame = 9, Sequence = 18, X = 1.06f, Y = .46f };
+        var upright = Diagonal(aligned, enteringLine)!;
+        Check(aligned is { Hundredths: 90 } && Diagonal(acrossFloor!, mid with { X = .89f }) == null &&
+              Diagonal(acrossFloor!, mid with { Speed = 3 }) == null &&
+              upright is { Heading: StepHeading.Up, Across: 0, FromDiagonal: true, Diagonals: 1 } &&
+              Math.Abs(upright.EndX - 1.2364f) < .0002f && Math.Abs(upright.EndY - .9364f) < .0002f &&
+              upright.Correct(22) && upright.ReportTenths == 18,
+            "A true diagonal can flow onto its next straight with a single charge to the travel budget");
+        var comingOut = enteringLine with { Frame = 10, Sequence = 22, X = 1.15f, Y = .55f };
+        int FinishSlope(MotionSample pose) => PrivateMatchClient.Extension(upright!, pose, 1.24f, 2, out _);
+        Check(FinishSlope(comingOut) == 30 && FinishSlope(comingOut with { X = 1.1f }) == 0 &&
+            FinishSlope(comingOut with { FreeRadius = .2f }) == 0 &&
+            FinishSlope(comingOut with { X = upright!.EndX, Y = .82f, FreeRadius = 0 }) == 30,
+            "An unplayed diagonal still needs matching feet and an unobstructed disk before the next straight");
         int Turn(MotionSample m, StepHeading h = StepHeading.Up) =>
             PrivateMatchClient.Extension(rolling, m, .6f, 2, out _, h);
         Check(PrivateMatchClient.Toward(rolling, .61f, 1) == StepHeading.Up &&
@@ -538,6 +687,45 @@ internal static partial class SelfTests
             Turn(bend with { FreeRadius = .95f }) == 0 && Turn(bend with { FreeRadius = float.NaN }) == 0 &&
             Turn(bend with { Separating = 8 }) == 0 && Turn(bend, StepHeading.Left) == 0,
             "Turn only in an observed free disk, without reversing or cutting a corner");
+        int Curve(MotionSample m, float x = .79f, float y = 2) =>
+            PrivateMatchClient.Bend(rolling, m, x, y, out _, out _);
+        Check(Curve(bend) == 30 && Curve(bend with { Queue = 7 }) == 23 &&
+            Curve(bend with { FreeRadius = .43f }) == 0 && Curve(moving) == 0 &&
+            Curve(bend with { Lengths = 0xcc4c }) == 0 && Curve(bend with { Separating = 8 }) == 0 &&
+            Curve(bend with { Sequence = 5 }) == 0 && Curve(bend with { X = 0 }) == 0 &&
+            Curve(bend, .58f) == 0 && Curve(bend, .79f, .2f) == 0 && Curve(bend, .79f, -2) == 30 &&
+            Curve(bend with { Speed = 2.9f }) == 0 && Curve(bend with { Queue = 8 }) == 0,
+            "A bend needs fresh progress, two clear arms, a whole free disk and enough playback time");
+        var arc = PrivateMatchClient.Turned(rolling, bend, StepHeading.Up, 30, .2f, 300, 4, true);
+        var incoming = bend with { X = .48f, Sequence = 10, Frame = 7, Queue = 5 };
+        int AfterCurve(MotionSample sample, StepHeading h = StepHeading.Up) =>
+            PrivateMatchClient.Extension(arc, sample, 2, 2, out _, h);
+        Check(arc.Correct(10) && arc.ReportTenths == 9 && arc.Bends == 1 &&
+            Math.Abs(arc.EndX - .79f) < .0001f && Math.Abs(arc.EndY - .19f) < .0001f &&
+            AfterCurve(incoming) == 30 && AfterCurve(incoming, StepHeading.Right) == 0 &&
+            AfterCurve(incoming with { X = .73435f, Y = .05565f }) == 30 &&
+            AfterCurve(incoming with { X = .69f, Y = .1f }) == 0 &&
+            AfterCurve(incoming with { X = .70f, Y = .05f, FreeRadius = .05f }) == 0 &&
+            AfterCurve(incoming with { X = .79f, Y = .19f, FreeRadius = 0 }) == 30,
+            "Measure the curved entry, never count a guessed shortcut or a turn twice");
+        Check(PrivateMatchClient.LobbyRest(0, 0) == 3200 &&
+              PrivateMatchClient.LobbyRest(1, 1) == 16800 &&
+              PrivateMatchClient.LobbyRest(0, .8) < PrivateMatchClient.LobbyRest(1, .8),
+              "Lobby rest varies by guest, preserving the minimum delay");
+        int Stroll(PrivateMatchClient.Stride step, MotionSample view, float x, float y, StepHeading expected)
+        {
+            int amount = PrivateMatchClient.LobbyExtension(step, view, x, y, out var result, out _);
+            return result == expected ? amount : -1;
+        }
+        Check(Stroll(rolling, bend, .79f, 1, StepHeading.Up) == 30 &&
+              Stroll(rolling, bend, .79f, -1, StepHeading.Down) == 30 &&
+              Stroll(rolling, bend, 1.2f, 0, StepHeading.Right) == 30 &&
+              Stroll(rolling, moving, .79f, 1, StepHeading.Right) == 20 &&
+              Stroll(rolling, bend with { Frame = 0 }, .79f, 1, StepHeading.Right) == 0 &&
+              Stroll(rolling, bend with { Queue = 9 }, .79f, 1, StepHeading.Right) == 0 &&
+              Stroll(rolling, bend with { Sequence = 5 }, .79f, 1, StepHeading.Right) == 0 &&
+              Stroll(arc, incoming, 2, 2, StepHeading.Up) == 30,
+              "A lobby stroll can curve in clear space and stays straight with no free disk");
         var corner = new PrivateMatchClient.Stride(1, rolling.From with { X = .6f },
             StepHeading.Up, 30, 300, 12, -.4f, 6, StepHeading.Right, 60);
         int Exit(MotionSample m, StepHeading h = StepHeading.Up) =>
@@ -578,6 +766,36 @@ internal static partial class SelfTests
             !FloorGrid.SameFootprint(0, -.3f, .3f, 6, float.NaN, -.3f, .3f, 6),
             "An intro survey with a different collision footprint must be rebuilt before use");
         var chart = Enumerable.Repeat((byte)255, FloorGrid.Cells / 8).ToArray();
+        var freeRun = LocalSkeldRoute.Path(-3, -3, new(2, 2), Convert.ToBase64String(chart), false, []);
+        var openFloor = Convert.ToBase64String(chart);
+        var acrossFirst = LocalSkeldRoute.Path(-3, -3, new(2, 2), openFloor, false, [], horizontalFirst: true);
+        var alongFirst = LocalSkeldRoute.Path(-3, -3, new(2, 2), openFloor, false, [], horizontalFirst: false);
+        Check(acrossFirst[0].Y == -3 && alongFirst[0].X == -3 && !acrossFirst.SequenceEqual(alongFirst) &&
+              acrossFirst.Count == freeRun.Count && alongFirst.Count == freeRun.Count &&
+              acrossFirst.Last() == alongFirst.Last() && alongFirst.Last() == freeRun.Last() &&
+              acrossFirst.SequenceEqual(LocalSkeldRoute.Path(-3, -3, new(2, 2), openFloor, false, [], horizontalFirst: true)),
+            "Separate horizontal and vertical starts keep the same open-floor destination and number of bends");
+        var roomCenter = new LocalSkeldRoute.Place(2, 2, .72f);
+        var approachLane = LocalSkeldRoute.Path(-1, -1, roomCenter, openFloor, false, [], horizontalFirst: true);
+        var stop = approachLane[^2];
+        var atStop = new Encounter(-1, 0, -1, stop.X, stop.Y, stop.Gap(-1, -1), false, false, true);
+        List<LocalSkeldRoute.Place> Join(Encounter who, bool spread = true) =>
+            LocalSkeldRoute.Path(-1, -1, roomCenter, openFloor, false, [], visible: [who], horizontalFirst: true,
+                spreadOut: spread);
+        var alternateStop = Join(atStop);
+        Check(alternateStop.Count <= approachLane.Count && alternateStop[^1] == roomCenter &&
+              roomCenter.Near(alternateStop[^2].X, alternateStop[^2].Y) &&
+              stop.Gap(alternateStop[^2].X, alternateStop[^2].Y) >= .45f,
+            "Two guests walking into an open room can finish apart without adding a corner");
+        Check(Join(atStop, false).SequenceEqual(approachLane) &&
+              Join(atStop with { Visible = false }).SequenceEqual(approachLane) &&
+              Join(atStop with { Distance = 6f }).SequenceEqual(approachLane) &&
+              Join(atStop with { X = float.NaN }).SequenceEqual(approachLane),
+            "Room spacing is opt-in and uses only a nearby guest actually in sight");
+        var bendRoom = freeRun.FirstOrDefault(p => p.OpenTurn > 0);
+        Check(bendRoom.OpenTurn >= .5f && freeRun.Last().OpenTurn == 0 &&
+              LocalSkeldRoute.Path(-3, -3, new(2, 2), "", false, []).All(p => p.OpenTurn == 0),
+            "Only surveyed intermediate turns across wide floor offer an optional diagonal");
         for (int y = -8; y <= 8; ++y)
         {
             int cell = FloorGrid.Cell(0, y / 4f);
@@ -586,6 +804,38 @@ internal static partial class SelfTests
         var around = LocalSkeldRoute.Path(-2, 0, new(2, 0), Convert.ToBase64String(chart), false, []);
         Check(around.Any(p => Math.Abs(p.Y) > 2) && around.Last().X == 2,
             "A planned walk around a wall still ends at the intended console");
+        var lane = around.First(p => Math.Abs(p.Y) > 2);
+        var person = new Encounter(-1, 0, -1, lane.X, lane.Y, lane.Gap(-2, 0), false, false, true);
+        var floorText = Convert.ToBase64String(chart);
+        var spaced = LocalSkeldRoute.Path(-2, 0, new(2, 0), floorText, false, [], visible: [person]);
+        Check(spaced.Any(p => p.Y * lane.Y < -4) && spaced.Last() == around.Last() &&
+            spaced.Count == around.Count && around.SequenceEqual(LocalSkeldRoute.Path(-2, 0,
+                new(2, 0), floorText, false, [], visible: [person with { Visible = false }])),
+            "Only a visible passerby changes a tie between two aisles, without a new turn or goal");
+        var hall = new byte[FloorGrid.Cells / 8];
+        for (int x = -8; x <= 8; ++x)
+        {
+            int cell = FloorGrid.Cell(x / 4f, 0);
+            hall[cell / 8] |= (byte)(1 << cell % 8);
+        }
+        var narrow = LocalSkeldRoute.Path(-2, 0, new(2, 0), Convert.ToBase64String(hall), false, [],
+            visible: [person with { X = 0, Y = 0, Distance = 2 }]);
+        var hallEnd = new LocalSkeldRoute.Place(2, 0, .72f);
+        var oneLane = LocalSkeldRoute.Path(-2, 0, hallEnd, Convert.ToBase64String(hall), false, []);
+        var waiting = person with { X = oneLane[^2].X, Y = 0, Distance = oneLane[^2].X + 2 };
+        Check(oneLane.SequenceEqual(LocalSkeldRoute.Path(-2, 0, hallEnd, Convert.ToBase64String(hall), false,
+                  [], visible: [waiting], spreadOut: true)) &&
+              LocalSkeldRoute.Path(-2, 0, hallEnd, Convert.ToBase64String(hall), true, [],
+                  visible: [waiting], spreadOut: true).SequenceEqual(new[] { hallEnd }),
+            "Keep the original path in a single lane and leave ghost travel alone");
+        Check(narrow.Count == 2 && narrow.All(p => p.Y == 0) && narrow.Last() == around.Last(),
+            "Someone standing in the only doorway cannot block, redirect or cancel an ordinary walk");
+        Check(new[] { true, false }.All(axis =>
+              LocalSkeldRoute.Path(-2, 0, new(2, 0), Convert.ToBase64String(hall), false, [],
+                  horizontalFirst: axis).SequenceEqual(narrow) &&
+              LocalSkeldRoute.Path(-2, 0, new(2, 0), floorText, false, [], visible: [person],
+                  horizontalFirst: axis).Any(p => p.Y * lane.Y < -4)),
+            "A visible player or the only open corridor outweighs the preferred starting direction");
         Check(Enumerable.Range(1, 25).All(x => LocalSkeldRoute.Area(x) != null) &&
             LocalSkeldRoute.Area(26) == null, "Patrol and device goals are bounded");
         // Measure on a simulated clock. This cannot
@@ -718,6 +968,15 @@ internal static partial class SelfTests
                             guestMatch.Propose("bot", grant, "lobby_chat", -1, 0, "/bad")["result"] is "expired" &&
                             guestMatch.Propose("bot", grant, "lobby_chat", -1, 0, ReplayWire.VoiceFixture)["result"] is "expired",
                             "A lobby grant is single-use even when a command is rejected");
+                        var badDraft = guestMatch.Inspect("bot");
+                        Check(badDraft["permission"] is string dirty &&
+                            guestMatch.Propose("bot", dirty, "lobby_typing", -1, 0, "hello")["result"] is "expired",
+                            "A local typing pause never carries a message");
+                        var draft = guestMatch.Inspect("bot");
+                        Check(draft["permission"] is string writing &&
+                            guestMatch.Propose("bot", writing, "lobby_typing", -1, 0, "")["result"] is "queued" &&
+                            guestMatch.Propose("bot", writing, "lobby_chat", -1, 0, ReplayWire.VoiceFixture)["result"] is "expired" &&
+                            replay.ApplicationSends == 5, "Typing consumes only a local grant and sends nothing");
                         var fresh = guestMatch.Inspect("bot");
                         Check(fresh["permission"] is string ticket && ticket != grant &&
                             guestMatch.Propose("bot", ticket, "lobby_chat", -1, 0, ReplayWire.VoiceFixture)["result"] is "queued",

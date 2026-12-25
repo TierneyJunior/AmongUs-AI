@@ -16,6 +16,7 @@ internal sealed partial class PrivateMatchClient
     private int confirmedMoves, failedMoves;
     private bool idle;
     private int departures;
+    private readonly bool horizontalFirst = Random.Shared.Next(2) == 0;
     private sealed class Journey(Input request, Place goal, long now)
     {
         internal readonly Input Request = request;
@@ -28,14 +29,16 @@ internal sealed partial class PrivateMatchClient
         internal int At, Steps, Retries;
         internal bool Surveyed, Escape, TriedApproach;
         internal long Wait;
+        internal WalkSurface? WaitingAt;
         internal readonly Queue<(float X, float Y)> Recent = new();
     }
 
     internal sealed record Stride(long Action, WalkSurface From, StepHeading Heading, int Hundredths, long At,
         int StreamSamples = 0, float LastTravel = 0, int LastFrame = 0,
-        StepHeading Entry = 0, int PreviousHundredths = 0)
+        StepHeading Entry = 0, int PreviousHundredths = 0, int Arc = 0, int Bends = 0,
+        StepHeading Across = 0, bool FromDiagonal = false, int Diagonals = 0, int RestSamples = 0)
     {
-        private (int X, int Y) Dir => Heading.Unit();
+        private (float X, float Y) Dir => PeerCodec.WalkDirection(Heading, Across);
         internal float Length => Hundredths * .01f;
         internal bool Approach => StreamSamples == 0 && Hundredths is >= 2 and <= 9;
         internal bool LeavingContact => LastFrame == 0 && (From.Separating & (int)Heading) != 0;
@@ -45,11 +48,13 @@ internal sealed partial class PrivateMatchClient
         internal float EndY => From.Y + Dir.Y * Length;
         internal float Error(WalkSurface s) => Math.Max(Math.Abs(EndX - s.X), Math.Abs(EndY - s.Y));
         internal int Samples => StreamSamples > 0 ? StreamSamples :
-            PeerCodec.WalkSamples(Hundredths, From.Speed, From.FixedSeconds);
-        internal bool Correct(int sequence) => Samples > 0 && sequence == unchecked((ushort)(From.Sequence + Samples));
+            PeerCodec.WalkSamples(Hundredths, From.Speed, From.FixedSeconds,
+                From.Parked ? WalkPart.Restart : WalkPart.Step);
+        internal bool Correct(int sequence) => Samples > 0 && sequence == unchecked((ushort)(From.Sequence + Samples + RestSamples));
     }
 
-    private static bool Stopped(WalkSurface s) => s.Stable >= 6 && s.DurationMs >= 150 && s.Queue is 0 or 1 &&
+    private static bool Stopped(WalkSurface s) => s.Stable >= 6 && s.DurationMs >= 150 &&
+        (s.Parked ? s.Queue is >= 2 and <= MotionSample.RefillWindow : s.Queue is 0 or 1) &&
         s.Sequence is >= 0 and <= ushort.MaxValue && s.FixedSeconds is >= .005f and <= .06f &&
         s.Speed is > 0 and <= 20 && s.X is > -23 and < 19 && s.Y is > -19 and < 7;
 
@@ -60,7 +65,7 @@ internal sealed partial class PrivateMatchClient
         route = null;
     }
 
-    private void Replan(MatchView v, string reason, long now)
+    private void Replan(MatchView v, string reason, long now, bool sameWall = false)
     {
         if (route == null) return;
         if (route.Retries >= 2) { EndJourney("blocked", reason); return; }
@@ -68,8 +73,11 @@ internal sealed partial class PrivateMatchClient
         route.Path.Clear();
         route.At = 0;
         route.Wait = 0;
+        route.WaitingAt = null;
         route.Escape = reason == "footprint";
-        nextStride = Math.Max(nextStride, now + 270);
+        // Even after a repeated wall reading, outwait the 150 ms view
+        // lifetime. The next direction must come from a new observation.
+        nextStride = Math.Max(nextStride, now + (sameWall && route.Escape ? 165 : 270));
         ResultFor(route.Request.Id, "replan", "refresh", reason);
     }
 
@@ -100,9 +108,12 @@ internal sealed partial class PrivateMatchClient
                 flight = null;
                 ++confirmedMoves;
                 if (departures < 2) ++departures;
-                ResultFor(s.Action, "move", "confirmed", s.Approach ? "console-approach" :
+                ResultFor(s.Action, "move", "confirmed", s.From.Parked ? "resumed-walk" :
+                    s.RestSamples > 0 ? "settled-tail" : s.Approach ? "console-approach" :
                     s.LeavingContact ?
-                    "cleared-contact" : s.PreviousHundredths > 0 ? $"path-{s.ReportTenths}" :
+                    "cleared-contact" : s.Diagonals > 0 ? $"diagonal-{s.ReportTenths}" :
+                    s.Bends > 0 ? $"curve-{s.ReportTenths}" :
+                    s.PreviousHundredths > 0 ? $"path-{s.ReportTenths}" :
                     s.Hundredths > 10 * WalkSurface.MaxTenths ? $"run-{s.ReportTenths}" : $"leg-{s.ReportTenths}");
             }
             else if (w != null && Stopped(w) && w.Sequence != s.From.Sequence && now - s.At >= 660 ||
@@ -189,7 +200,10 @@ internal sealed partial class PrivateMatchClient
                 var alarm = v.Alarms.FirstOrDefault(a => a.System == cmd.Target);
                 if (alarm != null && cmd.Number >= 0 && cmd.Number < alarm.Stops.Length &&
                     cmd.Grant.Snapshot.Alarms.FirstOrDefault(a => a.System == cmd.Target) is { } old &&
-                    cmd.Number < old.Stops.Length && SameStation(old.Stops[cmd.Number], alarm.Stops[cmd.Number]))
+                    cmd.Number < old.Stops.Length && SameStation(old.Stops[cmd.Number], alarm.Stops[cmd.Number]) &&
+                    // Check on every refill as well as at the panel. Finish the
+                    // short measured buffer, then let this guest plan the other side.
+                    reactorClue?.InUse(alarm, alarm.Stops[cmd.Number]) != true)
                     return Place.At(alarm.Stops[cmd.Number]);
                 break;
             case "to_task":
@@ -246,6 +260,32 @@ internal sealed partial class PrivateMatchClient
         return busy;
     }
 
+    // A receiver can be at rest even while it retains copies of the
+    // endpoint. After a full stationary sweep, start the next walk with
+    // at most a tenth of the measured path. Don't append a full burst.
+    internal static bool RestartFits(WalkSurface w, int hundredths)
+    {
+        if (!w.Parked || !Stopped(w)) return false;
+        int n = PeerCodec.WalkSamples(hundredths, w.Speed, w.FixedSeconds, WalkPart.Restart);
+        return n > 0 && w.Queue + n <= 10 && (w.Queue + n) * w.FixedSeconds <= .42f;
+    }
+
+    private bool CanRestart(WalkSurface w, int hundredths, MatchView v)
+    {
+        if (!RestartFits(w, hundredths) || v.Waiting != null) return false;
+        var pose = map.ReadPose(slot);
+        var m = pose.Motion;
+        long now = Environment.TickCount64;
+        return latest.Valid(now, pid) && latest.Phase == RoomPhase.Playing &&
+            latest.Round == v.Round && latest.Ship == v.Ship && latest.Host == v.Host &&
+            pose.Request.Actor == v.Actor && pose.Request.Match == 1 && pose.Request.Valid(latest, now) &&
+            pose.Tick >= pose.Request.Tick && pose.Tick >= v.Tick && pose.Tick <= pose.Request.ObserveUntil &&
+            now - pose.Tick is >= 0 and <= 72 && now - v.Tick is >= 0 and <= 150 &&
+            m.Revision == v.Revision && m.Life == v.Life && m.Frame > 0 && m.Sequence == w.Sequence &&
+            m.Queue == w.Queue && m.Speed == w.Speed && m.FixedSeconds == w.FixedSeconds &&
+            Math.Abs(m.X - w.X) <= .002f && Math.Abs(m.Y - w.Y) <= .002f;
+    }
+
     partial void Advance(MatchView v, long now, ref Send? send)
     {
         idle = flight == null;
@@ -260,7 +300,7 @@ internal sealed partial class PrivateMatchClient
         if (now >= j.Deadline || j.Steps >= 180) { EndJourney("blocked", "limit"); return; }
         if (flight is { } moving)
         {
-            send = ContinueWalk(j, moving, v, now);
+            send = FinishWaiting(moving, v, now) ?? ContinueWalk(j, moving, v, now);
             return;
         }
         if (now < nextStride || v.Walk is not { } w || !Stopped(w) || now - v.Tick > 150) return;
@@ -277,6 +317,8 @@ internal sealed partial class PrivateMatchClient
             { EndJourney("cancelled", "objective"); return; }
             j.Goal = goal.Value;
             j.Path.Clear();
+            j.Wait = 0;
+            j.WaitingAt = null;
             j.At = 0;
         }
         if (j.Goal.Near(w.X, w.Y))
@@ -299,9 +341,11 @@ internal sealed partial class PrivateMatchClient
         if (j.TriedApproach) { EndJourney("blocked", "console-out-of-reach"); return; }
         if (j.Request.Kind is "to_task" or "to_cams" && !v.Dead && ConsoleApproach(w, j.Goal) is { } last)
         {
+            if (w.Parked && !CanRestart(w, last.Hundredths, v)) return;
             if (map.ReadMatch(slot)?.Revision != v.Revision || incoming.Reader.TryPeek(out _)) return;
             send = new Send(peer.Walk(unchecked((ushort)(w.Sequence + 1)), w.X, w.Y, last.Heading,
-                last.Hundredths, w.Speed, w.FixedSeconds), DeliveryKind.Unreliable);
+                last.Hundredths, w.Speed, w.FixedSeconds, w.Parked ? WalkPart.Restart : WalkPart.Step),
+                DeliveryKind.Unreliable);
             flight = new(j.Request.Id, w, last.Heading, last.Hundredths, now);
             j.TriedApproach = true;
             ++j.Steps;
@@ -310,7 +354,10 @@ internal sealed partial class PrivateMatchClient
         }
         if (j.Path.Count == 0 || !j.Surveyed && w.Floor.Length != 0)
         {
-            j.Path = LocalSkeldRoute.Path(w.X, w.Y, j.Goal, w.Floor, v.Dead, j.Obstacles, w.Restricted);
+            var visible = j.Request.Kind is "roam" or "to_task" or "to_cams" ? v.Nearby : null;
+            j.Path = LocalSkeldRoute.Path(w.X, w.Y, j.Goal, w.Floor, v.Dead, j.Obstacles, w.Restricted,
+                visible, visible == null ? null : horizontalFirst,
+                spreadOut: j.Request.Kind == "roam" && j.Retries == 0 && !j.Escape);
             j.At = 0;
             j.Surveyed = w.Floor.Length != 0;
         }
@@ -322,8 +369,10 @@ internal sealed partial class PrivateMatchClient
         if (side) choice = Alternatives(j, w);
         if (choice == null)
         {
-            if (j.Wait == 0) { j.Wait = now; return; }
-            if (now - j.Wait < 340) return;
+            if (j.Wait == 0) { j.Wait = now; j.WaitingAt = w; return; }
+            bool sameWall = j.Surveyed && !v.Dead && j.Request.Kind != "follow" &&
+                SameWall(j.WaitingAt, w);
+            if (now - j.Wait < (sameWall ? 160 : 340)) return;
             foreach (StepHeading h in Enum.GetValues<StepHeading>())
             {
                 if (Limit(w, h) > 0) continue;
@@ -335,14 +384,28 @@ internal sealed partial class PrivateMatchClient
                 EndJourney("blocked", "footprint-" + w.Axes + (j.Surveyed ? "-grid" : "-graph"));
                 return;
             }
-            Replan(v, "footprint", now);
+            Replan(v, "footprint", now, sameWall);
             return;
         }
         j.Wait = 0;
+        j.WaitingAt = null;
         var (heading, tenths) = choice.Value;
-        int opening = side ? 0 : Opening(w, heading, tenths);
-        var part = opening > 0 ? WalkPart.Begin : WalkPart.Step;
+        if (tenths == 1 && !side && !v.Dead && j.Surveyed && j.At + 1 < j.Path.Count &&
+            CornerExit(w, target, j.Path[j.At + 1]) is { } exit)
+        {
+            var (ux, uy) = exit.Unit();
+            if (!j.Recent.Any(p => Math.Abs(p.X - (w.X + ux * .2f)) < .065f &&
+                                   Math.Abs(p.Y - (w.Y + uy * .2f)) < .065f))
+                (heading, tenths) = (exit, 2);
+        }
+        int opening = side || w.Parked ? 0 : Opening(w, heading, tenths);
+        var part = w.Parked ? WalkPart.Restart : opening > 0 ? WalkPart.Begin : WalkPart.Step;
         int hundredths = 10 * (opening > 0 ? opening : tenths);
+        if (w.Parked)
+        {
+            if (hundredths < 10 || !CanRestart(w, 10, v)) return;
+            hundredths = 10;
+        }
         // Recheck the exact observation at handoff. A map update can only
         // delay a stride, never grant one based on older clearance.
         if (map.ReadMatch(slot)?.Revision != v.Revision || incoming.Reader.TryPeek(out _)) return;
@@ -386,6 +449,39 @@ internal sealed partial class PrivateMatchClient
             best = (h, n);
         }
         return best;
+    }
+
+    // Identical settled clearance twice on a surveyed floor lets the route
+    // planner look for another path sooner. It never grants a movement.
+    internal static bool SameWall(WalkSurface? first, WalkSurface w) =>
+        first != null && first.Floor.Length != 0 && w.Floor.Length != 0 &&
+        Stopped(first) && Stopped(w) && first.Separating == 0 && w.Separating == 0 &&
+        first.Restricted == null && w.Restricted == null && w.Sequence == first.Sequence &&
+        w.X == first.X && w.Y == first.Y && w.Axes == first.Axes && w.Lengths == first.Lengths &&
+        w.Speed == first.Speed && w.FixedSeconds == first.FixedSeconds &&
+        w.DurationMs - first.DurationMs >= 150 && w.Stable > first.Stable;
+
+    // A one-tenth correction can force a stop just shy of a corner. If
+    // two tenths along the exit aisle would land inside that same corner,
+    // take a rolling start there instead. No waypoint is removed or marked
+    // reached here. Final destinations, contacts and consoles stay exact.
+    internal static StepHeading? CornerExit(WalkSurface w, Place corner, Place next)
+    {
+        if (w.Separating != 0 || w.Restricted != null || corner.Below || corner.Radius != .14f ||
+            corner.Near(w.X, w.Y)) return null;
+        float dx = next.X - corner.X, dy = next.Y - corner.Y;
+        StepHeading exit;
+        if (Math.Abs(dx) < .005f && Math.Abs(dy) >= .2f)
+            exit = dy > 0 ? StepHeading.Up : StepHeading.Down;
+        else if (Math.Abs(dy) < .005f && Math.Abs(dx) >= .2f)
+            exit = dx > 0 ? StepHeading.Right : StepHeading.Left;
+        else return null;
+        var (ux, uy) = exit.Unit();
+        float x = w.X + ux * .2f, y = w.Y + uy * .2f;
+        if (x is <= -23 or >= 19 || y is <= -19 or >= 7 ||
+            !corner.Near(x, y) || next.Gap(x, y) >= next.Gap(w.X, w.Y) ||
+            Opening(w, exit, 2) != 2) return null;
+        return exit;
     }
 
     // Do not fill the receiver's position queue just as the game releases

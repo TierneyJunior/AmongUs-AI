@@ -11,6 +11,7 @@ import threading
 import time
 
 from http_response_deadline import arm
+from private_engine import BUILTIN
 from local_model_setup import SMALL_MODEL as FAST, MODEL as WRITER, reviewed_inventory_row, strict_json
 
 LFM = 'ehr-lab-lfm:1.2b'
@@ -62,7 +63,7 @@ def candidates(payload):
             continue
         seen.add(name)
         details = row.get('details')
-        if (row.get('model', name) != name or row.get('remote_host', '') != '' or
+        if (name == BUILTIN or row.get('model', name) != name or row.get('remote_host', '') != '' or
                 row.get('remote_model', '') != '' or row.get('cloud') or 'cloud' in name or
                 'embed' in name or '..' in name or type(details) is not dict or
                 details.get('format') != 'gguf' or type(digest) is not str or
@@ -173,7 +174,7 @@ def voice_options(installed):
         return ()
     qwen = tuple(t for t in (WRITER, INSTRUCT) if t in installed)
     lfm = next((t for t in LFM_NAMES if t in installed), '')
-    extras = sorted(t for t in installed if t not in (*MODELS, INSTRUCT, *LFM_NAMES) and TAG.fullmatch(t))
+    extras = sorted(t for t in installed if t not in (*MODELS, BUILTIN, INSTRUCT, *LFM_NAMES) and TAG.fullmatch(t))
     if not qwen and not (lfm or extras):
         return ()
     # Without a 4B voice the host can still opt into another installed
@@ -183,6 +184,8 @@ def voice_options(installed):
 
 
 def badge(tag):
+    if tag == BUILTIN:
+        return 'Built-in Qwen'
     if tag == MIXED:
         return 'Mixed'
     if tag == INSTRUCT:
@@ -199,7 +202,7 @@ def badge(tag):
 
 
 def origin(tag):
-    return 'qwen' if tag in (FAST, WRITER) else 'lfm' if tag in LFM_NAMES else 'other'
+    return 'qwen' if tag in (FAST, WRITER, BUILTIN) else 'lfm' if tag in LFM_NAMES else 'other'
 
 
 def preset(choices, installed):

@@ -45,6 +45,7 @@ successor/bot/ollama_client.py
 successor/bot/own_objective_policy.py
 successor/bot/own_rendered_feedback.py
 successor/bot/own_world_name_perception_manifest.py
+successor/bot/owned_model_listener.py
 successor/bot/physicist_policy.py
 successor/bot/private_chains.py
 successor/bot/private_cinema.py
@@ -56,6 +57,7 @@ successor/bot/private_crew_console.py
 successor/bot/private_decisions.py
 successor/bot/private_deliberation.py
 successor/bot/private_destinations.py
+successor/bot/private_engine.py
 successor/bot/private_ingame.py
 successor/bot/private_language.py
 successor/bot/private_lobby.py
@@ -251,6 +253,7 @@ successor/tools/lightweight_transport/PrivateMatchActions.cs
 successor/tools/lightweight_transport/PrivateMatchCameras.cs
 successor/tools/lightweight_transport/PrivateMatchClient.cs
 successor/tools/lightweight_transport/PrivateMatchControl.cs
+successor/tools/lightweight_transport/PrivateMatchDiagonals.cs
 successor/tools/lightweight_transport/PrivateMatchPlay.cs
 successor/tools/lightweight_transport/PrivateMatchTasks.cs
 successor/tools/lightweight_transport/PrivateMatchWalking.cs

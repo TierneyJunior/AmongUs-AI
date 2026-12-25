@@ -13,7 +13,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RELEASE = '0.4.0-beta.4'
+RELEASE = '1.0.0'
 PREFIX = 'EHR-AI-' + RELEASE
 SOURCE_NAME = PREFIX + '-source.zip'
 PLAY_NAME = PREFIX + '-private.zip'
@@ -51,7 +51,9 @@ def screen(name, body, *, dll=False):
     require(not name.startswith('.github/') and len(name) <= 200 and len(body) < 8 << 20, 'Unexpected member ' + name)
     require(not EXCLUDE.search(body) and (not dll or not EXCLUDE.search(body.replace(b'\0', b''))),
             'Local or sensitive pattern in ' + name)
-    # Only the two approved Orbital images can enter the source or play archive.
+    if name == 'release/dropin/CrewNotice.png':
+        require(sha(body) == 'e16e005298c4eccf6120517012e6da07ab53086303ee427e70d0308efd8d1070', 'Unexpected banner')
+        return
     artwork = {'EHR-AI.png': '68b47e0b96aa9fb26066ac89c3c8ae5869f91ca0b7a7182b506888e06c1f26bd', 'Orbital-icon.png': '95f2d6e54a4d1a50c38c8d9fcee844111b1725c0938767b05527e47dcf6151a7'}
     if parts.name in artwork:
         require(name in (parts.name, 'successor/private_alpha/' + parts.name)
@@ -70,7 +72,10 @@ def source_names():
     require(sorted(set(paths)) == paths and all(p.startswith('successor/') for p in paths), 'Source list order')
     allowed = set(paths) | {'LICENSE', 'NOTICE', 'README.md'}
     allowed.update('release/beta/' + f for f in ADMIN)
-    allowed.update('release/beta/pc-check/' + f for f in PC)
+    # The desktop-only comparison kit is not a Cockpit test.
+    allowed.update('release/dropin/' + f for f in (
+        'BUILD.md','ROADMAP.md','DropIn.cs','Presentation.cs','Title.cs','TitleRail.cs','check_menu.ps1','DrawNotice.ps1','CrewNotice.png','Read me.txt',
+        'attach.py','pack.py','check_release.py','build.ps1','dependencies.json','fetch.ps1'))
     return allowed
 
 
@@ -99,7 +104,7 @@ def verify_source(members):
             'Source file digest or revision mismatch')
     for name, body in members.items():
         screen(name, body)
-    require(members['README.md'] == members['release/beta/BUILD.md'], 'Inconsistent rebuild guide')
+    require(members['README.md'] == members['release/dropin/BUILD.md'], 'Inconsistent rebuild guide')
     return record
 
 
@@ -140,7 +145,14 @@ def export(out):
         mode, kind, ref = meta.decode().split()
         if kind == 'blob' and mode in ('100644', '100755'):
             tracked[name.decode('utf8')] = ref
-    names = {n: n if n != 'README.md' else 'release/beta/BUILD.md' for n in sorted(source_names())}
+    names = {n: n if n != 'README.md' else 'release/dropin/BUILD.md' for n in sorted(source_names())}
+    # SDK projects include new C# files implicitly. Require explicit review
+    # of those files before packaging, even when the local project builds.
+    projects = ('successor/tools/lightweight_transport/', 'successor/tools/lightweight_peer/',
+                'successor/tools/private_host_helper/')
+    missing = sorted(n for n in tracked if n.startswith(projects) and n.endswith(('.cs', '.csproj'))
+                     and n not in names)
+    require(not missing, 'Review missing project files in source-files.txt - ' + ', '.join(missing))
     ids = [tracked[k] for k in names.values()]
     # Export only committed bytes. Windows command files use native CRLF on extraction.
     batch = subprocess.run(['git', '--no-replace-objects', '--no-lazy-fetch', 'cat-file', '--batch'],
@@ -229,46 +241,14 @@ def check_play(play, source):
                 roles=len(roles), publicReleaseAdmitted=False)
 
 
-def compare(src, kit, other, out):
-    source, play = contents(src), contents(kit)
-    stats = check_play(play, source)
-    require(kit.resolve() != other.resolve() and not kit.samefile(other), 'Supply separate builds')
-    second = contents(other)
-    changed = sorted(k for k in set(play) | set(second) if play.get(k) != second.get(k))
-    require(not changed, 'Rebuild mismatch ' + ', '.join(changed))
-    require(kit.read_bytes() == other.read_bytes(), 'Same members but different archive encoding')
-    require(not out.exists() and not out.resolve().is_relative_to(ROOT), 'Choose a fresh comparison output')
-    out.mkdir(parents=True)
-    player_bytes = kit.read_bytes()
-    pin = sha(player_bytes)
-    pc = {n: source['release/beta/pc-check/' + n].replace(b'__ZIP_PIN__', pin.encode()) for n in PC}
-    require(all(pin.encode() in pc[k] for k in ('README.md', 'check_pc.py')), 'PC checker pin')
-    pc[PLAY_NAME] = player_bytes
-    archive(out / PC_NAME, pc)
-    (out / PLAY_NAME).write_bytes(player_bytes)
-    (out / SOURCE_NAME).write_bytes(src.read_bytes())
-    stats['sha256'] = inventory({n: (out / n).read_bytes() for n in (PLAY_NAME, SOURCE_NAME, PC_NAME)})
-    stats['comparison'] = 'two byte-identical locally rebuilt play archives'
-    (out / 'review.json').write_bytes(encode(stats))
-    with (out / 'SHA256SUMS.txt').open('x', encoding='utf8', newline='\n') as f:
-        for name, digest in stats['sha256'].items():
-            f.write(f'{digest}  {name}\n')
-    print(json.dumps(stats, indent=2))
-
-
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True, dest='action')
     commands.add_parser('verify-source')
     commands.add_parser('export').add_argument('out', type=Path)
-    compare_args = commands.add_parser('compare')
-    for arg in ('source', 'first', 'second', 'out'):
-        compare_args.add_argument(arg, type=Path)
     args = parser.parse_args()
     if args.action == 'verify-source':
         record = verify_source(read_files(ROOT))
         print('Verified source', record['revision'], len(record['files']))
     elif args.action == 'export':
         export(args.out)
-    else:
-        compare(args.source, args.first, args.second, args.out)

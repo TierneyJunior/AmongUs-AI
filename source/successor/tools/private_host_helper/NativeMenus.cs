@@ -33,11 +33,24 @@ public sealed partial class PrivateHostPlugin
         private static readonly Color32 Danger = new(182, 48, 54, 255);
         private static readonly Color32 Hover = new(22, 207, 255, 255);
 
+        private static bool HudCovered()
+        {
+            var hud = HudManager.Instance;
+            return hud && (hud.Chat && hud.Chat.IsOpenOrOpening ||
+                           hud.Dialogue && hud.Dialogue.isActiveAndEnabled);
+        }
+
         public void UpdateMenus(Room room, long tick)
         {
             now = tick;
+#if EHR_DROPIN
+            AnimatePaper(tick);
+#endif
             if (tick < refreshAt || tick < attemptAfter) return;
             refreshAt = tick + 75;
+#if EHR_DROPIN
+            UpdateTitle(room, tick);
+#endif
             if (room.Version == 0 || room.Pid != Environment.ProcessId || !room.Valid(now, room.Pid) ||
                 room.Phase is not (RoomPhase.Lobby or RoomPhase.Playing))
             {
@@ -48,13 +61,13 @@ public sealed partial class PrivateHostPlugin
             }
             Read(room);
             phase = room.Phase;
-            var hud = HudManager.Instance;
-            bool covered = hud && (hud.Chat && hud.Chat.IsOpenOrOpening ||
-                                   hud.Dialogue && hud.Dialogue.isActiveAndEnabled);
-            var edit = phase == RoomPhase.Lobby && !covered ? GameSettingMenu.Instance : null;
+            // An EHR prompt can open behind Edit after it has already hidden
+            // its native tab. Keep the sheet alive until Edit itself closes
+            // or its selected tab changes. RefreshSheet blocks the controls.
+            var edit = phase == RoomPhase.Lobby ? GameSettingMenu.Instance : null;
             bool inEditor = edit && edit.isActiveAndEnabled;
             var bg = E.ClientOptionItem.CustomBackground;
-            bool inSettings = !covered && bg && bg.transform.parent && bg.transform.parent.gameObject.activeInHierarchy;
+            bool inSettings = !HudCovered() && bg && bg.transform.parent && bg.transform.parent.gameObject.activeInHierarchy;
             bool inOptions = inSettings && bg.gameObject.activeInHierarchy;
             if (showing == Surface.Editor && (!inEditor || editor != edit || AnotherTab()) ||
                 showing == Surface.Settings && (!inOptions || options != bg)) CloseSheet();
@@ -92,7 +105,7 @@ public sealed partial class PrivateHostPlugin
             tab.name = "EHRAI_LobbyTab";
             tab.OnClick = new();
             tab.OnClick.AddListener((Action)OpenEditor);
-            tab.transform.localPosition = new Vector3(-1.99f, 1.54f, -2.1f);
+            tab.transform.localPosition = new Vector3(-2.07f, 1.54f, -2.1f);
             var scale = source.transform.localScale;
             tab.transform.localScale = new(scale.x * .22f, scale.y, scale.z);
             foreach (var original in tab.GetComponentsInChildren<TextMeshPro>(true))
@@ -104,7 +117,17 @@ public sealed partial class PrivateHostPlugin
             tab.selectedSprites.GetComponent<SpriteRenderer>().color = On;
             tab.SelectButton(false);
             tab.gameObject.SetActive(true);
-            AddOrbital(tab.transform, 0f, 0f, .54f, .2933f, order: 5);
+            // The stock button has an off-center face. Its own origin and
+            // the heading's text anchor are both wrong for an icon.
+            var face = tab.inactiveSprites.GetComponent<SpriteRenderer>();
+            if (!face.gameObject.activeInHierarchy) face = tab.activeSprites.GetComponent<SpriteRenderer>();
+            var pivot = tab.transform.InverseTransformPoint(face.bounds.center);
+            if (face.bounds.size.x <= 0f || Math.Abs(pivot.x) > 1.5f || Math.Abs(pivot.y) > .5f)
+                pivot = new(-.44f, -.065f, 0f);
+            var ratio = tab.transform.lossyScale.x / tab.transform.lossyScale.y;
+            // Account for the lower shadow included in the sprite's bounds.
+            AddOrbital(tab.transform, pivot.x, pivot.y + .033f, .54f, ratio, order: 5);
+            events?.LogInfo($"Helmet centered on tab at {pivot.x:F3}, {pivot.y:F3}");
             editorTab = tab;
             settings.ControllerSelectable.Add(tab);
             events?.LogInfo("EHR-AI tab attached to Edit. Local tab " + source.transform.localPosition +
@@ -246,6 +269,10 @@ public sealed partial class PrivateHostPlugin
 
         private void ReleaseMenus()
         {
+#if EHR_DROPIN
+            ReleaseTitle();
+            ReleaseArt();
+#endif
             ReleaseOrbital();
             CloseSheet();
             PositionEntries(false);

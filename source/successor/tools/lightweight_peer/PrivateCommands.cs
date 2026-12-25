@@ -7,7 +7,9 @@ public static partial class PeerCodec
     // decides whether to continue only after observing actual progress.
     // The lobby and diagnostic codecs still use their original fixed windows.
     internal const int WalkTail = 1;
-    internal enum WalkPart { Step, Begin, Continue }
+    internal static ushort RestCoordinate(float value) =>
+        checked((ushort)Math.Round(((double)value + 50) * ushort.MaxValue / 100));
+    internal enum WalkPart { Step, Begin, Continue, Restart }
     internal static ReadOnlySpan<int> RefillHundredths => [30, 23, 20, 15, 10];
     internal static int WalkSamples(int hundredths, float speed, float seconds, WalkPart part = WalkPart.Step)
     {
@@ -16,12 +18,27 @@ public static partial class PeerCodec
         // One distance for the sweep, clock, wire positions and endpoint.
         // A three-frame refill can carry 0.23 at normal speed. Rounding
         // that down to 0.20 on every refill makes a clear walk look slow.
+        if (part == WalkPart.Restart)
+        {
+            // Only after a measured stop with already-played points still
+            // buffered. The receiver already has its startup samples.
+            if (hundredths > 10) return 0;
+            float travel = Math.Min(.08f, speed * seconds - .002f);
+            if (!(travel > 0)) return 0;
+            double framesNeeded = Math.Ceiling(.01 * hundredths / travel);
+            return framesNeeded <= 3 ? Math.Max(2, (int)framesNeeded) : 0;
+        }
         if (part == WalkPart.Continue)
         {
             if (!RefillHundredths.Contains(hundredths)) return 0;
         }
         else if (hundredths % 10 != 0 && !(part == WalkPart.Step && hundredths < 10)) return 0;
-        float step = Math.Min(.08f, speed * seconds - .002f);
+        // At 1.25x a steady 30 Hz walk can legally cover a tenth
+        // each tick. Match that pace only when the guest's current
+        // speed and timestep allow, with room for position rounding.
+        // Never speed up a settled step, extend the sweep or the queue.
+        float cap = part == WalkPart.Step ? .08f : .10f;
+        float step = Math.Min(cap, speed * seconds - .002f);
         if (!(step > 0)) return 0;
         double needed = Math.Ceiling(.01 * Math.Max(10, hundredths) / step);
         if (part != WalkPart.Step)
@@ -43,35 +60,93 @@ public static partial class PeerCodec
         return (int)frames + WalkTail;
     }
 
+    // A quarter-circle is a little shorter than its nominal refill, never
+    // longer. Use the same duration and sample count as a straight refill.
+    internal static int BendRadius(int hundredths) => hundredths switch
+    {
+        30 => 19, 23 => 14, 20 => 12, 15 => 9, _ => 0
+    };
+
+    internal static (float X, float Y) BendPoint(StepHeading approach, StepHeading exit,
+        int hundredths, int i, int samples)
+    {
+        var (ax, ay) = approach.Unit();
+        var (bx, by) = exit.Unit();
+        float r = BendRadius(hundredths) * .01f;
+        if (r == 0 || ax * bx + ay * by != 0 || samples is < 2 or > 4 || i < 1 || i > samples)
+            throw new PeerProtocolException("Invalid Local walking turn.");
+        if (i == samples) return ((ax + bx) * r, (ay + by) * r);
+        float angle = MathF.PI * .5f * i / samples;
+        float forward = r * MathF.Sin(angle), across = r * (1 - MathF.Cos(angle));
+        return (ax * forward + bx * across, ay * forward + by * across);
+    }
+
+    // The norm of simultaneous perpendicular input must equal that of
+    // one key. Both heading values are validated before any samples are made.
+    internal const float DiagonalUnit = .70710677f;
+    internal static (float X, float Y) WalkDirection(StepHeading heading, StepHeading across)
+    {
+        var (x, y) = heading.Unit();
+        if (across == 0) return (x, y);
+        var (a, b) = across.Unit();
+        if (x * a + y * b != 0) throw new PeerProtocolException("Invalid Local diagonal.");
+        return ((x + a) * DiagonalUnit, (y + b) * DiagonalUnit);
+    }
+
     // Fixed client actions from the current owned character. No raw RPC, identity,
     // result, relocation or setting is accepted over the operator pipe.
     internal sealed partial class PrivateRecipient
     {
         // Packet receipt is never evidence of arrival. Check the actor's pose.
         internal byte[] Walk(ushort sequence, float x, float y, StepHeading heading, int hundredths,
-            float speed, float seconds, WalkPart part = WalkPart.Step)
+            float speed, float seconds, WalkPart part = WalkPart.Step, StepHeading bendFrom = 0,
+            StepHeading across = 0)
         {
             Check(Owned && Started && !Ended && Ship != 0 && Meeting == 0, "no-stride");
-            return WalkPacket(sequence, x, y, heading, hundredths, speed, seconds, part);
+            Check(bendFrom == 0 || part == WalkPart.Continue, "no-bend");
+            Check(across == 0 || part == WalkPart.Continue && bendFrom == 0, "no-diagonal");
+            return WalkPacket(sequence, x, y, heading, hundredths, speed, seconds, part, bendFrom, across);
         }
 
         private bool WaitingRoom => Owned && !Started && !Ended && Ship == 0 && Meeting == 0;
 
         internal byte[] LobbyWalk(ushort sequence, float x, float y, StepHeading heading, int hundredths,
-            float speed, float seconds, WalkPart part)
+            float speed, float seconds, WalkPart part, StepHeading bendFrom = 0)
         {
             Check(WaitingRoom && part is WalkPart.Begin or WalkPart.Continue &&
                 x is > -23 and < 19 && y is > -19 and < 7, "no-lobby-walk");
-            return WalkPacket(sequence, x, y, heading, hundredths, speed, seconds, part);
+            Check(bendFrom == 0 || part == WalkPart.Continue, "no-lobby-bend");
+            return WalkPacket(sequence, x, y, heading, hundredths, speed, seconds, part, bendFrom);
+        }
+
+        // An underfilled playback buffer may need a final "stopped" update.
+        // Re-encode the last decoded point by rounding to its original code.
+        // QuantizeCoordinate truncates and can slowly drift on repeated stops.
+        internal byte[] FinishWalk(ushort sequence, float x, float y, int samples)
+        {
+            Check(Owned && Started && !Ended && Ship != 0 && Meeting == 0, "no-stride");
+            Check(samples is >= 1 and <= 6 && x is > -23 and < 19 && y is > -19 and < 7, "no-rest");
+            ushort qx = RestCoordinate(x), qy = RestCoordinate(y);
+            return GameData(Code, 1, body =>
+            {
+                body.PackedUInt32(Transform);
+                body.UInt16(sequence);
+                body.PackedInt32(samples);
+                for (int i = 0; i < samples; ++i)
+                {
+                    body.UInt16(qx);
+                    body.UInt16(qy);
+                }
+            });
         }
 
         private byte[] WalkPacket(ushort sequence, float x, float y, StepHeading heading, int hundredths,
-            float speed, float seconds, WalkPart part)
+            float speed, float seconds, WalkPart part, StepHeading bendFrom = 0, StepHeading across = 0)
         {
             int samples = WalkSamples(hundredths, speed, seconds, part);
             Check(samples > 0, "no-stride");
             float distance = .01f * hundredths;
-            var unit = heading.Unit();
+            var unit = WalkDirection(heading, across);
             int frames = part == WalkPart.Step ? samples - WalkTail : samples;
             return GameData(Code, 1, body =>
             {
@@ -81,8 +156,10 @@ public static partial class PeerCodec
                 for (int i = 1; i <= samples; ++i)
                 {
                     float step = distance * Math.Min(i, frames) / frames;
-                    body.UInt16(QuantizeCoordinate(x + unit.X * step));
-                    body.UInt16(QuantizeCoordinate(y + unit.Y * step));
+                    var (dx, dy) = bendFrom == 0 ? (unit.X * step, unit.Y * step)
+                        : BendPoint(bendFrom, heading, hundredths, i, samples);
+                    body.UInt16(QuantizeCoordinate(x + dx));
+                    body.UInt16(QuantizeCoordinate(y + dy));
                 }
             });
         }

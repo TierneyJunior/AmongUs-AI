@@ -99,6 +99,19 @@ class PassiveChoices:
             weight += 3 * sum(hypot(q['x']-station['x'], q['y']-station['y']) < 2.5 for q in self.v['nearby'])
         if role in SEEK_HELP and station['room'] in BUSY_AREAS:
             weight -= 1.9
+        # Break a close tie before starting a walk. A pair of stationary
+        # bystanders is enough to give a nearby free panel a slight edge.
+        # This says nothing about what those players are doing. Never displace
+        # work in reach, urgent duties, group roles or a model's own choice.
+        if (not station.get('reachable', True) and not self.v['dead'] and not self.urgent and
+                not self.alarm and not self.current and role not in SEEK_HELP and
+                self.policy.approach not in ('group', 'bait', 'guard', 'escort', 'rush') and
+                not self.flags.intersection(('group', 'bait', 'rush', 'deadline'))):
+            crowd = sum(other.seen == self.now and other.heading == 'standing' and
+                        hypot(other.x - station['x'], other.y - station['y']) < 1.15
+                        for other in self.book.memory.visible.values())
+            if crowd >= 2:
+                weight += min(1.65, .56 * crowd)
         return weight
 
     def intervene(self):

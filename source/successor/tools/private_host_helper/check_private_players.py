@@ -35,11 +35,126 @@ def sample(role, modifier=None):
     return item
 
 
+def current_host_roles(desk):
+    from private_voice import mission
+    assert len(ROLES)==443 and len(GHOSTS)==11 and len(MODIFIERS)==112
+    for book, crowd, cooldown, expected in (
+            (False,'alone',0,True), (False,'other',0,False),
+            (True,'other',0,True), (True,'ally',0,False), (True,'self',0,False),
+            (True,'alone',2,False), (False,'hidden',0,False)):
+        f = sample('Tundra')
+        v = f['view']
+        v['powers'].update(faction='Coven', cooldown=cooldown)
+        v['activity']['details']['signals']['necronomicon'] = book
+        other = v['nearby'][0]
+        if crowd in ('other','ally'):
+            v['nearby'].append(dict(other,id=6,color=4,ally=crowd=='ally',distance=1.1,x=1.1))
+        elif crowd=='self':
+            other['ally'] = True
+        elif crowd=='hidden':
+            other['visible'] = False
+        a = Player('b',desk)
+        a.step(f)
+        assert a.role=='Tundra' and a.objective.allegiance=='coven' and not a.warning
+        assert 'Necronomicon' in mission(a.p)
+        attack = a.power()
+        assert bool(attack and attack.kind=='kill') == expected, (book,crowd,attack)
+        if expected:
+            assert attack.target in (2,6)
+        a.retire()
+    for basis, pictures, jam, expected in (('SpiritGuide',[2],False,True),
+            ('SpiritGuide',[],False,False), ('SpiritGuide',[4],True,False),
+            ('GuardianAngel',[2],False,False)):
+        f = sample('Influencer')
+        v = f['view']
+        v['powers'].update(basis=basis,charges=0)
+        v['activity']['details']['signals']['images'] = pictures
+        if jam:
+            v['alarms'] = [dict(system=14,state=1,stops=[])]
+        a = Player('b',desk)
+        a.step(f)
+        assert a.role=='Influencer' and a.objective.allegiance=='crew' and not a.warning
+        assert 'Spirit Guide' in mission(a.p,dead=True)
+        cue = a.power()
+        assert bool(cue and cue.kind=='guide') == expected, (basis,pictures,jam,cue)
+        if expected:
+            assert cue.target==2 and cue.number in pictures
+        a.retire()
+    print('PASS 8.1.2 Tundra freeze, ally avoidance and Influencer picture permissions')
+
+
+def completed_stride(desk):
+    from private_player import Decision
+    f, p = sample('Crewmate'), Player('b', desk)
+    v = f['view']
+    v.update(nearby=[], tick=5000)
+    p.step(f)
+    action = Decision('roam', 7)
+    p.queued(action, 1)
+    p.current = dict(kind='roam', target=7, number=0, until=18000, state='moving')
+    for tick, x in ((5200, 0.), (5310, .23)):
+        p.now = tick
+        v.update(x=x)
+        p._measure_walk()
+    p._remember_arrival(Decision('roam', 9), 5340)
+    assert p.arrival_heading is None
+    p._remember_arrival(action, 6000)
+    assert p.arrival_heading is None
+    p._consume([dict(id=1, action=1, outcome='confirmed', kind='roam', detail='arrival', tick=5340)])
+    assert p._carry_heading() is None
+    p.current, p.now = None, 5910
+    assert p._carry_heading() == (1., 0.)
+    def options(**kw):
+        choices = []
+        p.rng.seed(7)
+        result = p.roam(destinations=choices, **kw)
+        return result, {o.target: score for score, o in choices}
+    after = options()
+    direct = options(direction=4)
+    preview = options(preview_from=(v['x'], v['y']))
+    escape = options(flee=True)
+    p.alarm.add(3)
+    assert p._carry_heading() is None
+    p.alarm.clear()
+    v.update(x=3.)
+    assert p._carry_heading() is None
+    v.update(x=.23)
+    p.now = 6641
+    assert p._carry_heading() is None
+    neutral = options()
+    assert neutral[1].keys() == after[1].keys() and neutral[1] != after[1]
+    assert direct == options(direction=4) and preview == options(preview_from=(v['x'], v['y']))
+    assert escape == options(flee=True)
+    p.queued(after[0], 2)
+    assert p.arrival_heading is None
+    assert all(180 <= p._room_pause(7) <= 720 for _ in range(8))
+    p.finished = True
+    assert p.policy.approach == 'work' and p.objective.friendly
+    from unittest.mock import patch
+    with patch.object(p.rng, 'random', return_value=.68):
+        v['nearby'] = [{'visible':False}]
+        assert 180 <= p._room_pause(7) <= 720
+        v['nearby'] = [{'visible':True}]
+        assert 1150 <= p._room_pause(7) <= 2450
+        assert 180 <= p._room_pause(16) <= 720
+        p.urgent = True
+        assert 180 <= p._room_pause(7) <= 720
+        p.urgent = False
+        p.alarm = {7}
+        assert 180 <= p._room_pause(7) <= 720
+    p.retire()
+    print('PASS recent stride and room pauses respond to visible company after tasks, with all goals preserved')
+
+
 def smoke():
     desk = LanguageDesk()
     conditions = set()
     try:
+        current_host_roles(desk)
+        completed_stride(desk)
         field_decisions(desk)
+        busy_station(desk)
+        panel_window(desk)
         vent_transitions(desk)
         pack_ballots(desk)
         meeting_highlights(desk)
@@ -111,6 +226,15 @@ def smoke():
         assert crew.repair().number == 0
         v['player'] = 1
         two['y'] = 2.4
+        # Two players with the same default preference can arrive from
+        # different ends of the map. Never consult the other player's plan.
+        one['reachable'] = False
+        v.update(x=12., y=6.)
+        assert crew.repair().number == 1
+        v.update(y=-6.)
+        assert crew.repair().number == 0
+        v.update(x=0., y=0.)
+        one['reachable'] = True
         # The UI list order need not match console IDs. Even near the
         # deadline there is no benefit to doubling up on the same hand.
         one['id'], two['id'] = 1, 0
@@ -234,8 +358,8 @@ def smoke():
             v.update(tick=14000, revision=3, x=.5, y=vertical)
             act = a.step(room)
             assert act.number == expected and (act.kind == 'pet') == bool(expected)
-        print('PASS 441 profiles, 112 modifiers, %s predicates reached, ally exclusion, conversion and pause' %
-              len(conditions))
+        print('PASS %s profiles, %s modifiers, %s predicates reached, ally exclusion, conversion and pause' %
+              (len(ROLES),len(MODIFIERS),len(conditions)))
     finally:
         assert desk.close()
 
@@ -410,6 +534,75 @@ def vent_transitions(desk):
     print('PASS alarms, repeat visits and vent transfer wait for the personal view')
 
 
+def panel_window(desk):
+    # A travel forecast never grants more time for an action. It only helps
+    # decide which of several guests to schedule while their hands are busy.
+    p, board = Player('b',desk), sample('Crewmate')
+    p.step(board)
+    p.wait_until = 0
+    p.v['tasks'] = [dict(id=2, type=0), dict(id=3, type=5)]
+    p.current = dict(kind='task', target=2, number=0, until=p.now+24000)
+    scan = p._forecast_window(0)
+    assert 8.5 <= scan <= 10.
+    p.now += 7500
+    assert 0 <= p._forecast_window(0) < 3
+    p.current = dict(kind='task', target=3, number=0, until=p.now+24000)
+    card = p._forecast_window(0)
+    assert 3 < card < scan
+    p.current = dict(kind='watch_cams', until=p.now+4200)
+    assert p._forecast_window(0) == 4.2
+    p.current = dict(kind='roam', until=p.now+12000)
+    assert p._forecast_window(0) == 0
+    p.v['walk'].update(speed=2.5)
+    assert p._forecast_window(5) == 2.
+    p.current = dict(kind='to_task', target=3, number=0, until=p.now+10000)
+    assert 5 < p._forecast_window(5) <= 2. + card
+    p.retire()
+    print('PASS scheduling estimates from personal scan, swipe, walk and camera visit')
+
+
+def busy_station(desk):
+    # Only the traveller's direct, current view can nudge a close decision.
+    p, board = Player('b', desk), sample('Crewmate')
+    v = board['view']
+    v['nearby'] = [dict(id=other, color=other, distance=2.1, targetable=True, x=2., y=.0,
+                        ally=False, visible=True) for other in (2, 3)]
+    p.step(board)
+    stage = dict(stage=0, count=1)
+    work = dict(type=6)
+    stop = dict(room=1, x=2., y=0., reachable=False)
+    def weight():
+        return p.station_bias(work, stage, stop)
+    baseline = weight()
+    v['tick'] += 520
+    p.now = v['tick']
+    p.book.observe(v)
+    assert baseline < weight() < baseline + 2.
+    stop['reachable'] = True
+    assert weight() == baseline
+    stop.update(x=6., reachable=False)
+    assert weight() == baseline
+    stop.update(x=2.)
+    v['nearby'][1]['visible'] = False
+    v['tick'] += 110
+    p.now = v['tick']
+    p.book.observe(v)
+    assert weight() == baseline
+    v['nearby'][1]['visible'] = True
+    v['tick'] += 620
+    p.now = v['tick']
+    p.book.observe(v)
+    assert weight() == baseline  # fresh contact has no velocity yet
+    v['tick'] += 510
+    p.now = v['tick']
+    p.book.observe(v)
+    assert weight() > baseline
+    p.now += 10
+    assert weight() == baseline  # the previous view no longer counts
+    p.retire()
+    print('PASS nearby occupied task station, reachable work, passing, hidden and stale contacts')
+
+
 def field_decisions(desk):
     from private_social import Decision
     worker, board = Player('b', desk), sample('Crewmate')
@@ -434,7 +627,9 @@ def field_decisions(desk):
     worker.queued(Decision('repair', 8, 1), 2)
     v['alarms'].clear()
     worker._consume([dict(id=2, action=2, outcome='confirmed', kind='repair', detail='', tick=1600)])
-    assert worker.book.last_work == (1600, 'Admin', 'repair')
+    assert worker.book.last_work == (1600, 'Admin', 'oxygen repair')
+    assert worker.book.memory.events[-1] == (1600, 'oxygen repair done by Admin')
+    assert list(worker.book.completed_tasks) == [(1500, 'Electrical', 'task')]
     for n, kind in enumerate(('task', 'repair'), 3):
         worker.queued(Decision(kind, 9, 0), n)
         worker._consume([dict(id=n, action=n, outcome='confirmed', kind=kind, detail='', tick=2000+n)])
@@ -447,13 +642,43 @@ def field_decisions(desk):
     assert worker.book.last_work == (2004, '', 'repair')
     worker._consume([dict(id=5, action=15, outcome='confirmed', kind='task', detail='own-completion', tick=2100)])
     assert worker.book.last_work == (2100, 'Admin', 'card swipe')
+    assert worker.book.completed_tasks[-1] == worker.book.last_work
+    assert len(worker.book.completed_tasks) == 3
     assert worker.book.memory.events[-1] == (2100, 'card swipe done by Admin')
     worker.debate.names = {2: 'Green'}
+    worker.book.memory.meeting = 1
     worker.debate.sent_vote = True
     worker.queued(Decision('vote', 2), 5)
-    assert not worker.debate.confirmed_vote
+    assert not worker.debate.confirmed_vote and worker.book.memory.my_ballot is None
     worker._consume([dict(id=6, action=5, outcome='confirmed', kind='vote', detail='', tick=2400)])
     assert worker.debate.confirmed_vote == 'Green'
+    assert worker.book.memory.my_ballot == (1, 'Green')
+    # Only real posts are counted. The aggregate may not include chat or labels.
+    worker.debate.names[worker.key[-1]] = 'Blue'
+    worker.book.memory.public('Brown', 'I was on the other side')
+    stats = worker.language.decisions.stats
+    before = stats.copy()
+    for j, status in enumerate(('cancelled', 'confirmed'), 7):
+        worker.queued(Decision('chat', text='i was nearby, Red. Why Blue?'), j)
+        worker._consume([dict(id=j, action=j, outcome=status, kind='chat', detail='', tick=2500+j)])
+        if status == 'cancelled':
+            assert before == stats
+    assert dict(stats-before) == dict(own_posts_confirmed=1, post_other_color=1,
+        post_self_color=1, post_question_mark=1, post_i_was=1, post_same_opening=1)
+    worker.book.memory.begin_meeting()
+    worker.queued(Decision('chat', text='I was at the panel.'), 9)
+    worker._consume([dict(id=9, action=9, outcome='confirmed', kind='chat', detail='', tick=2600)])
+    assert (stats-before)['post_same_opening'] == 1 and (stats-before)['post_i_was'] == 2
+    v['alarms'] = [dict(system=7, stops=[dict(room=7, reachable=True)])]
+    worker.queued(Decision('repair', 7, 0), 10)
+    assert worker.pending[10].work == 'lights repair'
+    worker._consume([dict(id=10, action=10, outcome='cancelled', kind='repair', detail='phase', tick=2700)])
+    assert worker.book.last_work == (2100, 'Admin', 'card swipe')
+    v['alarms'][0]['stops'][0]['reachable'] = False
+    worker.queued(Decision('repair', 7, 0), 11)
+    assert not worker.pending[11].work and not worker.pending[11].workplace
+    worker._consume([dict(id=11, action=11, outcome='confirmed', kind='repair', detail='', tick=2800)])
+    assert worker.book.last_work == (2800, '', 'repair')
     worker.retire()
     print('PASS work accounts retain the selected panel across updates and omit unknown rooms')
     witness, view = Player('b', desk), sample('Crewmate')
@@ -464,7 +689,19 @@ def field_decisions(desk):
     witness.step(view)
     witness.queued(Decision('report', 6), 1)
     assert witness.book.report == (21000, 'Cafeteria', 'Cyan')
-    print('PASS two visible bodies, account follows the one actually selected')
+    later = dict(view['view'], tick=21150, bodies=[
+        dict(index=9, color=3, x=1.1, y=0., reachable=True)])
+    witness.book.observe(later)
+    assert witness.book.report == (21150, 'Cafeteria', 'Pink')
+    witness._consume([dict(id=1, action=1, outcome='confirmed', kind='report',
+                           detail='reporter', tick=21200)])
+    assert witness.book.report == (21000, 'Cafeteria', 'Cyan')
+    witness.queued(Decision('report', 8), 2)
+    witness.book.report = later['tick'], 'Cafeteria', 'Pink'
+    witness._consume([dict(id=2, action=2, outcome='cancelled', kind='report',
+                           detail='phase', tick=21250)])
+    assert witness.book.report == (21150, 'Cafeteria', 'Pink')
+    print('PASS a confirmed report keeps the selected body across a later sighting')
     # When the HUD closes before exile, the scene underneath can still
     # contain an ejected player. No view, action or contact is acquired.
     wait = sample('Crewmate')

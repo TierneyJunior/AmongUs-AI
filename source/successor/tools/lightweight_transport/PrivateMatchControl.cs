@@ -107,14 +107,26 @@ internal sealed partial class PrivateMatchClient
         {
             string outcome = "expired";
             long action = 0;
-            if (kind == "lobby_chat")
+            if (kind is "lobby_chat" or "lobby_typing")
             {
                 long now = Environment.TickCount64;
+                bool typing = kind == "lobby_typing";
                 if (lobbyKey == permission && lobbyWindow is { } w && CanTalk(now) &&
-                    target == -1 && number == 0 && LobbyText(text))
+                    target == -1 && number == 0 && (typing ? text.Length == 0 : LobbyText(text)))
                 {
                     action = ++actions;
-                    lobbyTurn = new(action, w.Epoch, w.Version, now + 350, text);
+                    if (typing)
+                    {
+                        // One local rest at most as long as the lobby inference
+                        // deadline. This consumes the grant and never sends chat.
+                        typingUntil = now + 9500;
+                        ResultFor(action, kind, "confirmed");
+                    }
+                    else
+                    {
+                        typingUntil = 0;
+                        lobbyTurn = new(action, w.Epoch, w.Version, now + 350, text);
+                    }
                     outcome = "queued";
                 }
                 lobbyKey = null;

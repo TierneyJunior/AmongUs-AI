@@ -1,41 +1,309 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EHR AI • Among Us with up to 14 AI guests</title>
-<meta name="description" content="Play Among Us with friends and AI guests on The Skeld. A Windows mod for private Local games with Endless Host Roles.">
+<meta name="description" content="Play Among Us solo or with friends. Invite up to 14 AI guests to your private Local game on The Skeld. A free Windows mod for Endless Host Roles.">
 <link rel="canonical" href="https://tierneyjunior.github.io/AmongUs-AI/">
-<meta property="og:image" content="https://tierneyjunior.github.io/AmongUs-AI/room.jpg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Among Us with AI guests · EHR AI 1.0">
+<meta property="og:description" content="Fill the ship. Trust no one. Play solo or with friends and up to 14 AI guests.">
+<meta property="og:url" content="https://tierneyjunior.github.io/AmongUs-AI/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="A hand-drawn Crew Wanted sign with two tear-off tickets.">
+<meta name="theme-color" content="#080f1d">
+<meta property="og:image" content="https://tierneyjunior.github.io/AmongUs-AI/crew-wanted.png">
 <link rel="icon" href="EHR-AI.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 12%,#193851,transparent 43%),#080f1d;color:#edf8ff;font:17px/1.55 system-ui,sans-serif}
 main,nav,footer{width:min(1130px,90%);margin:auto}nav,nav a,header,aside,.links{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav{padding:20px 0;justify-content:space-between;border-bottom:1px solid #ffffff23}
-nav a:first-child{font-weight:900;color:white;letter-spacing:.06em}a{color:#76eed7;text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,button:focus-visible{outline:3px solid #ffd87a}
-header{padding:76px 0 64px}header div:first-child{flex:1 1 365px}header video{width:52%;border:1px solid #608192;border-radius:18px;box-shadow:0 20px 64px #04091386}
-h1{font-size:clamp(48px,6vw,84px);line-height:.99;letter-spacing:-.065em;margin:20px 0}em{font-style:normal;color:#72f4d2}p,footer{color:#b4c7dc}small{color:#ffd68b;font:700 13px monospace;letter-spacing:.08em}
+nav>a:first-child{font-weight:900;color:white;letter-spacing:.06em}a{color:#76eed7;text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,button:focus-visible{outline:3px solid #ffd87a}
+header{padding:52px 0 48px}header div:first-child{flex:1 1 365px}header .poster{width:52%;margin:0} .poster img{display:block;width:100%;height:auto}
+.clip{display:block;width:min(100%,760px);margin:26px auto 0;border:5px solid #202638;border-radius:16px}
+.film{margin-top:35px}.film summary{font-size:20px;cursor:pointer;color:#8df1d6}
+h1{font-size:clamp(48px,6vw,84px);line-height:.99;letter-spacing:-.052em;margin:20px 0}em{font-style:normal;color:#72f4d2}p,footer{color:#b4c7dc}small{color:#ffd68b;font:700 13px monospace;letter-spacing:.08em}
 .cta,button{font:700 16px system-ui;border-radius:10px;padding:14px 20px;background:#72f4d2;color:#0b2030;border:0;cursor:pointer}.links{margin-top:28px}
 aside{justify-content:space-around;padding:26px;background:#132538;border:1px solid #26455e;border-radius:18px}aside b{display:block;font-size:32px;color:#72f4d2}
 h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.045em;line-height:1.08;margin:68px 0 24px}
 section{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}figure{margin:0}figure img{width:100%;border-radius:13px}h3{margin:12px 0 4px}p{margin:8px 0 20px}article{background:#101f31;padding:22px;border-radius:16px}
 footer{margin-top:64px;border-top:1px solid #34516a;padding:32px 0;font-size:14px}
-@media(max-width:850px){header{padding:38px 0}header video{width:100%}section{grid-template-columns:1fr}aside{justify-content:start}aside div{flex:1 1 115px}}
-</style>
-<nav><a href="./index.html"><img width="55" height="55" alt="" src="EHR-AI.png"> EHR AI</a><div class="links" style="margin:0"><a href="#play">Setup</a><a href="#preview">Beta.4 features</a><a href="https://github.com/TierneyJunior/AmongUs-AI">GitHub ↗</a></div></nav>
-<main><header><div><small>AMONG US &nbsp; / &nbsp; WINDOWS &nbsp; / &nbsp; LOCAL</small>
-<h1>Short a few<br> <em>crewmates?</em></h1>
-<p>Fill the empty seats with up to 14 AI players. Do your tasks, hear their alibis and decide who to trust. One game window is enough.</p>
-<div class="links"><a class="cta" href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v0.4.0-beta.4/EHR-AI-0.4.0-beta.4-private.zip">Download beta.4 for Windows ↓</a><a href="#play">First game guide</a></div></div>
-<video controls playsinline preload="metadata" poster="room.jpg" src="Orbital.mp4" aria-label="Silent footage of AI guests joining, walking and discussing a report"></video></header>
-<aside><div><small>ONE BETA.3 MATCH</small><br>The Skeld · Classic</div><div><b>14 / 14</b>guests rejoined</div><div><b>6</b>meetings</div><div><b>41</b>AI messages</div><div><b>51</b>AI votes</div></aside>
-<h2>From lobby to last vote</h2><section>
-<figure><img src="room.jpg" alt="Local lobby with AI guests"><figcaption><h3>Make room for friends</h3><p>You choose how many bots to add. Each occupies a real lobby seat.</p></figcaption></figure>
-<figure><img src="play.jpg" alt="Guests moving through Cafeteria"><figcaption><h3>Watch your back</h3><p>Guests can finish tasks, sabotage systems, fix alarms and report bodies.</p></figcaption></figure>
-<figure><img src="chat.jpg" alt="Guests discussing who was near Electrical and Comms"><figcaption><h3>Compare stories</h3><p>With a chat model enabled, anyone can speak up. Bots can bluff or get details wrong.</p></figcaption></figure></section>
-<h2 id="preview">New in beta.4</h2><section>
-<article><small>01 / CREW</small><h3>Six personalities</h3><p>Mix a cautious Analyst with a bold Scout. Tune each seat in Crew. Optional cloud services require consent and may incur charges.</p></article>
-<article><small>02 / SPECTATE</small><h3>Follow one perspective</h3><p>Observers can inspect a bot’s goals, trust and suspicions. Keep debug mode off when competing.</p></article>
-<article><small>03 / REPLAY</small><h3>Rewind a meeting</h3><p>After the match, follow guest trails on a schematic map and compare plans with what players said.</p></article></section>
+@media(max-width:850px){header{padding:38px 0}header .poster{width:100%}section{grid-template-columns:1fr}aside{justify-content:start}aside div{flex:1 1 115px}}
+section>*{min-width:0}nav img{object-fit:contain}.links{row-gap:12px}.rail{height:10px;display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin:20px 0 12px}
+.rail i{background:#31465e;clip-path:polygon(6px 0,100% 0,100% calc(100% - 4px),calc(100% - 5px) 100%,0 100%,0 4px)}
+.rail .friend{background:#9bc1ff}.rail .guest{background:#42f2db}
+.plan{border:1px solid #335574;border-left:4px solid #75f3d4;padding:clamp(18px,3vw,36px);background:linear-gradient(120deg,#1a344d,#0d1729)}
+.plan output{display:block;font-size:clamp(19px,2.5vw,26px);font-weight:750}.plan label{display:grid;grid-template-columns:170px 1fr;gap:18px;margin-top:14px}.plan input{min-width:0;width:100%;accent-color:#42f2db;cursor:pointer;outline-offset:4px}#people{accent-color:#9bc1ff}.plan p{margin-bottom:0}
+li{margin:.75em 0;max-width:70ch} ol{padding-left:1.5em}li::marker{color:#71f1d4;font-weight:700}
+/* Match the perforated menu tickets and leave a visible keyboard outline. */
+.stub,.cta{display:inline-flex;align-items:center;gap:12px;border:3px solid #181528;color:#1b1624;border-radius:5px}
+.stub{transform:rotate(-2deg);padding:0 13px;background:#ffdf8a;box-shadow:0 3px #181528,inset 0 -3px #e8ad54;font-weight:900;letter-spacing:.04em}
+.stub b{border-left:2px dashed #594443;padding:6px 0 6px 12px}
+.cta{position:relative;padding:0 20px 0 15px;background:#7cf69e;box-shadow:0 3px #151423,inset 0 -5px #2cac74;max-width:100%;line-height:1.25;font-weight:800}
+.cta span{border-right:2px dashed #275640;padding:6px 13px 9px 0;line-height:1.25;font-size:26px}
+.cta:before,.cta:after{content:"";position:absolute;top:calc(50% - 8px);border:3px solid #181528;width:5px;height:10px}
+.cta:before{left:-3px;background:#0a1120;border-left:0;border-radius:0 9px 9px 0}
+.cta:after{right:-3px;background:#0b1625;border-right:0;border-radius:9px 0 0 9px}
+.cta:hover{background:#b1ffb7;color:#181528;text-decoration:none;transform:rotate(-1deg)}
+.cta:active{transform:translateY(2px);box-shadow:inset 0 -3px #2cac74}
+#requirements{font-size:15px;margin:15px 0 5px;line-height:1.6}#requirements b{color:#f6e7c5;white-space:nowrap}#count span{white-space:nowrap}
+#requirements a{text-decoration:underline;text-underline-offset:3px}
+.zoom{display:block;border-radius:13px;cursor:zoom-in}.zoom img{display:block;height:auto}.zoom:hover,.shots a:hover{outline:3px solid #ffe197;outline-offset:2px}
+@media(max-width:340px){.stub{gap:9px;padding:0 9px}.stub b{padding-left:8px}.cta{font-size:15px}}
+@media(max-width:550px){.plan label{grid-template-columns:1fr;gap:5px}.rail{gap:2px}nav .links{font-size:14px;gap:12px}h1{font-size:clamp(36px,11vw,52px)}aside div{flex:1 1 110px}}
+/* The paper's two printed tickets are also usable with a mouse, touch or a keyboard. */
+.poster{position:relative}
+.poster a{position:absolute;top:73.8%;width:36.6%;height:14.7%;transform:rotate(-1deg);border-radius:5px}
+.poster .guide{left:10.2%}.poster .repo{left:50.1%}
+.poster a:hover,.poster a:focus-visible{outline:3px solid #212235;outline-offset:2px;background:#fff3}
+.poster a:active{background:#0001}
+nav a,.links a,summary{min-height:32px}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline-offset:4px}
+@media(max-width:420px){header{padding:26px 0;gap:5px}nav{gap:8px}.plan{padding:16px}}
+@media(max-width:465px){
+ nav{padding:11px 0;gap:6px}nav>a span{display:none}nav img{width:40px;height:40px}
+ nav .links{gap:9px;align-items:center}nav .links a{display:flex;align-items:center}
+ header .links{margin-top:18px;row-gap:8px}header .links a:not(.cta){min-height:0}
+ #requirements{margin-top:10px}
+}
+.shots{margin-top:30px}.shots img{display:block;height:auto;border:3px solid #202638}.shots a{display:block;border-radius:13px;margin-bottom:12px}.shots a:focus-visible{outline:4px solid currentColor;outline-offset:3px}
+/* Pinpricks of light around the recruitment poster. Keep the artwork clickable. */
+.poster{isolation:isolate}
+.poster::before{content:"";pointer-events:none;position:absolute;inset:-13% -3%;z-index:-1;background:
+radial-gradient(circle at 9% 7%,#fdf4c2 0 1px,transparent 2px),
+radial-gradient(circle at 6% 89%,#d7edff 0 1.2px,transparent 2px),
+radial-gradient(circle at 55% 4%,#b1ddfe 0 1px,transparent 1.8px),
+radial-gradient(circle at 93% 93%,#ffdc7a 0 1.5px,transparent 2px),
+radial-gradient(circle at 38% 91%,#fff 0 1px,transparent 2px),
+radial-gradient(circle at 88% 6%,#fff 0 1px,transparent 2px)}
+.lineups{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.lineups button{font:700 15px/1.3 system-ui;color:#162237;background:#d5eafe;border:2px solid #070d1c;border-radius:6px;box-shadow:inset 0 -4px #7f9ec3,0 3px #080d1a;padding:9px 14px 12px;min-height:44px}
+.lineups b{margin-left:10px;padding-left:10px;border-left:2px dashed #2e444c}
+.lineups [aria-pressed=true]{background:#ffe294;box-shadow:inset 0 -4px #eba753,0 3px #080d1a}
+.lineups button::before{content:"✓ ";font-weight:900;visibility:hidden}.lineups [aria-pressed=true]::before{visibility:visible}
+.lineups button:hover{outline:2px solid #8df1d6;outline-offset:1px}
+.lineups button:active{transform:translateY(2px)}
+#suggest{min-height:1.6em}
+.try{text-align:center;margin:48px 0 14px}
+.try h2{margin:0 0 18px}
+.try .cta{vertical-align:middle}
+@media (max-width:640px){.lineups{display:grid;gap:8px}.lineups button{text-align:left}.lineups b{float:right;min-width:105px}}
+@media (min-width:850px) and (max-height:760px){header{padding:32px 0 36px}nav{padding-block:12px}}
+/* Players make the call locally. The result comes from one four-player test. */
+.case{scroll-margin-top:28px;display:grid;grid-template-columns:1fr .93fr;gap:clamp(24px,5vw,68px);align-items:center;position:relative;margin:30px 0 10px;padding:clamp(20px,4vw,45px);border:2px solid #524b6a;border-radius:22px;background:radial-gradient(circle at 3% 90%,#39233f,transparent 62%),#151c32}
+.case h2{font-size:clamp(32px,4.2vw,49px);margin:10px 0 16px;max-width:14ch}
+.case em{color:var(--suit,#ffb264)}.case p{margin:0;color:#e7e5fa;max-width:44ch}
+.case fieldset{align-self:start;border:0;padding:0;min-inline-size:0;margin:0}
+.case legend{font:700 13px monospace;color:#c8cce2;letter-spacing:.07em;padding:0 0 10px}
+.case input{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.case label{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#222e49;color:#fff;border:2px solid #637897;border-radius:14px;font-weight:750;cursor:pointer;min-height:50px;padding:9px 18px;margin:0 8px 10px 0;box-shadow:0 4px #070915}
+.case label:before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #fff9}
+.case label:hover{border-color:#ffdf8a}
+.case input:focus-visible+label{outline:3px solid #ffdf8a;outline-offset:4px}
+.case input:checked+label{color:#1d102c;background:var(--suit,#ffb264);border-color:var(--suit-border,#ffdda6)}
+.case input:checked+label:before{border-color:#1d102c;box-shadow:inset 0 0 0 3px var(--suit,#ffb264);background:#1d102c}
+.case .pass-vote:checked+label{background:#9feadf;border-color:#dbfff9}
+.case .pass-vote:checked+label:before{box-shadow:inset 0 0 0 3px #9feadf}
+.case .decision{padding-top:12px;font-size:16px}
+.case .decision b{font-size:20px;line-height:1.22;margin-bottom:8px}
+.case .decision a{display:inline-block;padding-top:8px;font-weight:700}
+.case .answer,.case .answer b,.case input:checked~.decision .wait{display:none}
+.case input:checked~.decision .answer,.eject:checked~.decision .accuse,.pass-vote:checked~.decision .pass{display:block}
+.case .decision .wait{color:#bdc9e2}
+@media(max-width:850px){.case{grid-template-columns:1fr;gap:20px}.case h2,.case p{max-width:none}}
+@media(max-width:455px){.case label{display:flex;margin:0 0 10px}}
+@media(forced-colors:active){.case input:checked+label{outline:3px double ButtonText}.case input:focus-visible+label{outline:3px solid Highlight}}
+#plan-game{display:inline-flex;align-items:center;min-height:42px;padding:6px 18px;background:#9deade;color:#132039;border:2px solid #060917;border-radius:10px;box-shadow:0 4px #060917;font-weight:800;line-height:1.25;max-width:100%}
+#plan-game:hover{background:#e8ffef}#plan-game:focus-visible{outline:3px solid #ffd990;outline-offset:4px}
+.roster{display:flex;align-items:baseline;gap:4px 18px;flex-wrap:wrap;margin-top:4px}.roster b{color:#ffe197}.roster a{text-decoration:underline;font-size:.9em}
+#add-step[hidden],#no-ai[hidden]{display:none}
+#maroon{--suit:#ff98ab;--suit-border:#ffd2dc;margin-top:14px;background:radial-gradient(circle at 5% 90%,#481934,transparent 62%),#151c32}
+.rematch{margin-top:4px}.rematch summary{width:fit-content;max-width:100%;padding:10px 4px;color:#ffdb94;cursor:pointer;font-weight:700}
+.rematch[open] summary,.rematch summary:hover{color:#fff1d7;text-decoration:underline;text-underline-offset:5px}
+.case .decision a{margin-right:10px}.case h2{overflow-wrap:anywhere}.case label{max-width:100%}
+@media(max-width:375px){.case label{padding-inline:10px}}
+.share-lineup{margin-top:14px;border-top:1px solid #42607b}
+.share-lineup summary{cursor:pointer;color:#ffe197;font-weight:700;width:fit-content;padding:12px 0 2px}
+.share-lineup div{display:flex;gap:10px;align-items:stretch;margin-top:14px;flex-wrap:wrap}
+.share-lineup input{min-width:0;flex:1 1 250px;border:1px solid #6085a9;background:#0b192a;color:#f6fbff;font:16px/1.4 system-ui;padding:10px 12px;border-radius:8px;cursor:text}
+.share-lineup button{padding:11px 20px}.share-lineup p{margin:4px 0}
+#copy-status{color:#9df4d7;display:block;margin-top:8px;font-size:16px}
+@media(min-width:780px){section.blue-pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.results{margin:20px auto 0}.results summary{cursor:pointer;color:#8df1d6;font-weight:700}
+.paper{position:relative;background:#fff3cd;color:#241d34;border:3px solid #141421;box-shadow:0 6px 0 #0005;max-width:900px;margin:26px auto 12px;padding:clamp(16px,4vw,40px);border-radius:4px 4px 18px 4px}
+.paper::before{content:"";position:absolute;top:-13px;right:8%;width:82px;height:22px;background:#f8cf71e6;transform:rotate(6deg);border:1px solid #c89138}
+.paper h3{font-size:clamp(23px,4vw,32px);letter-spacing:-.04em;margin-top:0}.paper p{color:#433745;font-size:16px}
+.paper a{color:#075274;font-weight:bold;text-decoration:underline}.paper a:focus-visible{outline-color:#123}
+.paper table{width:100%;table-layout:fixed;border-collapse:collapse;margin:24px 0;font-variant-numeric:tabular-nums;text-align:center}
+.paper caption{text-align:left;font-weight:850;font-size:20px}.paper caption span{display:inline-block;color:#554556;font-size:15px;margin-left:8px;font-weight:500}
+.paper th,.paper td{border-bottom:1px solid #54434744;line-height:1.2;padding:.6em .22em;overflow-wrap:anywhere}
+.paper th:first-child{text-align:left;width:21%}.paper thead th,.paper tfoot{border-bottom:2px solid #544347}
+.paper tfoot{border-top:2px solid #544347;font-weight:800}.paper tbody td{background:linear-gradient(to right,var(--tint) var(--share),transparent var(--share)) left center/100% 72% no-repeat}
+.paper tbody td:nth-child(2){--tint:#90d3f3}.paper tbody td:nth-child(3){--tint:#90e3ba}.paper tbody td:last-child{--tint:#ffbd95}
+@media(max-width:570px){.paper table{font-size:14px}.paper caption span{display:block;margin:0 0 7px}.paper{padding:13px}.paper thead th{font-size:12px}.paper th:first-child{width:23%}}
+.recap{margin:24px 0}.recap summary{cursor:pointer;color:#ffe197;font-weight:750;padding:12px 0}.recap summary:focus-visible{outline:3px solid currentColor;outline-offset:3px}@media(min-width:780px){.recap section{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.results aside{margin-top:16px}.results summary{padding:12px 0}.results summary:focus-visible{outline-offset:1px}
+.try{display:grid;grid-template-columns:1.15fr 1fr;gap:32px;align-items:center}
+.try figure{margin:0;min-width:0}.try img{display:block;width:100%;height:auto;border-radius:14px;border:2px solid #335574}
+.try figure a{display:block;border-radius:14px}.try figure a:hover{outline:3px solid #ffe197}
+.try figcaption{margin-top:12px;font-size:.95em;color:#c3d2e5}
+@media(max-width:840px){.try{grid-template-columns:1fr;gap:26px}.try figure{max-width:600px;margin-inline:auto}}
+</style><noscript><style>.lineups,.plan label,.roster a{display:none}@media(min-width:780px){section.blue-pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.results{margin:20px auto 0}.results summary{cursor:pointer;color:#8df1d6;font-weight:700}
+.paper{position:relative;background:#fff3cd;color:#241d34;border:3px solid #141421;box-shadow:0 6px 0 #0005;max-width:900px;margin:26px auto 12px;padding:clamp(16px,4vw,40px);border-radius:4px 4px 18px 4px}
+.paper::before{content:"";position:absolute;top:-13px;right:8%;width:82px;height:22px;background:#f8cf71e6;transform:rotate(6deg);border:1px solid #c89138}
+.paper h3{font-size:clamp(23px,4vw,32px);letter-spacing:-.04em;margin-top:0}.paper p{color:#433745;font-size:16px}
+.paper a{color:#075274;font-weight:bold;text-decoration:underline}.paper a:focus-visible{outline-color:#123}
+.paper table{width:100%;table-layout:fixed;border-collapse:collapse;margin:24px 0;font-variant-numeric:tabular-nums;text-align:center}
+.paper caption{text-align:left;font-weight:850;font-size:20px}.paper caption span{display:inline-block;color:#554556;font-size:15px;margin-left:8px;font-weight:500}
+.paper th,.paper td{border-bottom:1px solid #54434744;line-height:1.2;padding:.6em .22em;overflow-wrap:anywhere}
+.paper th:first-child{text-align:left;width:21%}.paper thead th,.paper tfoot{border-bottom:2px solid #544347}
+.paper tfoot{border-top:2px solid #544347;font-weight:800}.paper tbody td{background:linear-gradient(to right,var(--tint) var(--share),transparent var(--share)) left center/100% 72% no-repeat}
+.paper tbody td:nth-child(2){--tint:#90d3f3}.paper tbody td:nth-child(3){--tint:#90e3ba}.paper tbody td:last-child{--tint:#ffbd95}
+@media(max-width:570px){.paper table{font-size:14px}.paper caption span{display:block;margin:0 0 7px}.paper{padding:13px}.paper thead th{font-size:12px}.paper th:first-child{width:23%}}
+.recap{margin:24px 0}.recap summary{cursor:pointer;color:#ffe197;font-weight:750;padding:12px 0}.recap summary:focus-visible{outline:3px solid currentColor;outline-offset:3px}@media(min-width:780px){.recap section{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.results aside{margin-top:16px}.results summary{padding:12px 0}.results summary:focus-visible{outline-offset:1px}
+.try{display:grid;grid-template-columns:1.15fr 1fr;gap:32px;align-items:center}
+.try figure{margin:0;min-width:0}.try img{display:block;width:100%;height:auto;border-radius:14px;border:2px solid #335574}
+.try figure a{display:block;border-radius:14px}.try figure a:hover{outline:3px solid #ffe197}
+.try figcaption{margin-top:12px;font-size:.95em;color:#c3d2e5}
+@media(max-width:840px){.try{grid-template-columns:1fr;gap:26px}.try figure{max-width:600px;margin-inline:auto}}
+</style></noscript>
+</head><body>
+<nav><a href="./index.html" aria-label="EHR AI home"><img width="55" height="55" alt="" src="EHR-AI.png"><span>EHR AI</span></a><div class="links" style="margin:0"><a href="#play">First game</a><a href="#preview">Try a lobby</a><a href="https://github.com/TierneyJunior/AmongUs-AI">GitHub ↗</a></div></nav>
+<main><header><div><small class="stub">EHR AI &nbsp;1.0.0 <b>WINDOWS x64</b></small>
+<h1>Fill the ship.<br> <em>Trust no one.</em></h1>
+<p>Play Among Us solo or with friends on the same local network. Add up to <strong>14 AI guests</strong> to your private lobby. In our game, two guests claimed they fixed the lights. <a href="#alibi">Who would you believe?</a></p>
+<div class="links"><a class="cta" aria-describedby="requirements" href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip"><span aria-hidden="true">↓</span>Download for Windows</a><a href="#play">Install guide</a></div>
+<p id="requirements"><b>Free mod · 2 GB</b> for Local Classic on The Skeld.<br>Requires <b>Among Us PC 7784</b> and <b>EHR 8.1.2</b>.<br><a href="https://github.com/TierneyJunior/AmongUs-AI/blob/main/SUPPORT.md#versions">Where do I find my versions?</a></p></div>
+<figure class="poster"><img src="crew-wanted.png" width="1200" height="800" alt="Crew wanted! Up to 14 AI guests. Play Local Classic on The Skeld.">
+<a class="guide" href="#play" aria-label="How to play"></a>
+<a class="repo" href="https://github.com/TierneyJunior/AmongUs-AI" aria-label="EHR AI on GitHub"></a>
+</figure></header>
+<details class="film"><summary>Watch the guests in action · 21 seconds of earlier gameplay</summary>
+<video class="clip" controls playsinline preload="none" poster="room.jpg" src="Orbital.mp4" aria-label="Silent footage of AI guests joining, walking and discussing a report"></video></details>
+<h2>Where were you when the lights went out?</h2><section aria-label="Gameplay screenshots">
+<figure><a class="zoom" href="room.jpg"><img loading="lazy" width="1152" height="720" src="room.jpg" alt="Local lobby with AI guests"></a><figcaption><h3>Bring your friends</h3><p>Three of you tonight? Add seven AI guests for a ten-player game. Save a seat for anyone running late.</p></figcaption></figure>
+<figure><a class="zoom" href="play.jpg"><img loading="lazy" width="1152" height="720" src="play.jpg" alt="Guests moving through Cafeteria"></a><figcaption><h3>Watch your back</h3><p>Guests do tasks, fix sabotages and report bodies. Keep an eye on who takes the long way back.</p></figcaption></figure>
+<figure><a class="zoom" href="chat.jpg"><img loading="lazy" width="1152" height="720" src="chat.jpg" alt="Guests discussing who was near Electrical and Comms"></a><figcaption><h3>Compare stories</h3><p>Blue says they were in MedBay. Ask who saw them. Even a crewmate can bluff, and guests can make mistakes.</p></figcaption></figure></section>
+<div class="case" id="alibi">
+<div><small>GAME 1 &nbsp; / &nbsp; FOUR PLAYERS</small>
+<h2>Would you vote for <em>Orange?</em></h2>
+<p id="orange-story">The lights go out. Blue says they fixed them in Electrical. Orange says they did it too, by resetting a panel in Reactor. On The Skeld, the light switches are in Electrical.</p></div>
+<fieldset aria-describedby="orange-story"><legend>CAST YOUR VOTE</legend>
+<input type="radio" name="orange-vote" class="eject" id="eject-orange"><label for="eject-orange">Vote Orange</label>
+<input type="radio" name="orange-vote" class="pass-vote" id="keep-orange"><label for="keep-orange">Skip</label>
+<div class="decision" aria-live="polite" aria-atomic="true">
+<p class="wait">Choose to see what happened in our test game. Your pick stays on this page.</p>
+<div class="answer"><b class="accuse">You voted for a Crewmate.</b><b class="pass">You spared a Crewmate.</b>
+<p>Two votes for Orange. Two skips. Nobody got ejected. Orange was a Crewmate, and Pink won as the Impostor.</p>
+<a href="#play">Host your own game →</a></div></div>
+</fieldset></div>
+<details class="rematch">
+<summary>One more vote? Try the 15-player game</summary>
+<div id="maroon" class="case">
+<div><small>GAME 2 &nbsp; / &nbsp; FIFTEEN PLAYERS</small>
+<h2>Do you believe <em>Maroon?</em></h2>
+<p id="maroon-story">Gray reports Lime’s body. Maroon says they saw it too. Red asks why they didn’t report it. Now Maroon says it was Gray’s body in the corridor. Gray is still in the meeting.</p></div>
+<fieldset aria-describedby="maroon-story"><legend>CAST YOUR VOTE</legend>
+<input type="radio" name="maroon-vote" class="eject" id="eject-maroon"><label for="eject-maroon">Vote Maroon</label>
+<input type="radio" name="maroon-vote" class="pass-vote" id="keep-maroon"><label for="keep-maroon">Skip</label>
+<div class="decision" aria-live="polite" aria-atomic="true">
+<p class="wait">Vote to see what happened in our full lobby.</p>
+<div class="answer"><b class="accuse">You spotted the Impostor.</b><b class="pass">You spared the Impostor.</b>
+<p>Red voted for Maroon, but Maroon stayed aboard. Red died next. Three meetings later, the AI crew voted Maroon out and won.</p>
+<a href="#preview">Build your crew →</a></div></div>
+</fieldset></div>
+</details>
+<h2 id="preview">Who’s in your lobby?</h2>
+<div class="plan">
+<p><strong>Playing with friends?</strong> Stay on the same local network. We tested one host PC with bots. Playing with friends is still experimental.</p>
+<noscript><p>Here’s an example for one host and three AI guests. Turn on JavaScript to load a shared lineup or choose different numbers. The voting stories and the four-player guide work either way.</p></noscript>
+<small>LOBBY PLANNER &nbsp; / &nbsp; 15 SEATS</small>
+<div class="lineups" role="group" aria-label="Try a starting lineup">
+<button type="button" id="lineup-small" aria-pressed="true">Just me <b>+ 3 guests</b></button>
+<button type="button" id="lineup-party" aria-pressed="false">Three of us <b>+ 7 guests</b></button>
+<button type="button" id="lineup-max" aria-pressed="false">Just me <b>+ 14 guests</b></button>
+</div>
+<div class="rail" id="seats" aria-hidden="true"></div>
+<output id="count" for="people bots" aria-live="polite" aria-atomic="true"><span id="people-total">1 human</span> · <span id="bot-total">3 AI guests</span> · <span id="free-total">11 seats free</span></output>
+<label for="people">People including you <input type="range" id="people" min="1" max="15" value="1"></label>
+<label for="bots">AI guests <input type="range" id="bots" min="0" max="14" value="3"></label>
+<p id="suggest">Leave space for friends or use Max in the lobby to fill every free seat.</p>
+<a href="#play" id="plan-game">Set up this 4-player game →</a>
+<details class="share-lineup" id="share-lineup" hidden>
+<summary>Share this lineup</summary>
+<p>Send this plan to a friend. It shares only the seat counts. You’ll still need to host the game in Among Us.</p>
+<div><input type="text" id="lineup-url" readonly aria-label="Link to this lineup" spellcheck="false"><button type="button" id="copy-lineup">Copy link</button></div>
+<span role="status" id="copy-status"></span></details>
+</div>
+<h2>Your crew, your call</h2><section>
+<article><small>BUILT-IN AI</small><h3>Ready to talk</h3><p>The AI runs on your PC. No separate launcher, AI account or subscription. Choose Silent bots if you’d rather play without chat.</p></article>
+<article><small>CREW PROFILES</small><h3>A mix of personalities</h3><p>Pair a curious Scout with a cautious Analyst. Give each guest a style before starting the crew.</p></article>
+<article><small>LAST ROUND</small><h3>See what happened</h3><p>How many guests spoke up? Who chose their votes? Press Play Again, open the red helmet and pick Last round.</p></article></section>
+<details class="rematch" id="blue"><summary>We asked Blue why we should trust them.</summary>
+<section class="blue-pair" aria-label="Before and after a real solo game">
+<figure><a class="zoom" href="blue-trust.jpg"><img loading="lazy" width="1154" height="752" src="blue-trust.jpg" alt="Blue replies in the lobby before roles are assigned"></a><figcaption><h3>“i've never failed a mission.”</h3><p>That was Blue’s answer. Then we hit Start.</p></figcaption></figure>
+<figure><a class="zoom" href="blue-wins.jpg"><img loading="lazy" width="1154" height="752" src="blue-wins.jpg" alt="Blue wins as Impostor with two kills"></a><figcaption><h3>Blue kept their word.</h3><p>Blue drew Impostor, killed two of us and won before we could vote. <a href="https://tierneyjunior.github.io/AmongUs-AI/?crew=1-3#preview">Try this lineup →</a></p></figcaption></figure>
+</section></details>
+<details class="rematch" id="solo"><summary>Solo challenge · Can you beat these three?</summary>
+<p>When you draw Impostor, take on three bots with seven tasks each. Can you win before they finish? <a href="https://tierneyjunior.github.io/AmongUs-AI/?crew=1-3#preview">Set up the four-player lineup →</a></p>
+<section aria-label="Two rounds with the same crew">
+<figure><a class="zoom" href="electrical.jpg"><img loading="lazy" width="1154" height="752" src="electrical.jpg" alt="Orange replies to the host about going to Electrical alone"></a>
+<figcaption><h3>Before the game</h3><p>Who hates going to Electrical alone? Orange said “Me too, I'm just gonna go with the crew.”</p></figcaption></figure>
+<figure><a class="zoom" href="three-guests.jpg"><img loading="lazy" width="1154" height="752" src="three-guests.jpg" alt="Crew wins. Blue, Pink and Orange each finished seven tasks."></a>
+<figcaption><h3>Orange saves the ship</h3><p>We sabotaged four systems. Orange helped fix all four. The crew finished all 21 tasks and beat us.</p></figcaption></figure>
+<figure><a class="zoom" href="orange-wins.jpg"><img loading="lazy" width="1154" height="752" src="orange-wins.jpg" alt="Orange wins the rematch as Impostor with two kills"></a>
+<figcaption><h3>Orange takes us out</h3><p>We pressed <b>Play Again</b>. Same guests, new roles. Orange got two kills and won.</p></figcaption></figure>
+</section></details>
 <h2 id="play">Host your first game</h2>
-<ol><li>Use your licensed Among Us PC build 7784 and Endless Host Roles 8.1.2. <a href="https://github.com/TierneyJunior/AmongUs-AI#readme">Read the installation guide</a>.</li>
-<li>Extract the download ending in <b>-private.zip</b> to an empty folder. Open <b>START.cmd</b>. Choose the EHR folder and launch.</li>
-<li>Host <b>Local → Classic → The Skeld</b>. Tell everyone AI guests will join. Enable an Impostor and choose <b>Edit → helmet → Add &amp; run</b>.</li></ol>
-</main><footer>Created by <a href="https://github.com/TierneyJunior">TierneyJunior</a> · Private Local games only · <a href="https://github.com/TierneyJunior/AmongUs-AI/issues">Report a problem</a>
-<p>This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.</p></footer></html>
+<p class="roster"><b id="plan-total">You + 3 AI guests</b> <a href="#preview">Change lineup</a></p>
+<p>Allow about 7 GB of free space for downloading, extracting and installing the mod, plus space for the game copy. Built-in AI needs 3.5 GiB of available memory at startup. Low on memory? Try <b>Silent bots</b>.</p>
+<p>New to mods? The <a href="https://github.com/TierneyJunior/AmongUs-AI#install">beginner’s guide</a> starts from a normal game installation. If you’re upgrading, <a href="https://github.com/TierneyJunior/AmongUs-AI/blob/main/SUPPORT.md#remove">move the old mod aside first</a>.</p>
+<ol>
+<li>Use a backed-up copy of licensed Among Us PC 7784 with <a href="https://github.com/Gurge44/EndlessHostRoles/releases/tag/v8.1.2">Endless Host Roles 8.1.2</a>. <a href="crew-ticket.jpg">Check both version numbers</a> on the main menu, then close the game.</li>
+<li>Right-click the <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip">Windows ZIP</a> and choose <b>Extract All</b>. Copy both <b>BepInEx</b> and <b>EHR-AI</b> beside <b>Among Us.exe</b>. Stop if Windows asks to replace files.</li>
+<li>Launch the game. For a reminder, press the yellow <b>EHR AI</b> ticket on the left, then <b>How to play</b>. Press the minus button or <b>Play</b> to put the paper away.</li>
+<li>Host <b>Local → Classic → The Skeld</b> in Standard mode. Enable one Impostor. Tell your friends about the bots.</li>
+<li id="add-step"><span id="capacity-tip"></span>Open <b>Edit → red helmet → Start built-in AI</b>. Choose <b id="add-how">3 → Add &amp; run</b>. <span id="start-how">When all 4 players are in, close Edit and press Start.</span></li>
+<li id="no-ai" hidden>This lineup has no AI guests. You can skip the mod and play with friends, or <a href="#preview">make room for a guest</a>.</li>
+</ol>
+<p><b>Missing helmet or “Lobby message waiting”?</b> Close Edit with the <b>X</b> and check the lobby. If EHR asks about clearing old logs, choose <b>No</b> to keep them. Open Edit again.</p>
+<section class="shots" aria-label="Where to click in Among Us">
+<figure><a href="crew-ticket.jpg"><img loading="lazy" width="1154" height="752" src="crew-ticket.jpg" alt="Yellow EHR AI ticket below Play on the main menu"></a><figcaption><b>Find the yellow ticket</b><p>Open the sign for help, or go straight to Play.</p></figcaption></figure>
+<figure><a href="helmet.jpg"><img loading="lazy" width="1154" height="752" src="helmet.jpg" alt="Red helmet next to Game Settings and the Start built-in AI button"></a><figcaption><b>Look for the red helmet</b><p>It’s in your lobby under Edit, beside Game Settings.</p></figcaption></figure>
+<figure><a href="add-guests.jpg"><img loading="lazy" width="1154" height="752" src="add-guests.jpg" alt="Three guests selected with Add and run on the right"></a><figcaption><b>Press Add &amp; run</b><p>Wait for the amber seats to turn mint. Then close Edit and start the game.</p></figcaption></figure>
+</section>
+<details class="recap"><summary>Who spoke, and what did the AI decide?</summary>
+<p>Pick <b>Play Again</b> after a match. Back in the lobby, open <b>Edit</b>, tap the helmet and choose <b>Last round</b>.</p>
+<section class="shots" aria-label="Checking the last round">
+<figure><a href="last-round.jpg"><img loading="lazy" width="1154" height="752" src="last-round.jpg" alt="Last round lists confirmed task actions, reports, meeting messages and votes"></a><figcaption><b>Last round</b><p>See how many different guests spoke. A guest can send several messages in one meeting.</p></figcaption></figure>
+<figure><a href="model-choices.jpg"><img loading="lazy" width="1154" height="752" src="model-choices.jpg" alt="Model choices counts votes and completed trips chosen by the model"></a><figcaption><b>Model choices</b><p>See how many votes and trips came from the model. The mod steers each step and can make a quick decision while the model is busy.</p></figcaption></figure>
+</section></details>
+<p>Finished playing? Use <b>End crew → End session</b> in the helmet menu.
+<a href="https://github.com/TierneyJunior/AmongUs-AI/blob/main/SUPPORT.md">See troubleshooting and removal</a>.</p>
+<details class="results">
+<summary>Inside two games with the AI crew</summary>
+<aside><div><small>FULL LOBBY · 1.0</small><br>The Skeld · Classic</div><div><b>14 / 14</b>guests rejoined</div><div><b>1</b>meeting</div><div><b>8</b>guest messages</div><div><b>14</b>guest votes</div></aside>
+<div class="paper">
+<h3>Meeting notes</h3>
+<p>Compare a four-player game and a full lobby on a Windows 11 virtual machine. One host played with AI guests. These are the guests’ confirmed messages and votes. Each guest could speak more than once.</p>
+<table>
+<caption>3 guests <span>3 spoke in meetings</span></caption>
+<thead><tr><th scope="col">Meeting</th><th scope="col">Messages</th><th scope="col">Qwen votes</th><th scope="col">Other votes</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td style="--share:92.9%">13</td><td style="--share:21.4%">3</td><td style="--share:0.0%">0</td></tr>
+</tbody><tfoot><tr><th scope="row">Total</th><td>13</td><td>3</td><td>0</td></tr></tfoot></table>
+<table>
+<caption>14 guests <span>8 spoke in meetings</span></caption>
+<thead><tr><th scope="col">Meeting</th><th scope="col">Messages</th><th scope="col">Qwen votes</th><th scope="col">Other votes</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td style="--share:57.1%">8</td><td style="--share:100.0%">14</td><td style="--share:0.0%">0</td></tr>
+</tbody><tfoot><tr><th scope="row">Total</th><td>8</td><td>14</td><td>0</td></tr></tfoot></table>
+<p>Qwen wrote the messages. The Qwen column counts votes it chose. Other votes include the local decisions a guest can use when time runs out. Results depend on your PC and game settings.</p>
+<a href="https://github.com/TierneyJunior/AmongUs-AI/blob/v1.0.0/RELEASE.md">Read the full test results →</a>
+</div></details>
+<div class="try">
+<figure><a href="full-house.jpg"><img loading="lazy" width="1154" height="752" src="full-house.jpg" alt="A full lobby on The Skeld after the match. An AI guest says Game was epic, dude."></a>
+<figcaption>All 14 AI guests came back for a rematch in an earlier 1.0 test. Cyan had something to say.</figcaption></figure>
+<div><h2>Got your alibi?</h2><a class="cta" aria-describedby="requirements" href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip"><span aria-hidden="true">↓</span>Download for Windows</a><p>Windows x64 · About 2 GB · <a href="#play">First game guide ↑</a></p></div></div>
+<script src="planner.js"></script>
+</main><footer>Created by <a href="https://github.com/TierneyJunior">TierneyJunior</a> · <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/latest">Latest release</a> · Private Local games only · <a href="https://github.com/TierneyJunior/AmongUs-AI/issues">Report a problem</a>
+<p>This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.</p></footer></body></html>

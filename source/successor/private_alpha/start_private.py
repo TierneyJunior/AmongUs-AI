@@ -60,13 +60,14 @@ class VoiceSettings:
             return False
 
 
-def dependencies():
-    import tkinter
+def dependencies(*, portable=None):
+    if portable is None:
+        import tkinter
     import private_cinema
     import private_match
     import private_panel
     import ollama_client
-    install = shutil.which('dotnet')
+    install = portable or shutil.which('dotnet')
     require(install, 'Install the Microsoft .NET 8 x64 runtime and open a new launcher.')
     listing = subprocess.check_output([install, '--list-runtimes'], timeout=10,
                                       creationflags=subprocess.CREATE_NO_WINDOW).decode(errors='replace')

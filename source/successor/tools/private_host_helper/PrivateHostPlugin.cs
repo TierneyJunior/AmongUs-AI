@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace EHR.PrivateHost;
 
-[BepInPlugin("local.ehr.ai.privatehost", "EHR AI Private Host", "0.4.0")]
+[BepInPlugin("local.ehr.ai.privatehost", "EHR AI Cockpit", "1.0.0")]
 [BepInDependency("com.gurge44.endlesshostroles", "8.1.2")]
 [SupportedOSPlatform("windows")]
 public sealed partial class PrivateHostPlugin : BasePlugin
@@ -29,9 +29,15 @@ public sealed partial class PrivateHostPlugin : BasePlugin
 
     public override void Load()
     {
+#if EHR_DROPIN
+        if (!OperatingSystem.IsWindows() || !global::EHR.Main.Version.Equals(TargetVersion)) return;
+        var run = Guid.NewGuid();
+        localRun = run;
+#else
         // The isolated launcher must provide an explicit fresh session ID.
         if (!Guid.TryParseExact(Environment.GetEnvironmentVariable("EHRAI_PRIVATE_RUN"), "D", out var run)
             || run == Guid.Empty || !OperatingSystem.IsWindows()) return;
+#endif
         for (int i = 0; i < slots.Length; ++i) slots[i] = new Slot(i);
         map = new SessionMap(run, Environment.ProcessId, true);
         patches = new Harmony("local.ehr.ai.privatehost");
@@ -39,11 +45,19 @@ public sealed partial class PrivateHostPlugin : BasePlugin
         {
             InstallPersonalObservers();
             InstallDoorOverlay();
+#if EHR_DROPIN
+            // A local host can press Leave Game without OnDisconnected.
+            // Announce the end before the guest transports are torn down.
+            patches.Patch(AccessTools.Method(typeof(AmongUsClient), "ExitGame"),
+                prefix: new HarmonyMethod(typeof(PrivateHostPlugin), nameof(LeavingLocal)));
+#endif
             patches.Patch(AccessTools.Method(typeof(AmongUsClient), "OnDisconnected"),
                 prefix: new HarmonyMethod(typeof(PrivateHostPlugin), nameof(Disconnected)));
             patches.Patch(AccessTools.Method(typeof(PlayerControl), "FixedUpdate"),
                 postfix: new HarmonyMethod(typeof(PrivateHostPlugin), nameof(Observe)));
+#if !EHR_DROPIN
             if (Environment.GetEnvironmentVariable("EHRAI_LOCAL_CONTROLS") == "1")
+#endif
             {
                 InstallQuietVote();
                 panel = new ControlDesk(run);
@@ -74,6 +88,24 @@ public sealed partial class PrivateHostPlugin : BasePlugin
         }
         return true;
     }
+
+#if EHR_DROPIN
+    private static bool leavingLocal;
+
+    private static void LeavingLocal(AmongUsClient __instance)
+    {
+        try
+        {
+            if (!__instance || !__instance.AmHost || __instance.NetworkMode != NetworkModes.LocalGame ||
+                map == null || lastLocal.Version != Room.WireVersion ||
+                lastLocal.Session != session || lastLocal.Host != __instance.ClientId) return;
+            Disconnected();
+            leavingLocal = lastLocal.Version == 0;
+            if (leavingLocal) events?.LogInfo("Local host closed the room");
+        }
+        catch (Exception ex) { Warn("leaving", ex, Environment.TickCount64); }
+    }
+#endif
 
     private static void Disconnected()
     {
@@ -189,6 +221,17 @@ public sealed partial class PrivateHostPlugin : BasePlugin
         try
         {
             var c = AmongUsClient.Instance;
+#if EHR_DROPIN
+            // Preserve the closed heartbeat through the last FixedUpdate
+            // of the outgoing ship. Only a new Local lobby can re-arm it.
+            if (leavingLocal)
+            {
+                if (!c || !c.AmHost || c.NetworkMode != NetworkModes.LocalGame ||
+                    c.GameState != InnerNetClient.GameStates.Joined || ShipStatus.Instance ||
+                    !GameStartManager.InstanceExists || __instance.OwnerId != c.ClientId) return;
+                leavingLocal = false;
+            }
+#endif
             if (!c || !c.AmHost || c.NetworkMode != NetworkModes.LocalGame ||
                 __instance.OwnerId != c.ClientId || c.allClients == null)
             { Clear("local-host"); return; }

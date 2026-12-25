@@ -10,7 +10,7 @@ import re
 from meeting_ai import choice_has_observed_support
 from social_reasoning import public_meeting
 from private_language import LanguageDesk
-from private_memory import COLORS, SHORT, PersonalMemory, alarm_name
+from private_memory import ALARM_TOPIC, COLORS, HANDLE, SHORT, PersonalMemory, room_text
 from private_destinations import JUNCTIONS, PASSAGES, nearby_passage
 from private_deliberation import Deliberation
 from private_voice import ROLE_TEXT
@@ -26,7 +26,7 @@ for passage in JUNCTIONS.values():
 PLACE = re.compile(r'\b(?:' + '|'.join(map(re.escape, sorted(PLACES, key=len, reverse=True))) + r')\b', re.I)
 ROUTE_WORDS = {'from', 'went', 'past', 'before', 'then', 'towards', 'left', 'via', 'earlier'}
 QUESTION = re.compile(r'\?|(?:^|[.!]\s*|,\s*)'
-                      r'(?:where|who|why|when|what|which|how|alibi|explain)\b|'
+                      r'(?:where|who|why|when|what|which|how|alibi|explain|wbu|hbu|wdym|thoughts|any proof)\b|'
                       r'\b(?:did|can|could|have|were|are|do)\s+(?:you|u|anyone|we)\b')
 VOTE_QUESTION = re.compile(r'\b(?:who|why|reason|evidence|proof|which|suspect)\b.*'
                            r'\b(?:vot\w*|sus\w*|skip|accus\w*|lying)\b|'
@@ -34,7 +34,7 @@ VOTE_QUESTION = re.compile(r'\b(?:who|why|reason|evidence|proof|which|suspect)\b
 ACCOUNT = re.compile(r"\b(?:i (?:was|am|went|came|ran|walked|left|passed|did (?:tasks?|wires)|fixed|got to)|"
                      r"i'm|im|my (?:route|path|task|alibi))\b", re.I)
 COLOR_WORDS = {c.lower() for c in COLORS}
-ADDRESS = re.compile(r'\b(?:ehrai\d{2}|' + '|'.join(sorted(COLOR_WORDS)) + r')\b', re.I)
+ADDRESS = re.compile(r'^(?:(?:hey|yo|but|so|wait|ok|nah)[, ]+)?(?:ehrai\d{2}|' + '|'.join(sorted(COLOR_WORDS)) + r')\b', re.I)
 ACCUSATION = re.compile(r'\b(sus|suspicious|kill(?:ed|er)?|vent(?:ed)?|lying|vote|imp(?:ost[eo]r)?|fake|lied|chased)\b')
 SUSPECT = re.compile(r'(?:^|[.!]\s*)i (?:suspect|would vote for|am voting for) ([a-z]+)[.!]?\s*$')
 NEGATIVE = re.compile(r"\b(no|not|never|wasnt|wasn't|didn't|dont|don't|isn't|clear|safe)\b")
@@ -48,8 +48,23 @@ ALARM_TIME = re.compile(r'\b(?:went (?:out|off|down)|got (?:called|cut)|cut out|
                         r'was called|alarm|sabo(?:tage)?|meltdown|during|lost (?:lights|comms))\b', re.I)
 
 
+MEET_UP = re.compile(r"\b(?:meet (?:up|me|us|at|in|near|by|there)|(?:join|follow|watch|come with) (?:me|us)|"
+                     r"let'?s (?:go|meet|check|head|stay|stick|group)|come (?:scan|watch|meet|to)|"
+                     r"(?:anyone|anybody|wanna) (?:want to |wanna )?(?:join|meet|watch|pair|come))\b")
+RETRACT = re.compile(r"\b(?:nvm|never ?mind|cancel(?:led)?|forget it|changed my mind|scratch that|instead)\b")
+
+
+# Keep the place as a topic when someone is talking about a destination,
+# another person's story or a sighting. Don't score it as their whereabouts.
+_OTHER_PLACE = re.compile(
+    r"\b(?:on (?:my|the) way|head(?:ed|ing)|going|walking|running|moving|leaving for|about to|"
+    r"plan(?:ning)?|want(?:ed)? to|gonna|trying to|looking (?:for|at)|following|"
+    r"said|told|saying|claim(?:ed|ing)?|heard|saw|watching|says)\b", re.I)
+
+
 def location(text):
     """A quoted room or a later sighting is not the speaker's own alibi."""
+    text = room_text(text)
     first = PLACE.search(text)
     if not first:
         return '', False
@@ -61,9 +76,12 @@ def location(text):
         if not account or NEGATIVE.search(sentence) or '"' in sentence:
             continue
         # A position during a sabotage need not be the last room they visited.
-        if ALARM_TIME.search(sentence) and alarm_name(sentence):
+        if ALARM_TIME.search(sentence) and ALARM_TOPIC.search(sentence):
             continue
         tail = sentence[account.end():]
+        # "I was at Admin, heading for Storage" supports only the first
+        # part. "I'm heading for Storage" is not an alibi at all.
+        tail = _OTHER_PLACE.split(tail, maxsplit=1)[0]
         rooms = PLACE.findall(tail)
         if not rooms:
             continue
@@ -102,6 +120,7 @@ class Claim:
     question: bool
     text: str
     account: bool = False
+    spoken_as: str = ''
 
 
 def color(code):
@@ -124,11 +143,15 @@ class Notebook:
         self.rooms = deque(maxlen=14)
         self.seen: dict[int, Seen] = {}
         self.claims = deque(maxlen=48)
+        self.invitation = self.visit = None
         self.guesses = Counter()
         # What I actually posted, never a second source of evidence.
         self.stories = deque(maxlen=6)
         self.bodies = {}
         self.associations = {}
+        self.earlier_at_scene = {}
+        self.last_pair = None
+        self.proximity = {}
         self.report = None
         self.last_line = 0
         self.room = 'the hall'
@@ -140,6 +163,11 @@ class Notebook:
         self.last_kill = 0
         self.last_resume = 0
         self.last_work = None
+        # Own confirmed completions survive a repair or meeting, but never a
+        # new notebook. Store no roster, command text or other players' jobs.
+        self.completed_tasks = deque(maxlen=4)
+        self.in_progress = ''
+        self.interrupted_walk = ''
         self.no_report_until = 0
         self.last_alarm = ''
         self.active_alarms = set()
@@ -152,11 +180,56 @@ class Notebook:
         self.deaths = 0
         self.first_deaths = None
 
+    def task_recall(self, question):
+        candidates = []
+        terms = set(re.findall(r'[a-z]{3,}', question.casefold()))
+        for tick, place, name in reversed(self.completed_tasks):
+            if tick > self.last_tick:
+                continue
+            detail = name + (' in ' + place if place else '')
+            match = bool(terms.intersection(re.findall(r'[a-z]{3,}', detail.casefold())))
+            before = tick < self.last_resume
+            candidates.append((match, detail + (' before a previous meeting' if before else ' since last meeting'
+                if self.last_resume else ' before this meeting')))
+        # Prefer the job being asked about. Preserve recency within ties.
+        items = [detail for _, detail in sorted(candidates, key=lambda row: not row[0])]
+        return list(dict.fromkeys(items))[:2] or ['none I remember finishing']
+
+    def _forget_proximity(self, actor):
+        # The observation in PersonalMemory remains in the original suit.
+        # Only withdraw the part of the current hunch based on this body.
+        _, score = self.proximity.pop(actor)
+        self.associations.pop(actor, None)
+        self.earlier_at_scene.pop(actor, None)
+        if self.last_pair and actor in self.last_pair[:2]:
+            self.last_pair = None
+        other = self.guesses[actor] - score
+        if other > .00001:
+            self.guesses[actor] = other
+        else:
+            self.guesses.pop(actor, None)
+
     def discussion(self, m):
         """Remember each public meeting once. Never read other people's ballots."""
         rows = [r for r in m['players'] if not r['disconnected']]
+        # Someone may look different at the ballot or share a color.
+        # The underlying participant number is never evidence of identity.
+        suits = {r['id']: color(r['color']) for r in rows}
+        distinct = Counter(suits.values())
+        for actor, (shade, _) in tuple(self.proximity.items()):
+            if suits.get(actor) != shade or distinct[shade] != 1:
+                self._forget_proximity(actor)
+        self.proximity.clear()
+        if self.last_pair:
+            victim, other, shade, companion = self.last_pair
+            if (suits.get(victim) != shade or suits.get(other) != companion or
+                    distinct[shade] != 1 or distinct[companion] != 1 or
+                    not any(r['id'] == victim and r['dead'] for r in rows) or
+                    not any(r['id'] == other and not r['dead'] for r in rows)):
+                self.last_pair = None
         caller = next((color(r['color']) for r in rows if r['reporter']), '')
         self.memory.begin_meeting(caller, m['emergency'])
+        self.invitation = None
         fallen = {r['id'] for r in rows if r['dead']}
         new = fallen - self.previous_fallen
         # Only a change in the public roster. An ejection or multiple
@@ -187,10 +260,18 @@ class Notebook:
             # Keep past testimony in the notebook. A previous encounter
             # cannot become a current alibi on a very fast second report.
             self.seen.clear()
+            self.associations.clear()
+            self.earlier_at_scene.clear()
+            self.last_pair = None
             self.rooms.clear()
             self.report = None
             self.last_resume = tick
             self.last_work = None
+        # Only keep the immediately preceding view for a newly visible
+        # body. Seen records are snapshots, never live player objects.
+        prior_frame = ()
+        if v['bodies'] and 0 < tick - self.last_tick <= 850 and not v.get('in_vent'):
+            prior_frame = tuple(s for s in self.seen.values() if s.tick == self.last_tick)
         self.last_tick = tick
         alarms = {a['system'] for a in v.get('alarms', ())}
         for system in sorted(alarms - self.active_alarms):
@@ -201,6 +282,15 @@ class Notebook:
         if v['area'] == 'Hallway':
             room = nearby_passage(v.get('x'), v.get('y'))
         self.memory.observe(v, room, color)
+        # A visit is independent of accepting an invitation. Keep at most
+        # one, only after entering that room. Remember a visible suit,
+        # never an identity inferred from the meeting roster.
+        if self.invitation and self.invitation[1] == room and not v.get('in_vent'):
+            shade = self.invitation[0]
+            seen = any(c.shade == shade and c.seen == tick and c.room == room
+                       for c in self.memory.visible.values())
+            if not self.visit or self.visit[0] != self.memory.meeting or seen or not self.visit[-1]:
+                self.visit = self.memory.meeting, shade, room, tick, seen
         self.room = room
         if not self.rooms or self.rooms[-1][1] != self.room:
             self.rooms.append((tick, self.room))
@@ -208,6 +298,8 @@ class Notebook:
             actor = other['id']
             if actor < 0 or not color(other['color']) or not other.get('visible', True):
                 continue
+            if actor in self.proximity and color(other['color']) != self.proximity[actor][0]:
+                self._forget_proximity(actor)
             self.seen[actor] = Seen(actor, other['color'], self.room, tick,
                                     other['distance'], other['x'], other['y'])
         for body in v['bodies']:
@@ -217,6 +309,7 @@ class Notebook:
             self.bodies[pos] = (tick, self.room)
             self.report = (tick, self.room, color(body['color']))
             shade = color(body['color']) or 'unidentified'
+            self.last_pair = self.pair_before(prior_frame, body, v['nearby'])
             self.memory.events.append((tick, f'{shade} body by {self.room}'))
             victim = next((s for s in self.seen.values() if s.color == body['color'] and tick-s.tick < 2500), None)
             nearby = []
@@ -234,14 +327,51 @@ class Notebook:
                 score = max(.3, 1.2 - .28 * gap)
                 if victim and gap < 2 and tick - obs.tick < 2500:
                     score += 1.3 if close == 1 else .25
+                # A recent sighting by the same spot is weaker than seeing
+                # a suit and the body together. Keep the observer's clock,
+                # never assume when someone died or where they went next.
+                elapsed = tick - obs.tick
+                if elapsed:
+                    score *= max(.18, 1. - elapsed / 6000.)
+                    self.earlier_at_scene[obs.player] = obs.room, elapsed
+                else:
+                    self.earlier_at_scene.pop(obs.player, None)
                 self.guesses[obs.player] += score
                 self.associations[obs.player] = self.room
+                prior = self.proximity.get(obs.player, ('', 0.))[1]
+                self.proximity[obs.player] = color(obs.color), prior + score
+
+    @staticmethod
+    def pair_before(prior, body, now):
+        # Describe the order of two visible events, never a killer ID.
+        # Require the two suits to have shared one view, avoid identifying
+        # a companion out of a crowd or through a conflicting disguise.
+        if len(prior) < 2 or not (shade := color(body['color'])):
+            return None
+        fallen = [s for s in prior if s.color == body['color']]
+        if len(fallen) != 1 or any(p.get('visible', True) and
+                (p['color'] == body['color'] or p['id'] == fallen[0].player) for p in now):
+            return None
+        person = fallen[0]
+        if not hypot(person.x - body['x'], person.y - body['y']) <= 1.25:
+            return None
+        close = [s for s in prior if s.player != person.player and
+                 hypot(s.x - person.x, s.y - person.y) <= 1.7]
+        if len(close) != 1:
+            return None
+        peer = close[0]
+        if (sum(s.color == peer.color for s in prior) != 1 or
+                not hypot(peer.x - body['x'], peer.y - body['y']) <= 2.25 or
+                any(p.get('visible', True) and ((p['id'] == peer.player) !=
+                    (p['color'] == peer.color)) for p in now)):
+            return None
+        return person.player, peer.player, shade, color(peer.color)
 
     def recent(self, tick, *, alive=None):
         return sorted((s for s in self.seen.values() if tick - s.tick < 27500 and
                        (alive is None or s.player in alive)), key=lambda x: (-x.tick, x.distance))
 
-    def hear(self, line, v):
+    def hear(self, line, v, *, my_name=''):
         if line['sequence'] <= self.last_line or v['dead']:
             return None
         self.last_line = line['sequence']
@@ -252,6 +382,15 @@ class Notebook:
         if source is None or speaker == v['player']:
             return None
         content = line['text']
+        # In my notes I know my own name means my current visible color.
+        # Do not guess anyone else's name from a seat number, or change
+        # the public line itself. An ambiguous color stays unresolved.
+        if (my_name and re.fullmatch(HANDLE, my_name) and my_name.casefold() in content.casefold()):
+            active = [p for p in players if not p['disconnected']]
+            me = next((p for p in active if p['id'] == v['player'] and not p['dead']), None)
+            if me and sum(p['color'] == me['color'] for p in active) == 1:
+                if shade := color(me['color']):
+                    content = re.sub(r'\b' + my_name + r'\b', shade, content, flags=re.I)
         self.memory.public(color(source['color']), content)
         words = tokens(content)
         names = tuple(p['id'] for p in players if not p['disconnected'] and color(p['color']).lower() in words)
@@ -279,7 +418,12 @@ class Notebook:
                            and color(p['color']).lower() == direct[1])
             if len(choice) == 1 and choice[0] != speaker:
                 names, accuses = choice, True
-        claim = Claim(speaker, v['tick'], located, names, accuses, question, content, account)
+        # Retain the label actually heard. Do not reinterpret a prior
+        # post using a changed appearance or a duplicated name.
+        shade = color(source['color'])
+        distinct = sum(color(p['color']) == shade for p in players if not p['disconnected']) == 1
+        claim = Claim(speaker, v['tick'], located, names, accuses, question, content, account,
+                      shade if distinct else '')
         seen = self.seen.get(speaker)
         if (claim.account and seen and color(seen.color) == color(source['color']) and
                 seen.room not in PASSAGES and located not in PASSAGES and 0 <= self.last_tick - seen.tick < 2200
@@ -292,8 +436,53 @@ class Notebook:
                     self.trust[speaker] = min(1.5, self.trust[speaker] + .55)
             elif self.suspicions[speaker] < 1.8:
                 self.suspicions[speaker] = min(1.8, self.suspicions[speaker] + .8)
+        # An invitation is a public suggestion, never a command, a
+        # sighting or proof that anyone will be there. Remember only the
+        # apparent speaker and a single map room, never executable text.
+        if self.invitation and self.invitation[0] == shade and (
+                not distinct or RETRACT.search(low) or NEGATIVE.search(low) and MEET_UP.search(low)):
+            self.invitation = None
+        if (distinct and shade in COLORS and located in ROOMS[1:] and MEET_UP.search(low)
+                and not NEGATIVE.search(low) and not RETRACT.search(low)
+                and not re.search(r"\b(?:did|was|were|didnt|earlier|before|why|yesterday|said|told)\b", low)
+                and len({PLACES[r.lower()] for r in PLACE.findall(room_text(low))}) == 1):
+            self.invitation = shade, located
         self.claims.append(claim)
         return claim
+
+    def walk_remarks(self):
+        """Recall my own confirmed posts together, including a short follow-up.
+
+        They can both be lies. Neither is a command or an observation.
+        A retraction supersedes prior talk, even after a change of subject.
+        """
+        current = self.memory.meeting
+        lines = [s for meeting, s in self.stories if meeting == current and s][-2:]
+        if not current or not lines:
+            return ''
+        if len(lines) == 1 or RETRACT.search(lines[-1].lower()):
+            return lines[-1]
+        return tuple(lines)
+
+    def meetup_recall(self, prompts):
+        """Only answer from a personal visit since the last discussion."""
+        if not self.visit or not prompts:
+            return ''
+        number, shade, place, when, seen = self.visit
+        if number + 1 != self.memory.meeting or not 0 <= self.last_tick - when <= 120000:
+            return ''
+        if not any(q.room == place or shade.lower() in tokens(q.text)
+                   or re.search(r'\b(?:meet|meetup|met|invite|show up)\b', q.text, re.I)
+                   for q in prompts):
+            return ''
+        what = f'I saw a {shade} suit there' if seen else f'No confirmed sighting of {shade} there'
+        return f'{shade} suggested {place} last meeting. I went by. {what}.'
+
+    def meetup_note(self):
+        if not self.invitation:
+            return ''
+        speaker, room = self.invitation
+        return f'{speaker} mentioned meeting up in {room} (unverified chat)'
 
 
 class DebateMind:
@@ -351,6 +540,28 @@ class DebateMind:
         self.book.compared.clear()
         self.book.bodies.clear()
         # No code-authored cover story. The actor knows its own route and actions.
+
+    def location_pair(self, players, interested=None):
+        """Two short first-person accounts heard this meeting. No finding of guilt."""
+        visible = {p['id']: color(p['color']) for p in players if not p['disconnected']}
+        alive = {p['id'] for p in players if not p['dead'] and not p['disconnected']}
+        latest = {}
+        for claim in reversed(self.current_claims):
+            who, name = claim.speaker, claim.spoken_as
+            if (not name or not claim.account or claim.question or who not in alive or
+                    visible.get(who) != name or self.names.get(who) != name or
+                    interested is not None and name not in interested or
+                    list(visible.values()).count(name) != 1 or claim.room not in ROOMS[1:]):
+                continue
+            # Don't compare sightings, quotations, timed accounts or travel
+            # stories. Even a bare change could reflect two parts of a trip.
+            match = re.fullmatch(r"(?:i was|i am|i'm|im)\s+(?:in|at|near)\s+(?:the )?"
+                                 r"([a-z0-9 ]+?)[.!]?", claim.text.strip(), re.I)
+            if not match or PLACES.get(match[1].lower()) != claim.room:
+                continue
+            last = latest.setdefault(who, claim.room)
+            if last != claim.room:
+                return f'Chat only: {name} said {claim.room}, later said {last}. Timing unknown.'
 
     def _disputes(self, v):
         """Only compare claims in the public conversation this player received."""
@@ -489,19 +700,13 @@ class DebateMind:
                 duration = self.rng.uniform(.4, 1.7)
             elif modeling:
                 size = sum(not p['dead'] and not p['disconnected'] for p in m['players'])
-                # Allow time for other accounts before committing. Larger
-                # groups need both a longer discussion and more time on the
-                # shared worker. Short votes compress the whole range.
-                reserve = 4. + 1.8 * size
-                slow = self.language.decisions.seconds > 6.
-                window = 19. + 4.8 * size if slow else 14. + 3.3 * size
-                last = max(.25, min(window, m['seconds_left'] - reserve))
-                duration = self.rng.uniform(min(18. if slow else 12., .35 * last), last)
+                heard = 0. if self.speaking_since is None else max(0., now - self.speaking_since)
+                duration = self.rng.uniform(*self.language.decisions.vote_window(m['seconds_left'], size, heard))
             else:
                 duration = self.rng.uniform(12, 22)
             self.vote_time = now + max(.05, min(duration, m['seconds_left'] - 2.8))
         for line in frame['speech']:
-            claim = self.book.hear(line, v)
+            claim = self.book.hear(line, v, my_name=frame.get('label', ''))
             if not claim:
                 continue
             self.current_claims.append(claim)

@@ -367,6 +367,17 @@ class Tactics(PersonalSequence):
                 return False
         if self.role == 'Patroller' and c.verb == 'card':
             return not self.patrol and not state[c] and self.v['area'] not in ('Hallway', '')
+        if self.role == 'Tundra' and c.verb == 'strike':
+            # Same attack button on both sides of the change. Before the
+            # book, wait for an isolated target. Empowered attacks can also
+            # freeze neighbors, so never risk a teammate we can see. Do
+            # not read host-only radii, victim timers or unseen players.
+            if not q or not q.get('visible', True):
+                return False
+            visible = [p for p in self.v['nearby'] if p.get('visible', True)]
+            if not sig['necronomicon']:
+                return len(visible) == 1
+            return not any(p['ally'] or p['id'] in self.allies for p in visible)
         if self.role == 'Rogue' and c.verb == 'strike':
             if 'rogue-room' in cues and sig['region'] and self.elapsed < 55000:
                 if sig['region'] >= len(ROOMS) or self.book.room != ROOMS[sig['region']]:

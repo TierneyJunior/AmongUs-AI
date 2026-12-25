@@ -34,6 +34,14 @@ internal sealed partial class PrivateMatchClient
     private Stride? stroll;
     private float aimX, aimY;
     private long nextStroll, joinedLobby, spokeAt, spokeSerial, spokeTag;
+    private long typingUntil;
+    private readonly double leisure = Random.Shared.NextDouble();
+
+    // Each guest keeps their own tempo. A long wait is likelier for some
+    // players, with the same minimum rest and no faster walk packets.
+    internal static int LobbyRest(double pace, double roll) =>
+        3200 + (int)(roll * (3800 + 9800 * pace * pace));
+
     private StepHeading lastStroll;
     private long spokeAction, voiceEpoch;
     private sealed record LobbyTurn(long Id, long Epoch, long Version, long Until, string Text);
@@ -46,6 +54,7 @@ internal sealed partial class PrivateMatchClient
     private void ForgetTurn(string reason)
     {
         lobbyKey = null;
+        typingUntil = 0;
         if (lobbyWindow != null) ++voiceEpoch;
         lobbyWindow = null;
         if (lobbyTurn is { } queued) ResultFor(queued.Id, "lobby_chat", "cancelled", reason);
@@ -82,6 +91,34 @@ internal sealed partial class PrivateMatchClient
             map.ReadPose(slot) == ack;
     }
 
+    // A stroll may arc once. Use the same fresh position, clearance and
+    // speed checks as in a match. A closed aisle just ends the straight walk.
+    internal static int LobbyExtension(Stride s, MotionSample m, float x, float y,
+        out StepHeading heading, out float travel)
+    {
+        heading = s.Heading;
+        var (dx, dy) = s.Heading.Unit();
+        float offset = Math.Abs(dx * (y - s.EndY) - dy * (x - s.EndX));
+        if (s.Bends == 0 && offset >= .6f && !s.LeavingContact)
+        {
+            int n = Bend(s, m, x, y, out var exit, out travel);
+            if (n > 0)
+            {
+                heading = exit;
+                return n;
+            }
+            // Keep enough of the original distance for a gentle bend.
+            // Every refill is still bounded by the current straight sweep.
+            float ahead = dx * (x - s.EndX) + dy * (y - s.EndY);
+            if (ahead is > .29f and < .49f && m.FreeRadius >= .67f && m.Separating == 0)
+            {
+                n = Extension(s, m, x - dx * .17f, y - dy * .17f, out travel);
+                if (n > 0) return n;
+            }
+        }
+        return Extension(s, m, x, y, out travel);
+    }
+
     private Send? LobbyLife(Room room, Pose ack, long now)
     {
         if (paused || stopping || !lobbySeen || peer.Ended || room.Ship != 0 || peer.Ship != 0 ||
@@ -113,7 +150,11 @@ internal sealed partial class PrivateMatchClient
         else if (spokeAt == 0 && now - joinedLobby >= 1000)
         {
             if (lobbyWindow != null && lobbyWindow.Color != peer.LobbySuit) ForgetTurn("suit-change");
-            if (lobbyWindow?.Version != peer.LobbyVersion) lobbyKey = null;
+            if (lobbyWindow?.Version != peer.LobbyVersion)
+            {
+                typingUntil = 0;
+                lobbyKey = null;
+            }
             if (lobbyWindow == null || lobbyWindow.Version != peer.LobbyVersion || now - lobbyWindow.Tick >= 75)
                 lobbyWindow = new(room.Round, voiceEpoch, peer.LobbyVersion, now, identity.Player, peer.LobbySuit,
                     peer.LobbyLines(now));
@@ -132,6 +173,8 @@ internal sealed partial class PrivateMatchClient
                     {
                         spokeAction = proposed.Id;
                         spokeAt = now;
+                    if (stroll is null)
+                        nextStroll = Math.Max(nextStroll, now + Random.Shared.Next(950, 2250));
                         spokeSerial = ack.LobbySerial;
                         spokeTag = Pose.LineTag(proposed.Text);
                         ResultFor(spokeAction, "lobby_chat", "sent");
@@ -164,20 +207,28 @@ internal sealed partial class PrivateMatchClient
         {
             if (s.Correct(m.Sequence) && Stopped(feet) && s.Error(feet) <= .045f)
             {
-                ResultFor(0, "lobby_walk", "confirmed", s.ReportTenths.ToString());
+                ResultFor(0, "lobby_walk", "confirmed", s.Bends == 0
+                    ? s.ReportTenths.ToString() : $"curve-{s.ReportTenths}");
                 stroll = null;
-                nextStroll = now + Random.Shared.Next(3200, 9500);
+                nextStroll = now + LobbyRest(leisure, Random.Shared.NextDouble());
                 return null;
             }
-            int n = Extension(s, m, aimX, aimY, out float travel);
-            if (n == 0 || !StillWaiting(room, ack)) return null;
+            int n = LobbyExtension(s, m, aimX, aimY, out var next, out float travel);
+            if (n == 0 || !StillWaiting(room, ack) ||
+                !PlayingBack(m, Environment.TickCount64 - ack.Tick)) return null;
             int count = PeerCodec.WalkSamples(n, m.Speed, m.FixedSeconds, WalkPart.Continue);
-            stroll = s with { Hundredths = s.Hundredths + n, StreamSamples = s.Samples + count,
-                LastTravel = travel, LastFrame = m.Frame, At = now };
-            return new(peer.LobbyWalk(unchecked((ushort)(m.Sequence + 1)), s.EndX, s.EndY, s.Heading,
-                n, m.Speed, m.FixedSeconds, WalkPart.Continue), DeliveryKind.Unreliable);
+            bool round = next != s.Heading;
+            stroll = round ? Turned(s, m, next, n, travel, now, count, true) :
+                s with { Hundredths = s.Hundredths + n, StreamSamples = s.Samples + count,
+                    LastTravel = travel, LastFrame = m.Frame, At = now };
+            lastStroll = next;
+            return new(peer.LobbyWalk(unchecked((ushort)(m.Sequence + 1)), s.EndX, s.EndY, next,
+                n, m.Speed, m.FixedSeconds, WalkPart.Continue, round ? s.Heading : 0), DeliveryKind.Unreliable);
         }
-        if (!Stopped(feet)) return null;
+        // Keep sampling and finishing an active stride while the guest
+        // thinks. Only defer the start of a new one. No visible typing
+        // indicator or text is sent to other players.
+        if (now < typingUntil || spokeAt != 0 || !Stopped(feet)) return null;
         // Prefer a clear lane over tiny shuffles. A fresh cast and observed
         // travel are required for every refill, using the in-match walker.
         StepHeading heading = 0;
@@ -201,9 +252,18 @@ internal sealed partial class PrivateMatchClient
         if (start == 0) { nextStroll = now + 1150; return null; }
         if (!StillWaiting(room, ack)) return null;
         var (ux, uy) = heading.Unit();
-        float goal = Random.Shared.Next(13, 33) * .1f;
-        aimX = m.X + ux * goal;
-        aimY = m.Y + uy * goal;
+        int span = Random.Shared.Next(13, 33);
+        int across = 0;
+        if (span >= 20 && span - start >= 10 && feet.Separating == 0 && Random.Shared.Next(2) == 0)
+        {
+            // Split the existing distance allowance. If the turn never
+            // clears, there is no second launch to catch up to this point.
+            across = Random.Shared.Next(7, Math.Min(14, span - start - 2));
+            if (Random.Shared.Next(2) == 0) across = -across;
+        }
+        float along = (span - Math.Abs(across)) * .1f;
+        aimX = m.X + ux * along - uy * across * .1f;
+        aimY = m.Y + uy * along + ux * across * .1f;
         lastStroll = heading;
         stroll = new(0, feet, heading, start * 10, now,
             PeerCodec.WalkSamples(start * 10, m.Speed, m.FixedSeconds, WalkPart.Begin));

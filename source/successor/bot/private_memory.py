@@ -11,15 +11,71 @@ COLORS = ('Red', 'Blue', 'Green', 'Pink', 'Orange', 'Yellow', 'Black', 'White', 
 SHORT = {'cafe': 'Cafeteria', 'caf': 'Cafeteria', 'nav': 'Navigation', 'elec': 'Electrical',
          'med': 'MedBay', 'comm': 'Comms', 'sec': 'Security', 'lower': 'Lower Engine', 'upper': 'Upper Engine'}
 
+_SECONDS = re.compile(
+    r'\b(a|one|two|three|four|five|six|seven|eight|nine|ten|few|another|half|[0-9]+)[ -]+sec\b', re.I)
+
+
+def room_text(text):
+    """Disambiguate the shorthand for Security only when looking for places."""
+    return _SECONDS.sub(r'\1 seconds', text) if 'sec' in text.casefold() else text
+
+
 RED_NAMES = 'Names in red on your meeting screen (cause unknown): '
 ALARMS = {3: 'reactor', 8: 'oxygen', 7: 'lights', 14: 'comms'}
 CAMERA_HALLS = frozenset(('Admin corridor', 'MedBay corridor', 'Reactor junction', 'Navigation junction'))
 ALARM_TOPIC = re.compile(r'\b(reactor|o2|oxygen|lights?|comm(?:s|unications)?)\b', re.I)
 
 
+# Public chat often omits punctuation. A vocative is a hint about whose
+# memory is relevant, never an exclusive recipient or permission to reply.
+HANDLE = r'EHRAI(?:0[1-9]|1[0-4])'
+_LISTENER = '|'.join((*COLORS, HANDLE))
+CALLING = re.compile(r'^(?:(?:hey|yo|but|so|wait|ok|nah)[, ]+)?(' + _LISTENER + r')(?:,(?!\s*and\b)\s*|\s+(?='
+                     r'(?:who|what|when|where|why|how|whose|which|can|did|does|do|was|were|is|'
+                     r'anyone|anybody|could|have|are|you|u|your|ur|explain|alibi|wbu|hbu|wdym|thoughts|proof)\b))', re.I)
+
+
+_TRAILING_CALL = re.compile(
+    r"\b(?:where (?:were|are) (?:you|u)|(?:what|who) did (?:you|u) see,|"
+    r"what do (?:you|u) think|(?:you|u) sure|how about (?:you|u)|what about (?:you|u)|"
+    r"wbu|hbu|wdym|thoughts)[, ]+(" + _LISTENER + r")[ ?!.]*$", re.I)
+
+
+def called_name(text):
+    text = text.strip()
+    first, last = CALLING.match(text), _TRAILING_CALL.search(text)
+    if first and last and first[1].casefold() != last[1].casefold():
+        return ''
+    match = first or last
+    if not match:
+        return ''
+    raw = match[1]
+    return raw.upper() if raw.lower().startswith('ehrai') else raw.capitalize()
+
+
+def called_color(text):
+    name = called_name(text)
+    return name if name in COLORS else ''
+
+
+_EVENT_BEFORE = re.compile(
+    r'\b(?:during|start of|when|once|since|after|before|lost|cut|fix(?:ed|ing)?|repair(?:ed|ing)?|'
+    r'sabo(?:tage[ds]?)?|called|triggered)\s+(?:the\s+)?$', re.I)
+_EVENT_AFTER = re.compile(
+    r'^\s+(?:(?:was|is|were|are|got|went|go|goes|going|turned|shut|gets?)\s+)?'
+    r'(?:meltdown|sabo(?:tage[ds]?)?|alarm|emergency|outage|fixed|repaired|failed|'
+    r'cut|out|down|off|start(?:ed|s)?|called|triggered|happened)\b', re.I)
+
+
 def alarm_name(text):
-    match = ALARM_TOPIC.search(text)
-    return _alarm(match[1].lower()) if match else ''
+    """Distinguish the occasion from a room also mentioned in the same line."""
+    events = set()
+    for found in ALARM_TOPIC.finditer(text):
+        name = _alarm(found[1].lower())
+        if (name == 'lights' or _EVENT_BEFORE.search(text[:found.start()]) or
+                _EVENT_AFTER.match(text[found.end():])):
+            events.add(name)
+    return next(iter(events)) if len(events) == 1 else ''
 
 
 def _alarm(word):
@@ -49,14 +105,32 @@ class Contact:
     y: float
     distance: float
     heading: str = ''
-    near: bool = False
+    eye: tuple[float, float] | None = None
+    parallel_ms: int = 0
     together: bool = False
+
+    def compare_path(self, point, tick, dx, dy, length):
+        # Compare the same slice of each path. A player crossing mine can
+        # stay in view for seconds without ever walking alongside me.
+        prior, self.eye = self.eye, point
+        if prior and point and length >= .34:
+            ax, ay = point[0]-prior[0], point[1]-prior[1]
+            step = hypot(ax, ay)
+            if step >= .34 and ax*dx + ay*dy >= .6*step*length:
+                # Credit at most half a second per observation pair. A
+                # brief burst straddling two samples cannot fill the window.
+                self.parallel_ms += min(500, tick-self.since)
+                if self.parallel_ms >= 1500:
+                    self.together = True
+                return
+        self.parallel_ms = 0
 
 
 class PersonalMemory:
     def __init__(self):
         self.visible: dict[int, Contact] = {}
         self.past = deque(maxlen=32)
+        self.groups = deque(maxlen=24)
         # One final sighting per apparent color for each stretch of play.
         # No player IDs, shared indexes, or changes to the old appearance.
         self.contacts: dict[str, Contact] = {}
@@ -68,7 +142,10 @@ class PersonalMemory:
         self.heard = deque(maxlen=48)
         self.announcements = deque(maxlen=6)
         self.meeting = 0
-        self.last = 0
+        # Store only a confirmed personal choice and its meeting number.
+        # Never infer a vote from chat or reveal anyone else's ballot.
+        self.my_ballot = None
+        self.before_meeting = self.last = 0
         self.alarms = {}
         # Last time I noticed each alarm during this stretch of play.
         self.alarm_places = {}
@@ -95,6 +172,7 @@ class PersonalMemory:
     def begin_meeting(self, caller='', emergency=False):
         self.meeting += 1
         self.tablet_baseline = None
+        self.before_meeting = self.last
         self.intervals.append(self.contacts)
         self.contacts = {}
         if caller:
@@ -181,6 +259,7 @@ class PersonalMemory:
         tick = v['tick']
         if self.meeting and not self.last:
             self.past.clear()
+            self.groups.clear()
             self.events.clear()
             self.alarm_places.clear()
         contiguous = self.last and 0 <= tick - self.last < 1250
@@ -210,6 +289,10 @@ class PersonalMemory:
                 self.events.append((tick, old + ' restored'))
         self.alarms = alarming
         in_view = set()
+        eye = None
+        if (not v.get('dead') and not v.get('in_vent') and
+                v.get('x') is not None and v.get('y') is not None):
+            eye = (v['x'], v['y'])
         for person in v['nearby']:
             # Use only the observation surface for this recipient. A player ID
             # is an ephemeral key, never an identity to recover a lost color.
@@ -219,20 +302,26 @@ class PersonalMemory:
                 continue
             x, y, distance = person['x'], person['y'], person['distance']
             in_view.add(actor)
+            close = eye if distance <= 2 else None
             old = self.visible.get(actor)
             if not old or old.shade != shade or old.room != room or tick-old.seen > 950:
                 if old:
                     self.past.append(old)
                 self.visible[actor] = Contact(shade, room, tick, tick, tick, x, y, distance,
-                                             near=distance < 2)
+                                             eye=close)
                 self.contacts[shade] = self.visible[actor]
                 continue
+            if close is None or tick-old.seen > 350:
+                old.eye = None
+                old.parallel_ms = 0
             old.seen = tick
             self.contacts[shade] = old
             if tick-old.since < 360:
                 continue
             dx, dy = x-old.x, y-old.y
-            if hypot(dx, dy) < .34:
+            distance_moved = hypot(dx, dy)
+            old.compare_path(close, tick, dx, dy, distance_moved)
+            if distance_moved < .34:
                 old.heading = 'standing'
             elif abs(dx) >= abs(dy):
                 old.heading = 'right' if dx > 0 else 'left'
@@ -243,12 +332,58 @@ class PersonalMemory:
                     old.heading += ', closer'
                 elif distance-old.distance > .55:
                     old.heading += ', away'
-                if self.motion == 'walking' and distance <= 2 and old.near and tick-old.began > 2400:
-                    old.together = True
-            old.near = distance <= 2
             old.since, old.x, old.y, old.distance = tick, x, y, distance
         for actor in self.visible.keys() - in_view:
             self.past.append(self.visible.pop(actor))
+        # A shared timestamp is more precise than two descriptions rounded
+        # to seconds. Keep apparent colors only, never identity through a change.
+        if len(self.visible) >= 2 and not (v.get('in_vent') or v.get('dead')):
+            shades = tuple(sorted(c.shade for c in self.visible.values()))
+            if room and len(shades) == len(set(shades)):
+                if self.groups and self.groups[-1][1:] == (room, shades):
+                    self.groups.pop()
+                self.groups.append((tick, room, shades))
+
+    def by_event(self, at, moment, place, event):
+        """Who I saw around a particular moment. This says nothing about their view."""
+        if not place or not 0 <= at-moment <= 65000:
+            return ''
+        # Allow a short gap to the panel receipt, never people seen only
+        # later. Never combine a crowd from different points on the route.
+        seen = [c for c in (*self.visible.values(), *self.past)
+                if c.room == place and c.began <= moment and moment-450 <= c.seen <= at]
+        if not seen:
+            return ''
+        then = min(moment, max(c.seen for c in seen))
+        shades = sorted(c.shade for c in seen if c.began <= then <= c.seen)
+        if not shades or any(c not in COLORS for c in shades) or len(set(shades)) != len(shades):
+            return ''
+        who = ' and '.join(shades) if len(shades) <= 2 else ', '.join(shades[:3]) + (
+            ' and others' if len(shades) > 3 else '')
+        return f'{who} near {place} around the time {event} ({(at-then)//1000}s ago)'
+
+    def same_view(self, at, subjects, rooms=()):
+        # This is a personal glimpse, not proof that two guests travelled
+        # together or were alone. Never merge appearances from different frames.
+        if not subjects:
+            return ''
+        for tick, place, colors in reversed(self.groups):
+            if (not 0 <= at-tick < 65000 or rooms and place not in rooms or
+                    not all(c in colors for c in subjects)):
+                continue
+            # Don't answer an ambiguous question with a group from spawn
+            # after the player was seen elsewhere. A room in the question
+            # can explicitly call that earlier sighting back to mind.
+            if not rooms and any((recent := self.last_seen(c)) and recent.seen > tick
+                                 and recent.room != place for c in subjects):
+                continue
+            ordered = list(dict.fromkeys([*subjects, *colors]))
+            if len(ordered) == 2:
+                together = ' and '.join(ordered) + ' both'
+            else:
+                together = ', '.join(ordered[:4]) + (' and others' if len(ordered) > 4 else '') + ' in view'
+            return f'{together} near {place} ({(at-tick)//1000}s ago)'
+        return ''
 
     @staticmethod
     def describe(c, at, present=False):
@@ -258,7 +393,7 @@ class PersonalMemory:
         motion = ' ' + c.heading if c.heading else ''
         span = f' for {duration}s' if duration >= 2 else ''
         if c.together:
-            span += ' walked near me'
+            span += ', moved alongside me'
         return f'{c.shade} at {c.room}{motion}{span} ({when})'
 
     def sightings(self, at, focus=(), limit=4, rooms=()):
@@ -285,6 +420,17 @@ class PersonalMemory:
                     return place
         return ''
 
+    def ballot_memory(self, vote):
+        """An old sighting can inform a new route. It cannot grant a follow."""
+        if vote not in COLORS or not self.meeting or not self.before_meeting:
+            return ''
+        note = f'I voted against {vote}'
+        old = self.last_seen(vote)
+        if (old and old.room and 0 <= self.before_meeting-old.seen < 15000 and
+                vote not in self.contacts):
+            note += f' (saw {vote} near {old.room} before the meeting)'
+        return note
+
     def travel(self, at):
         visible = self.sightings(at, limit=3)
         nearby = [f'{name} {time}'.strip() for name, time in self.alarms.items()]
@@ -298,6 +444,7 @@ class PersonalMemory:
     def context(self, at, focus=(), rooms=(), alarms=()):
         # Use relative times at the start of discussion. A later statement is
         # still attributed to its speaker, never converted to an observation.
+        focus = tuple(focus)
         people = {x.casefold() for x in focus if x}
         topics = {x.casefold() for x in (*rooms, *alarms)}
         if 'oxygen' in topics:
@@ -312,7 +459,17 @@ class PersonalMemory:
                 recent.append(line)
             elif relevant(line):
                 older.append(line)
-        earlier = next((line for line in reversed(recent[:-4]) if relevant(line)), '')
+        # The last four messages are already in view. Retrieve at most one
+        # earlier quote, preferring the subject of the new question over a
+        # passing mention of the same player. No votes or hidden facts.
+        def quote_weight(line):
+            speaker, _, text = line.partition(': ')
+            tokens = set(re.findall(r'[a-z0-9]+', text.casefold()))
+            return ((3 if focus and speaker == focus[0] and len(tokens) > 1 else 0)
+                    + len(people & tokens) + int(relevant(text, names=False)))
+        candidates = (line for line in reversed(recent[:-4])
+                      if line not in recent[-4:] and relevant(line))
+        earlier = max(candidates, key=quote_weight, default='')
         # Return a relevant older event alongside the latest two, sorted
         # by the time it happened. Never redetermine an old actor's color.
         clues = [(t, text) for t, text in self.events if 0 <= at-t < 90000]

@@ -1,0 +1,32 @@
+{
+  "dotnet-runtime-8.0.34-win-x64.zip": {
+    "sha256": "7c605e2a187cb315d90b6b595358260443df863040d6c95597f8d8a2f2061786",
+    "bytes": 33343771,
+    "url": "https://builds.dotnet.microsoft.com/dotnet/Runtime/8.0.34/dotnet-runtime-8.0.34-win-x64.zip"
+  },
+  "python-3.14.11-embed-amd64.zip": {
+    "sha256": "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964",
+    "bytes": 12663205,
+    "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip"
+  },
+  "llama-b13683-bin-win-cpu-x64.zip": {
+    "sha256": "ccda6033fdd95d62093ff3239e4ffc5edaf4eb08691e7457c2bc840f85c8e545",
+    "bytes": 27768909,
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13683/llama-b13683-bin-win-cpu-x64.zip"
+  },
+  "LLAMA-LICENSE": {
+    "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+    "bytes": 1078,
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13683/LICENSE"
+  },
+  "QWEN-LICENSE": {
+    "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+    "bytes": 11343,
+    "url": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/resolve/cdbee75f17c01a7cc42f958dc650907174af0554/LICENSE"
+  },
+  "Qwen3-4B-Instruct-2507-Q3_K_S.gguf": {
+    "sha256": "0ce20058cc0ed6b6c9213bb383589327e458c12ffce0842fc96867042d669c75",
+    "bytes": 1886997600,
+    "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q3_K_S.gguf"
+  }
+}

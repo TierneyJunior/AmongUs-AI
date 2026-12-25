@@ -37,13 +37,15 @@ public sealed partial class PrivateHostPlugin
     // lobby and a short clock window. Never accept a text command or path.
     private sealed partial class ControlDesk : IDisposable
     {
-        private readonly MemoryMappedFile file;
-        private readonly MemoryMappedViewAccessor lane;
+        private MemoryMappedFile file;
+        private MemoryMappedViewAccessor lane;
         private long sequence, sentAt, now, latest, ack, seenSession;
         private int stage, active, pending, capacity, occupied, free, batch, model, pace, seconds, mask;
         private int brains, voices, voiceFlags, lobbyIndex, meetingIndex;
         private string lobbyModel = "Off", meetingModel = "Off";
         private int returnSeconds = -1;
+        private const int RecapCount = 10, ControlsSize = 232 + RecapCount * sizeof(int);
+        private readonly int[] debrief = new int[RecapCount];
         private bool lobby, busy, problem, rejected, ended;
         public long LogAfter;
         private const int Paused = 2, Running = 3, Stopped = 5, Failed = 6;
@@ -58,8 +60,8 @@ public sealed partial class PrivateHostPlugin
                                LobbyVoice, MeetingVoice, Remember }
         internal ControlDesk(Guid run)
         {
-            file = MemoryMappedFile.CreateNew(@"Local\EhrAiControls2-" + Environment.ProcessId + "-" +
-                run.ToString("N"), 256);
+            file = MemoryMappedFile.CreateNew(@"Local\EhrAiControls3-" + Environment.ProcessId + "-" +
+                run.ToString("N"), ControlsSize);
             try { lane = file.CreateViewAccessor(); }
             catch { file.Dispose(); throw; }
         }
@@ -89,19 +91,28 @@ public sealed partial class PrivateHostPlugin
                       or ' ' or ':' or '-' or '_' or '.' or '/' or '\0')) return;
                 display[i] = c;
             }
+            Span<int> recap = stackalloc int[RecapCount];
+            for (int i = 0; i < recap.Length; i++)
+            {
+                recap[i] = lane.ReadInt32(232 + 4 * i);
+                if (recap[i] is < 0 or >= 1000000) return;
+            }
+            if (recap[1] > 14 || recap[6] > Math.Min(recap[1], recap[3]) ||
+                recap[7] > recap[4] || recap[9] > recap[8]) return;
             Thread.MemoryBarrier();
             // Final records are immutable in this per-launch mapping. A host
             // may return from results long after the last worker has exited.
             // Never re-enable a live control with a stale record.
-            if (stamp != lane.ReadInt64(64) || values[0] != 2 || tick <= 0 || tick < latest || tick > now ||
+            if (stamp != lane.ReadInt64(64) || values[0] != 3 || tick <= 0 || tick < latest || tick > now ||
                 (now - tick > 1400 && values[1] < Stopped) || values[16] is < -4 or > 100 ||
                 values[1] is < 0 or > Failed || values[3] is < 0 or > 14 || values[4] is < 0 or > 14 ||
                 values[5] is < 0 or > 15 || values[6] is < 0 or > 15 || values[7] is < 0 or > 14 ||
                 values[8] is < 0 or > 14 || values[10] < 0 || values[10] >= BrainName.Length || values[11] is < 0 or > 2 ||
                 values[12] is < 0 or > 7200 || values[15] is < 0 or > 16383 ||
-                values[17] is < 1 or > 15 || (values[17] & 1) != 1 || values[18] is < 0 or > 16 ||
+                values[17] is < 1 or > 31 || (values[17] & 1) != 1 || values[18] is < 0 or > 16 ||
                 values[19] is < 0 or > 63 || values[20] < -1 || values[20] >= values[18] ||
                 values[21] < -1 || values[21] >= values[18]) return;
+            recap.CopyTo(debrief);
             lastStamp = stamp;
             latest = tick;
             ack = accepted;
@@ -114,6 +125,9 @@ public sealed partial class PrivateHostPlugin
             occupied = values[6];
             free = values[7];
             batch = values[8];
+#if EHR_DROPIN
+            if (lobby) this.display.Read(capacity, occupied, active, pending, batch, joinGoal);
+#endif
             busy = values[9] == 1;
             model = values[10];
             pace = values[11];
@@ -149,7 +163,7 @@ public sealed partial class PrivateHostPlugin
             Thread.MemoryBarrier();
             lane.Write(8, now);
             lane.Write(16, seenSession);
-            lane.Write(24, 2L);
+            lane.Write(24, 3L);
             lane.Write(32, (int)command);
             lane.Write(36, amount);
             Thread.MemoryBarrier();

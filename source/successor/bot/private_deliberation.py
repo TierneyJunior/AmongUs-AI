@@ -4,8 +4,8 @@ from __future__ import annotations
 import re
 from private_decisions import Choice, Question
 from private_language import Audience, PACING
-from private_memory import alarm_name, subjects
-from private_voice import mission, plain
+from private_memory import COLORS, alarm_name, called_color, called_name, subjects
+from private_voice import mission, plain, rooms
 from private_destinations import PASSAGES
 
 
@@ -35,6 +35,8 @@ class Deliberation:
         self.waited = False
         self.listen_until = 0.
         self.idle_rechecks = 0
+        self.revisit_at = None
+        self.revisited = False
         self.revisions = 0
         self.previous = -1
         self.choice_source = 'local'
@@ -43,6 +45,8 @@ class Deliberation:
 
     def hear(self, claim, now, *, me=None):
         self.idle_rechecks = 0
+        self.revisit_at = None
+        self.revisited = False
         self.listen_until = 0.
         # Anyone can contribute to the public topic. The model sees the
         # actual names and can choose to listen or add its own evidence.
@@ -69,8 +73,25 @@ class Deliberation:
             weight += 22.
         if context.get('challenge') or context.get('claimed with me'):
             weight += 18.
-        elif context.get('question mentioning me'):
-            weight += 15.
+        elif mention := context.get('question mentioning me'):
+            # In "Brown did you see Blue?" both can contribute. A mention
+            # alone shouldn't make Blue as eager to answer as Brown.
+            called = called_name(mention.partition(': ')[-1])
+            weight += 15. if called and called == context.get('you') else 3. if called else 6.
+        # A witness can chime in even when the last line wasn't a question.
+        # Score relevance only, never agreement or guilt. Neither an earlier
+        # message nor the author's label counts as something this guest saw.
+        if chat := context.get('public chat'):
+            latest = chat[-1].partition(': ')[-1]
+            named = set(plain(latest).split()).intersection(shade.lower() for shade in COLORS)
+            places = rooms(latest)
+            if named or places:
+                relevance = 0.
+                for observation in (*context.get('I saw', ()), *context.get('my cameras', ())):
+                    person = not named.isdisjoint(plain(observation).split())
+                    place = bool(places.intersection(rooms(observation)))
+                    relevance = max(relevance, 3. * person + 1.75 * place)
+                weight += relevance / (1 + .65*mind.spoken)
         if context.get('alibi checks') or context.get('I saw near a body (not proof)'):
             weight += 2.5
         if not mind.spoken and (any(' body at ' in s for s in context.get('my cameras', ())) or
@@ -87,20 +108,56 @@ class Deliberation:
                 weight += 2.
         return weight
 
+    @staticmethod
+    def company(book, query, me):
+        # Only use an event on this guest's own timeline. No claim about
+        # another player's task, their vision or who can clear whom.
+        if me not in query.names:
+            return ''
+        memory = book.memory
+        when = alarm_name(query.text)
+        if when and re.search(r'\b(?:when|start|started|went|called|alarm|cut|out|sabo)\b', query.text, re.I):
+            if alarm := memory.alarm_places.get(when):
+                return memory.by_event(book.last_tick, *alarm, when + ' started')
+            return ''
+        if book.last_work and re.search(
+                r'\b(?:work|task|did|finish|finished|swipe|swiped|card|wires|scan|vouch|confirm)\b',
+                query.text, re.I):
+            tick, place, task = book.last_work
+            if not query.room or query.room == place:
+                return memory.by_event(book.last_tick, tick, place, 'I finished ' + task)
+        return ''
+
     def context(self, mind, frame, deceptive, role_vote, *, voting=False):
         b = mind.book
         v, m = frame['view'], frame['view']['meeting']
         me = v['player']
         names = mind.names
         prompts = ([self.topic] if self.topic else []) + list(reversed(mind.current_claims[-2:]))
+        if not voting and self.mentioned and self.mentioned not in prompts:
+            prompts.append(self.mentioned)
         focus = [names[i] for c in prompts
                  for i in (*self.subjects_of(c, names, me), c.speaker) if names.get(i) and i != me]
-        interests = mind.current_claims[-2:]
-        if self.topic and self.topic not in interests:
-            interests.append(self.topic)
-        if self.mentioned and self.mentioned not in interests:
-            interests.append(self.mentioned)
-        context = b.memory.context(b.last_tick, focus, *subjects(interests))
+        context = b.memory.context(b.last_tick, focus, *subjects(prompts))
+        if not voting and (visit := b.meetup_recall(prompts)):
+            context['earlier invitation'] = visit
+        # A question about company can bring back a sighting that was
+        # crowded out by later encounters. Use only this listener's view.
+        if not voting:
+            for query in (self.mentioned, self.topic):
+                if not query or not query.question:
+                    continue
+                known = [names[i] for i in self.subjects_of(query, names, me)]
+                together = re.search(r'\b(?:alone|solo|with|beside|both|together|pair|else|vouch|'
+                                     r'alongside|nearby)\b', query.text, re.I)
+                if not together and (known or not re.search(
+                        r'\b(?:confirm|anyone|anybody|who)\b', query.text, re.I)):
+                    continue
+                glimpse = (b.memory.same_view(b.last_tick, known, [query.room] if query.room else ())
+                           if known else self.company(b, query, me))
+                if glimpse:
+                    context['I saw'] = [glimpse, *context.get('I saw', ())[:2]]
+                    break
         own = names.get(me, '')
         # Personal strategy and permissions are represented by the objective,
         # never by a full role table or any other player's private state.
@@ -136,8 +193,28 @@ class Deliberation:
             context[key] = (shade or 'a player') + ' down near ' + room
         if mind.confirmed_vote:
             context['your own cast ballot'] = mind.confirmed_vote
+        # Carry the old suit, never its current wearer. A question about
+        # the last ballot is not evidence for the new one.
+        previous = b.memory.my_ballot
+        if not voting and previous and previous[0] == b.memory.meeting - 1:
+            for query in (self.mentioned, self.topic):
+                if not query or not query.question or not re.search(
+                        r'\b(?:votes?|voted|skip|skipped|ballot)\b', query.text, re.I):
+                    continue
+                if (re.search(r'\b(?:last|earlier|previous|before|prev)\b', query.text, re.I) or
+                        not mind.confirmed_vote and re.search(
+                            r'\b(?:did|voted|skipped|was|were)\b', query.text, re.I)):
+                    context['my vote last meeting'] = previous[1]
+                    break
         # All public posts, regardless of who wrote them, are claims.
         # Exclude our own posts from other witnesses' evidence for voting.
+        # Split the recalled quote before removing our own messages.
+        # Otherwise a four-line prompt silently loses the relevant remark,
+        # or displays an old claim as the latest turn.
+        public = context.get('public chat', [])
+        if len(public) > 4 and not public[-5].startswith(own + ': '):
+            context['earlier in chat'] = public[-5]
+        context['public chat'] = public[-4:]
         for field in ('public chat', 'earlier meeting'):
             context[field] = [line for line in context.get(field, ()) if not line.startswith(own + ': ')]
         if b.stories and not voting:
@@ -147,9 +224,22 @@ class Deliberation:
                 context['your earlier words'] = previous
         if b.last_kill and b.last_kill >= b.last_resume and 0 <= b.last_tick - b.last_kill <= 90000:
             context['own action'] = {'kill': True}
+        if not voting and b.in_progress:
+            context['unfinished work'] = b.in_progress
+        elif not voting and b.interrupted_walk:
+            context['interrupted walk'] = b.interrupted_walk
         if b.last_work and 0 <= b.last_tick-b.last_work[0] <= 65000:
             _, place, kind = b.last_work
-            context['last work'] = kind + ' completed' + (' near ' + place if place else '')
+            label = kind if kind.endswith(' repair') else kind + ' completed'
+            context['last work'] = label + (' near ' + place if place else '')
+        if not voting and (v.get('powers') or {}).get('tasks') is True:
+            for query in (self.mentioned, self.topic):
+                if query and query.question and re.search(
+                        r'\b(?:tasks?|jobs?|finish(?:ed)?|complete(?:d)?|wires?|wiring|swipe[ds]?|'
+                        r'uploads?|downloads?|fuel|alignment|divert|asteroids?|scan)\b', query.text, re.I):
+                    if b.completed_tasks or not b.last_work or b.last_work[2].endswith('repair'):
+                        context['my completed tasks'] = b.task_recall(query.text)
+                    break
         if self.topic:
             author = names.get(self.topic.speaker, '')
             if self.topic.question:
@@ -162,13 +252,20 @@ class Deliberation:
                 # A public claim about us may be checked against our own memory.
                 context['claimed with me'] = author + ' claims to have been with me at ' + self.topic.room
                 context['asked by'] = author
-            alarm = alarm_name(self.topic.text)
-            at = b.memory.alarm_places.get(alarm)
-            if at and 0 <= b.last_tick-at[0] <= 90000:
-                context['alarm position'] = f'near {at[1]} at start of {alarm} alarm'
         if self.mentioned and self.mentioned.speaker in alive and names.get(self.mentioned.speaker):
             author = names[self.mentioned.speaker]
             context['question mentioning me'] = author + ': ' + b.memory.words(self.mentioned.text, 120)
+        # A second post while we were thinking must not erase the time
+        # reference. Each alarm is tied to our own observed starting room.
+        queries = [self.topic]
+        if not voting and 'question mentioning me' in context and self.mentioned != self.topic:
+            queries.append(self.mentioned)
+        for query in queries:
+            alarm = alarm_name(query.text) if query else ''
+            at = b.memory.alarm_places.get(alarm)
+            if at and at[1] and 0 <= b.last_tick-at[0] <= 90000:
+                context['alarm position'] = f'near {at[1]} at start of {alarm} alarm'
+                break
         if self.pressure:
             speaker = names.get(self.pressure.speaker)
             if speaker:
@@ -195,6 +292,12 @@ class Deliberation:
             checks.append(f'{relation}: {names[pid]} said {claim.room}. I saw them near {seen.room} {when} before the meeting')
             if len(checks) == 2:
                 break
+        if len(checks) < 2:
+            # One earlier claim can have scrolled out of the chat window.
+            # Recall it only for the topic at hand or a fresh ballot. It
+            # carries no score and cannot become a personal sighting.
+            if pair := mind.location_pair(m['players'], None if voting else focus):
+                checks.append(pair)
         if checks:
             context['alibi checks'] = checks
         # Keep other players' allegations separate from a personal sighting.
@@ -205,10 +308,27 @@ class Deliberation:
             and names.get(c.speaker) and names.get(c.names[0])))
         if claims:
             context['public accusations (unverified)'] = claims[-3:]
-        near = [names[i] + ' by ' + room for i, room in b.associations.items()
-                if i != me and i in alive and i in b.seen and mind.same_color(b.seen[i])]
+        near, earlier = [], []
+        for i, room in b.associations.items():
+            if i == me or i not in alive or i not in b.seen or not mind.same_color(b.seen[i]):
+                continue
+            if i in b.earlier_at_scene:
+                place, delay = b.earlier_at_scene[i]
+                when = 'under 1s' if delay < 1000 else f'about {round(delay/1000)}s'
+                earlier.append((delay, f'{names[i]} near {place} {when} before I saw the body'))
+            else:
+                near.append(names[i] + ' by ' + room)
         if near:
             context['I saw near a body (not proof)'] = near[:3]
+        if b.last_pair:
+            victim, other, shade, companion = b.last_pair
+            if (other != me and other in alive and other in b.associations and
+                    names.get(other) == companion and victim not in alive and
+                    other in b.seen and mind.same_color(b.seen[other])):
+                context['last sighting'] = (f'I saw {companion} beside {shade}. '
+                    f'Under a second later I saw {shade} dead.')
+        if earlier and len(near) < 3:
+            context['earlier at scene'] = [s for _,s in sorted(earlier)[:min(2,3-len(near))]]
         # Derived from this player's own observations and personal clues only.
         concerns = [(b.suspicions[i] + b.guesses[i] - b.trust[i], name) for i, name in names.items()
                     if name and i != me and i in alive and (i not in b.seen or mind.same_color(b.seen[i]))]
@@ -238,8 +358,34 @@ class Deliberation:
         text = claim.text.casefold()
         people = [i for i in claim.names if i not in (me, claim.speaker) and names.get(i)]
         if len(people) > 1 and claim.question:
-            people = [i for i in people if not text.startswith(names[i].lower() + ',')] or people
+            addressed = called_color(text)
+            people = [i for i in people if names[i] != addressed] or people
         return sorted(people, key=lambda i: text.find(names[i].lower()))
+
+    @staticmethod
+    def closing_window(desk, m, heard=0.):
+        """Borrow the last typing interval in crowded, slow Quiet vote games.
+
+        The host permits reading the ballot before the silent phase. No
+        change to the meeting clock, chat access or legal voting window.
+        """
+        if not desk.embedded or m.get('ballot_phase') != 1 or not m['can_vote'] or m['own_vote']:
+            return False
+        size = sum(not p['dead'] and not p['disconnected'] for p in m['players'])
+        if size < 8:
+            return False
+        # Use only anonymous costs. In the first meeting estimate from
+        # speech latency until a vote sample is available.
+        vote = desk.estimate('baseVote')
+        if not desk.times['baseVote'].summary:
+            vote = max(vote, desk.estimate('speech') * .8)
+        cost = size * vote
+        # Quiet vote lasts at most 75 s. In a full room, start thinking
+        # a little earlier if the estimated work will overrun that clock.
+        # Keep the opening of short meetings free for actual discussion.
+        extra = min(6., max(0., cost - 74.)) if heard >= 15. else 0.
+        window = min(15., desk.estimate('speech') + 1.8 + extra)
+        return cost >= 54. and 1.4 < m['seconds_left'] <= window
 
     def turn(self, mind, frame, now, deceptive, silent, role_vote, role_message=None):
         v, slot = frame['view'], frame['slot']
@@ -265,9 +411,64 @@ class Deliberation:
             self.mentioned = None
         version = mind.book.last_line
         q = desk.jobs.get(slot)
+        # A draft belongs to the exact meeting, recipient and transcript.
+        # Never promote it until the host grants a real ballot. While the
+        # clock changes phases a view can briefly have no legal buttons.
+        if q and q.preparing:
+            valid = q.version == version and not m['own_vote'] and not mind.sent_vote
+            if valid and phase == 1 and q.deadline > now:
+                if seconds <= 1.2:
+                    return
+                valid = (m['can_vote'] and q.audience == Audience.current(frame) and
+                         set(q.options) == set(self.ballots(mind, frame, role_vote, False)))
+                if valid:
+                    return
+            if (valid and phase == 2 and voting and q.audience == Audience.current(frame, ballot=True) and
+                    set(q.options) == set(self.ballots(mind, frame, role_vote, False)) and
+                    q.deadline > now and (q.ticket is not None or q.selected is not None)):
+                fresh = self.context(mind, frame, deceptive, role_vote, voting=True)
+                fresh['remaining'] = q.context.get('remaining')
+                if fresh == q.context:
+                    # The vote is now authorized. Only its delivery grace
+                    # starts here. The original deadline still bounds it.
+                    if q.ready:
+                        q.ready = now
+                    q.preparing = False
+                    q.earliest = max(due, now)
+                    q.deadline = min(q.deadline, now + seconds - 1.25)
+                    stats['considered'] += 1
+            if q.preparing:
+                desk.cancel(slot)
+                stats['draft_retired'] += 1
+                q = None
+        # Keep any speaker already generating a thought. Everyone else
+        # can consider a vote privately during the final typing interval.
+        heard = now - mind.speaking_since if mind.speaking_since is not None else 0.
+        if (not mind.sent_vote and not role_message and self.closing_window(desk, m, heard)
+                and not (q and (q.ticket is not None or q.selected is not None))
+                and not (talk and seconds > 3. and (self.pressure or self.mentioned)
+                         and self.previous != version)):
+            audience = Audience.current(frame)
+            if audience:
+                options = list(self.ballots(mind, frame, role_vote, False))
+                mind.rng.shuffle(options)
+                if options:
+                    desk.cancel(slot)
+                    if desk.offer(Question(audience, True, version, tuple(options),
+                                  self.context(mind, frame, deceptive, role_vote, voting=True), 1., now,
+                                  now + seconds + 10., quiet_vote=True, preparing=True)):
+                        return
+                    q = None
+        # New testimony can merit a response before an uncast vote. Give a
+        # fresh reply in flight room to finish. Never delay a submitted vote.
+        defend = 10. + 1.8 * len(m['players'])
+        finish = max(12., 2. + 1.5*len(m['players']))
+        if desk.embedded:
+            finish = 2.6 + desk.estimate('baseVote')
+            defend = finish + desk.estimate('speech')
         if (talk and (self.pressure and now - self.pressure_at < 8. or
                       self.mentioned and now - self.mentioned_at < 8.) and
-                seconds > 10. + 1.8 * len(m['players']) and not (q and q.ballot)):
+                seconds > defend and not (q and q.ballot and (q.ticket or q.selected is not None))):
             need_vote = False
         if (self.role_tried or m['own_vote'] or mind.sent_vote or seconds <= 6. or
                 role_message and not mind.names.get(role_message.target)):
@@ -279,9 +480,10 @@ class Deliberation:
         # Finish a fresh answer already being written if there is plenty
         # of time for this player's ballot. Its grant is still rechecked.
         if (talk and q and not q.ballot and (q.ticket or q.selected is not None)
-                and seconds > max(12., 2. + 1.5*len(m['players']))):
+                and seconds > finish):
             need_vote = False
         if q and (q.audience != Audience.current(frame, ballot=q.ballot) or
+                  q.ballot and not need_vote and not q.ticket and q.selected is None or
                   q.ballot and not voting or not q.ballot and (not talk or need_vote)):
             desk.cancel(slot)
             stats['invalidated'] += 1
@@ -346,7 +548,7 @@ class Deliberation:
                 mind.next_plan = q.next_plan
                 self.previous = q.version
                 self.next_turn = now + mind.rng.uniform(1.25, 2.6)
-                self.listen_until = now + mind.rng.uniform(4.8, 7.6)
+                self.listen_until = 0. if self.revisited else now + mind.rng.uniform(4.8, 7.6)
                 self.topic = None
                 stats['listened'] += 1
                 return
@@ -401,7 +603,10 @@ class Deliberation:
             return
         if need_vote:
             size = len(m['players'])
-            allow_wait = not self.waited and seconds > max(8., 3.+1.12*size)
+            # Reconsidering costs another generation. Only offer that when
+            # there is still discussion to listen to and enough time left.
+            cost = 1.3*desk.estimate('baseVote') if desk.embedded else 1.12
+            allow_wait = phase != 2 and not self.waited and seconds > max(8., 3.+cost*size)
             options = list(self.ballots(mind, frame, role_vote, allow_wait))
             mind.rng.shuffle(options)
             audience = Audience.current(frame, ballot=True)
@@ -418,9 +623,24 @@ class Deliberation:
             self.previous = -1
             self.idle_rechecks += 1
             self.listen_until = 0.
-        if (not talk or now < self.next_turn or self.previous == version or
-                now < self.react_after or now + max(.8, desk.speech_lead) < mind.language.next_message):
+        if (not talk or now < self.next_turn or now < self.react_after or
+                now + max(.8, desk.speech_lead) < mind.language.next_message):
             return
+        # After a lull each listener may take another look at the same
+        # conversation once. An actual new claim opens a new discussion.
+        # Don't retry indefinitely if the model declines, or fill the
+        # voting window with late requests.
+        reconsider = self.previous == version
+        if reconsider:
+            if (not desk.embedded or mind.language.pace != 'lively' or self.revisited or
+                    not mind.current_claims or role_message or mind.sent_vote or m['own_vote'] or
+                    seconds <= max(10., desk.estimate('speech') + 3.) or
+                    voting and due-now <= desk.estimate('speech') + 2.):
+                return
+            if self.revisit_at is None:
+                self.revisit_at = now + mind.rng.uniform(12., 19.)
+            if now < self.revisit_at:
+                return
         audience = Audience.current(frame)
         if not audience:
             return
@@ -431,6 +651,10 @@ class Deliberation:
         elif mind.planning:
             context['planning'] = True
             context['your earlier plan'] = mind.earlier_plan
-        desk.offer(Question(audience, False, version, (), context, self.interest(mind,context), earliest,
-                            now + seconds - 1.8,
-                            role_message=role_message))
+        if reconsider:
+            context['conversation paused'] = True
+        offered = desk.offer(Question(audience, False, version, (), context, self.interest(mind,context),
+                                      earliest, now + seconds - 1.8, role_message=role_message))
+        if offered and reconsider:
+            self.revisited = True
+            stats['lull_considered'] += 1

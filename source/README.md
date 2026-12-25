@@ -1,18 +1,14 @@
-# EHR AI · 0.4.0-beta.4
+# EHR AI 1.0.0 for Windows x64
 
-Private evaluation build for Classic games on The Skeld. A licensed host manually adds independent AI guests from **Edit → EHR-AI** in a private Local room. The in-game menu also appears under Settings. Online matchmaking is outside this build. Keep this candidate private pending platform and release review.
+This archive contains the source for EHR AI 1.0. Players need only the Windows archive and a working copy of Among Us with EHR. The [player instructions](release/dropin/Read%20me.txt) describe installation, operation and removal. The supported target is a private, host-controlled Local Classic room on The Skeld, PC 7784 with EHR 8.1.2 in Standard mode. No Online matchmaking.
 
-For players, open **START HERE.html** in the separate play ZIP and follow the [host guide](successor/private_alpha/README.md). No SDK or rebuild is needed to play. Review the [role assignments](successor/CLASSIC_ASSIGNMENT.csv). The roles describe available strategies. They do not certify observed effects.
+## Rebuild from this source snapshot
 
-The Classic inventory is a historical baseline from EHR 8.0.3. The new game target is PC 2026.12.1 and EHR 8.1.2. Newly added or changed roles need individual review. The historical inventory check does not validate their powers.
+Unpack the matching source ZIP into a short empty path on Windows. Use PowerShell 7.4 or later, .NET SDK 8.0.428 and 64-bit Python 3.13 with the Windows launcher and Tk for maintainer checks. Run from the extracted root. Never put generated artifacts inside the source tree or the reference installation. The build reads a separate licensed game copy with its matching generated BepInEx references. Start that copy once with EHR and quit before using it as a reference.
 
-## Rebuild on Windows x64
+Use the exact [EHR source baseline](https://github.com/Gurge44/EndlessHostRoles/archive/ce23f0d050f617a59507e5bb0fbfff751d4b5134.zip) for the historical catalog check. Its SHA-256 is 7f12dcf68d601aefc14a004a25997a972cdd02987db6169da73c3b63f3fd03d2. The baseline comes from EHR 8.0.3. The running target is EHR 8.1.2. Passing the catalog check does not certify new or changed roles.
 
-Use a short, local, empty folder for each extraction. Keep the extracted source tree unchanged. Extract the reviewed source ZIP and run the commands below in PowerShell 7 from its root. Check the outer ZIP against the SHA-256 supplied separately before running anything. A local file inventory can detect changes after extraction but cannot authenticate a download.
-
-You need Git only to export a new snapshot from the private development repository. To rebuild this snapshot, use Python 3.13 x64 with Tk and the Windows launcher, .NET SDK 8.0.428, and a separate licensed PC 2026.12.1 / EHR 8.1.2 installation with generated BepInEx references. It must have run once. Supply a local copy of the [pinned EHR source archive](https://github.com/Gurge44/EndlessHostRoles/archive/ce23f0d050f617a59507e5bb0fbfff751d4b5134.zip), SHA-256 7f12dcf68d601aefc14a004a25997a972cdd02987db6169da73c3b63f3fd03d2. The build reads that archive without executing it. The checks stop if the archive differs.
-
-Prepare a local NuGet feed containing these .nupkg files. Use the official NuGet registry. [The library checker](successor/private_alpha/beta_dependencies.py) also pins the actual library members and extra notices.
+Use an offline NuGet feed with the following official packages.
 
 | Package | SHA-256 |
 | --- | --- |
@@ -20,43 +16,33 @@ Prepare a local NuGet feed containing these .nupkg files. Use the official NuGet
 | Microsoft.Extensions.ObjectPool 8.0.0 | 17116be460b4cbabe7a79603d80daf2125d88b3033de4fd0cab1fbb015cfe648 |
 | Serilog 2.12.0 | 243fae77e085a0b19d6066ac4d6293c71e4f623d96e6906fda53326c12bb1d53 |
 
-Replace the four input paths below. Output folders must be new and outside the game, feed and source tree. Use a fresh work directory for every build. These commands compile, verify and package. They never launch a game or send a release.
+Review [the asset list](release/dropin/dependencies.json) and its licenses. The optional fetch step downloads only those pinned public files into a new directory. You can instead supply matching cached files. The Windows package includes embedded CPython 3.14.11, the .NET 8.0.34 runtime, llama.cpp b13683 CPU binaries and Qwen3-4B-Instruct-2507 Q3_K_S (GGUF conversion by Unsloth). Keep their license files. Built-in mode needs at least 3.5 GiB of available memory when starting. The model process has a 3328 MiB job limit. No third-party executable or weights are present in the source ZIP.
 
 ~~~powershell
-$ErrorActionPreference = 'Stop'
-$PSNativeCommandUseErrorActionPreference = $true
-$game = 'D:\Reference\LocalGame'
+$game = 'D:\Reference\Game'
 $feed = 'D:\Reference\Feed'
-$ehr = 'D:\Reference\EHR-source.zip'
-$work = 'D:\BuildA'
-$tools = '.\successor\tools\private_host_helper'
-if ((Get-FileHash -LiteralPath $ehr).Hash -ne '7f12dcf68d601aefc14a004a25997a972cdd02987db6169da73c3b63f3fd03d2') { throw 'Archive mismatch' }
-py -3.13 -I -S -B .\release\beta\stage.py verify-source
-py -3.13 -I -S -B .\release\beta\check_setup.py
-& "$tools\Build-PrivateCandidate.ps1" -ReferenceRoot $game -Feed $feed -OutputDirectory "$work\compiled"
-py -3.13 -I -S -B "$tools\verify_candidate.py" "$work\compiled" $ehr
-& .\release\beta\check_host_exit.ps1 -Build "$work\compiled"
-py -3.13 -I -S -B .\successor\private_alpha\pack_private.py --candidate "$work\compiled" --game $game --out "$work\kit"
-py -3.13 -I -S -B .\release\beta\stage.py verify-source
+$upstream = 'D:\Reference\EHR-source.zip'
+$assets = 'D:\Working\Assets'
+& .\release\dropin\fetch.ps1 -Destination $assets
+& .\release\dropin\build.ps1 -ReferenceRoot $game -Feed $feed -Upstream $upstream -Dependencies $assets -OutputDirectory 'D:\Working\BuildA'
 ~~~
 
-The source test reads a nested historical workflow as inert text. No GitHub Actions run is needed. The SDK restores pinned packages from the supplied feed. Game references, generated files, debug symbols, model weights, saved games and private logs stay outside the release. Program names and assembly references alone do not grant redistribution rights.
+Repeat the build command from a second independent extraction using a new output path. Compare both Windows ZIP SHA-256 hashes. A build exercises a real CPU model using synthetic prompts on loopback. It never launches Among Us. The 9 core offline checks, dependency notices, host-exit test, package tests and isolated inference checks all run locally. A successful build cannot establish multiplayer compatibility. See [the release plan](release/dropin/ROADMAP.md).
 
-Repeat from a second extraction under another path, using a new work folder. To compare the two builds and create the independent-PC check, supply the source ZIP and the two generated play ZIPs.
+## Role coverage
 
-~~~powershell
-$name = 'EHR-AI-0.4.0-beta.4-private.zip'
-py -3.13 -I -S -B .\release\beta\stage.py compare 'D:\EHR-AI-0.4.0-beta.4-source.zip' "D:\BuildA\kit\$name" "D:\BuildB\kit\$name" 'D:\Review'
-~~~
+The pinned 8.0.3 contracts describe 431 main roles, 10 ghosts, 112 modifiers or statuses, 31 mode entries and one unassigned entry. The two additional profiles in private_classic.py are based on EHR 8.1.2 [Tundra](https://github.com/Gurge44/EndlessHostRoles/blob/v8.1.2/Roles/Standard/Coven/Tundra.cs) and [Influencer](https://github.com/Gurge44/EndlessHostRoles/blob/v8.1.2/Roles/Standard/Ghost/Influencer.cs). The build compares the 587 names with the pinned 8.1.2 assembly. The offline player checks exercise 443 main and ghost profiles and 112 modifiers. Neither check proves the effects of abilities in a real match.
 
-The comparison must find identical ZIP bytes. A successful comparison confirms only those builds. Keep the verification results separate from observed game outcomes. The manifest leaves public release disabled. Never upload the private development history or an installation folder.
+## Artifact boundaries
 
-## Sources and limitations
+The older launcher and its historical documentation are retained as intermediate build inputs. Use release/dropin/build.ps1 to produce the final Windows archive. Only the DLL under BepInEx/plugins and the EHR-AI directory belong in the game copy. The plugin embeds a hash ledger, verifies it on a background thread and starts a private interpreter from the package. A separate receipt identifies the final plugin. The built-in runner uses a process-owned loopback address, a per-session key and isolated requests. It exits with the controller. The game's executable, Steam, EHR, game art, generated references, local credentials and session logs are excluded. Verify the outer archive against a trusted checksum before use.
 
-[Project license](LICENSE) · [Attribution](NOTICE) · [EHR license](release/beta/EHR-LICENSE.txt) · [Hazel changes](successor/third_party/impostor-hazel/UPSTREAM.md) · [Library provenance](successor/tools/lightweight_transport_hazel/DEPENDENCY_PROVENANCE.md)
+Review the [mod policy](https://www.innersloth.com/among-us-mod-policy/) and [game terms](https://www.innersloth.com/terms-of-use-for-the-games/), especially sections 9 and 11. Keep the mod stamp visible. The host opts in and opens a private Local room. This mod has no specific approval for automated guests.
 
-Original EHR-AI work is under GPL-3.0-only. Upstream elements keep their own terms and notices. The EHR role handbook is derived from the pinned English language file. Use the included importer with its offline source-file option to regenerate it. Companion PC checks save comparison fingerprints locally. Share only the small aggregate result after reviewing it.
-
-See the [Innersloth mod policy](https://www.innersloth.com/among-us-mod-policy/) and [game terms](https://www.innersloth.com/terms-of-use-for-the-games/), especially sections 9 and 11. The policy calls for a visible mod stamp. The pinned EHR host calls ShowModStamp in ClientPatch.cs. The policy and terms do not establish specific approval of automated headless guests. Clarify this before any distribution decision.
+The project code is GPL-3.0-only. Preserve NOTICE, third-party notices and the matching source archive. The verification tools run locally and never grant publication permission. Their publicReleaseAdmitted field stays false even after a maintainer publishes a release. Check the matching release notes and checksums separately.
 
 This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.
+
+### Crew Wanted artwork
+
+The game draws the paper, lettering, vent, ticket buttons and seat lights from the included CrewNotice.png sheet. The left menu keeps the original buttons, labels, icons and callbacks. The yellow ticket opens the guide on demand. The paper and helmet animate on the Unity frame clock. The signed-in background stays under EHR control. The helmet and native menu text are separate. DrawNotice.ps1 contains the hand-plotted paths. Artists can render them in Windows PowerShell with WPF using a fresh output file, for example `.\DrawNotice.ps1 -Output .\Preview.png`. Rebuilding the mod uses the included bytes, so local differences in rendering libraries cannot silently change the signed-off artwork.

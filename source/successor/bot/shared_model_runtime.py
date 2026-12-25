@@ -119,6 +119,8 @@ class OllamaLeaseExecutor:
                 return _encode(route, max_result_bytes)
             model = route or model
             remaining_time()
+        if lease.profile.name == 'cockpit:qwen' or model == 'cockpit:qwen':
+            raise ValueError('Private runner route unavailable')
         residency = {} if self._keep_alive_policy is None else {
             'keep_alive': self._keep_alive_policy(model, len(lease.memory.data))}
         remaining = remaining_time() if self._seat_router else min(lease.timeout_seconds, lease.deadline - self._clock())
