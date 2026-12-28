@@ -12,7 +12,7 @@ namespace EHR.LightweightTransport;
 internal sealed partial class PrivateMatchClient
 {
     private readonly object sync = new();
-    private readonly Channel<OwnedInbound> incoming = Channel.CreateBounded<OwnedInbound>(512);
+    private readonly Channel<OwnedInbound> incoming = Channel.CreateBounded<OwnedInbound>(TransportLimits.MatchQueueCapacity);
     private readonly CancellationTokenSource close = new();
     private readonly ITransportDriver driver;
     private readonly SessionMap map;
@@ -21,6 +21,9 @@ internal sealed partial class PrivateMatchClient
     private readonly long session;
     private readonly string label;
     private readonly Recipient peer;
+    private readonly PeerCodec.ReactorMapClient? mapClient;
+    private MapModules? modules;
+    private int extensionStamp;
     private readonly Task<bool> pump;
     private readonly Func<Room, bool> groupReady;
     private readonly Func<int, long, bool>? mayReturn;
@@ -28,6 +31,23 @@ internal sealed partial class PrivateMatchClient
     // PC 7489 / EHR 8.0.3 queues Local options and the welcome at 3 s.
     // Space out scene changes while still requiring current host receipts.
     private const long WelcomeWindow = 3500;
+    internal const int AdmissionTimeoutMs = 14000;
+
+    internal static bool WelcomePending(Room room, bool complete, ref long since, ref RoomMembers roster)
+    {
+        if (!complete || room.Phase is not (RoomPhase.Lobby or RoomPhase.Countdown))
+        {
+            since = 0;
+            return true;
+        }
+        if (since == 0 || roster != room.Members || room.Tick < since)
+        {
+            roster = room.Members;
+            since = room.Tick;
+        }
+        return room.Tick - since < WelcomeWindow;
+    }
+
     private long returnedRound = -1, lobbySince;
     private long completeSince;
     private RoomMembers completingRoster;
@@ -37,9 +57,11 @@ internal sealed partial class PrivateMatchClient
     private int instrument, serial;
     private Identity identity;
     private Registration registration;
-    private bool sceneSent, nameSent, colorSent, appearanceSent, readySent, again, lobbySeen, named;
+    private bool sceneSent, mapReported, nameSent, colorSent, appearanceSent, readySent, again, lobbySeen, named;
     private long began, lastHost, lastOwn, sent, endedAt, waitingSince, lastFresh;
     private bool paused = true;
+    private int boardingSerial, floorSerial;
+    private long selectorSeen;
     private volatile bool stopping;
     private long pauseEpoch, appliedPause;
     private volatile bool bound, failedHost;
@@ -50,6 +72,39 @@ internal sealed partial class PrivateMatchClient
     private string status = "connecting", fault = "";
     private Room latest;
     private MatchView? sample;
+    private long spawnMenuUsed, waitForSpawn;
+    private readonly MaskTimer maskTimer = new();
+
+    // A fresh expiry notice follows a visible countdown for this life.
+    // Losing an observation, receiving a mask or changing ships cannot
+    // be interpreted as running out of oxygen.
+    internal sealed class MaskTimer
+    {
+        private long life, round, last;
+        private uint ship;
+        private Identity suit;
+        internal void Clear() => last = 0;
+        internal bool Expired(MatchView v)
+        {
+            var alarm = v.Alarms.FirstOrDefault(x => x.System == Crisis.Oxygen);
+            if (v.Dead || v.Meeting != null || v.Phase != (int)RoomPhase.Playing ||
+                alarm == null || !alarm.ValidMask(v.Field) || alarm.State == Crisis.WearingMask)
+            { Clear(); return false; }
+            if (alarm.State == Crisis.NeedsMask)
+            {
+                life = v.Life;
+                round = v.Round;
+                ship = v.Ship;
+                suit = v.Actor;
+                last = v.Tick;
+                return false;
+            }
+            bool missed = last > 0 && v.Tick - last is > 0 and <= 800 &&
+                v.Life == life && v.Ship == ship && v.Round == round && suit == v.Actor;
+            Clear();
+            return missed;
+        }
+    }
     private (uint Number, long Revision, long Life, long Round, uint Ship, Guid Owner) observedHud;
     private long noFrame, resumeRevision;
     private bool receivedEnd;
@@ -99,12 +154,35 @@ internal sealed partial class PrivateMatchClient
             // A later PID lookup, an absent process or a stale map proves nothing.
             hostProcess = System.Diagnostics.Process.GetProcessById(pid);
             _ = hostProcess.SafeHandle;
-            var room = map.ReadRoom();
+            var room = map.ReadOpeningRoom();
             if (hostProcess.HasExited || !room.Valid(Environment.TickCount64, pid) || room.Phase != RoomPhase.Lobby ||
                 room.Occupied >= room.Capacity) throw new InvalidOperationException("No free Local seat");
             host = room.Host;
             session = room.Session;
-            peer = new Recipient(host, slot);
+            if (room.Extensions != 0)
+            {
+                try
+                {
+                    modules = map.ReadModules(room) ?? throw new InvalidOperationException("Local map unavailable");
+                    extensionStamp = room.Extensions;
+                    if (modules.Client.Length != 0 || modules.Server.Length != 0)
+                        mapClient = new(modules.Client, modules.Server);
+                    else if (modules.StockAxes || modules.Submarine ||
+                             modules.Level != Guid.Empty || modules.Lobby != Guid.Empty)
+                        throw new InvalidOperationException("Empty map registration");
+                }
+                catch (Exception ex) when (ex is PeerProtocolException or System.Text.Json.JsonException)
+                {
+                    // Only this reservation failed. Let the operator release
+                    // the seat without taking down other active guests.
+                    throw new InvalidOperationException("Unsupported map registration", ex);
+                }
+                if (mapClient != null && !mapClient.Ready(room.Map, modules.Level, modules.Lobby, room.Tick))
+                    throw new InvalidOperationException("Choose an installed map");
+            }
+            peer = modules == null ? new Recipient(host, slot) : new Recipient(host, slot, mapClient,
+                new PeerCodec.PositionAxis(modules.Left, modules.Right),
+                new PeerCodec.PositionAxis(modules.Bottom, modules.Top));
             driver = create(request);
             driver.OnData = body => { if (!incoming.Writer.TryWrite(body)) terminal = "overload"; };
             driver.OnTerminal = outcome => terminal = "transport-" + outcome;
@@ -186,6 +264,7 @@ internal sealed partial class PrivateMatchClient
         {
             began = lastHost = lastOwn = waitingSince = Environment.TickCount64;
             var hello = HazelEnvelopeCodec.HelloBody(new(label, "EHRHeadless", 0, 1, 0));
+            if (mapClient != null) hello = mapClient.Connect(hello);
             await driver.ConnectAsync(hello).AsTask().WaitAsync(TimeSpan.FromSeconds(4), close.Token);
             var room = map.ReadRoom();
             if (!room.Valid(Environment.TickCount64, pid) || room.Host != host || room.Session != session ||
@@ -441,11 +520,17 @@ internal sealed partial class PrivateMatchClient
             generation = peer.Generation;
             owner = Guid.NewGuid();
             observedHud = default;
+            spawnMenuUsed = waitForSpawn = 0;
+            maskTimer.Clear();
+            boardingSerial = floorSerial = 0;
+            selectorSeen = 0;
+            nextGhostDeck = 0;
+            unavailable.Clear();
             resumeRevision = noFrame = 0;
             completeSince = 0;
             identity = default;
             lastHost = lastOwn = waitingSince = now;
-            sceneSent = nameSent = colorSent = appearanceSent = readySent = receivedEnd = again = named =
+            sceneSent = mapReported = nameSent = colorSent = appearanceSent = readySent = receivedEnd = again = named =
                 lobbySeen = bound = false;
             Revoke("new-identity", true);
             ResultFor(0, "join", "confirmed");
@@ -464,15 +549,31 @@ internal sealed partial class PrivateMatchClient
         if (latest.Round != room.Round || latest.Phase != room.Phase)
             Revoke("phase", true);
         latest = room;
-        if (!lobbySeen && now - waitingSince > 14000) throw new PeerProtocolException("admission-timeout");
+        if (!lobbySeen && now - waitingSince > AdmissionTimeoutMs) throw new PeerProtocolException("admission-timeout");
+        if (room.Extensions != extensionStamp)
+        {
+            var update = map.ReadModules(room);
+            if (update == null || modules == null || !modules.SameInstallation(update))
+                throw new PeerProtocolException("map-session");
+            modules = update;
+            extensionStamp = room.Extensions;
+        }
+        if (mapClient != null && modules != null &&
+            !mapClient.Ready(room.Map, modules.Level, modules.Lobby, now))
+        {
+            status = "joining";
+            return null;
+        }
         if (peer.Client < 0) { status = "joining"; return null; }
         if (!sceneSent)
         {
             status = "scene";
             sceneSent = true;
-            return new(PeerCodec.SceneChange(Recipient.Code, peer.Client));
+            return new(mapClient?.Scene(Recipient.Code, peer.Client) ??
+                PeerCodec.SceneChange(Recipient.Code, peer.Client));
         }
         if (!peer.Owned) { status = "spawning"; return null; }
+        if (mapClient is { Accepted: false }) throw new PeerProtocolException("map-host");
         var actor = new Identity(owner, peer.Client, peer.Player, peer.Control, peer.Transform, peer.Info);
         if (!actor.Valid(host) || identity.Owner != Guid.Empty && identity != actor)
             throw new PeerProtocolException("owner-conflict");
@@ -497,17 +598,8 @@ internal sealed partial class PrivateMatchClient
         // information when the host first reports the outfit complete.
         // Require the same roster on fresh observations before the next
         // manual addition or Play Again join can leave this process.
-        bool settling = !lobbySeen && room.Phase == RoomPhase.Lobby;
-        if (settling)
-        {
-            if (!agrees || !appearanceSent) completeSince = 0;
-            else if (completeSince == 0 || completingRoster != room.Members)
-            {
-                completingRoster = room.Members;
-                completeSince = room.Tick;
-            }
-            else if (room.Tick - completeSince >= WelcomeWindow) settling = false;
-        }
+        bool settling = !lobbySeen && WelcomePending(room, agrees && named && appearanceSent,
+            ref completeSince, ref completingRoster);
         if (agrees && !settling)
         {
             if (confirmed is not { } last || last.Session != room.Session || last.Round != room.Round ||
@@ -521,12 +613,29 @@ internal sealed partial class PrivateMatchClient
         {
             status = room.Phase == RoomPhase.Countdown ? "countdown" : "binding";
             if (owned && ack.Sequence >= 0 && !agrees) status = "roster-mismatch";
+            // A host can press Start as soon as the seat appears. Keep
+            // observing the same complete roster during the five seconds
+            // of countdown, without sending any lobby inputs in that phase.
+            if (bound && named && appearanceSent)
+            {
+                if (!lobbySeen) ResultFor(0, "binding", "confirmed");
+                lobbySeen = true;
+                Volatile.Write(ref returnedRound, room.Round);
+                if (peer.Started || room.Phase != RoomPhase.Lobby) return null;
+                status = "lobby";
+                return LobbyLife(room, ack, now);
+            }
             if (peer.Started || room.Phase != RoomPhase.Lobby) return null;
             if (!named && (owned || peer.Named)) named = true;
             if (!nameSent && !named)
             {
                 nameSent = true;
                 return new(PeerCodec.LocalCheckName(Recipient.Code, host, peer.Control, slot + 1));
+            }
+            if (owned && named && !mapReported && mapClient is { HasSubmerged: true })
+            {
+                mapReported = true;
+                return new(peer.MapAvailability(modules is { Submarine: true }));
             }
             if (owned && named && !colorSent)
             {
@@ -540,17 +649,9 @@ internal sealed partial class PrivateMatchClient
                 return new(peer.InitialAppearance());
             }
             if (owned && appearanceSent && (ack.Sequence == -2 || agrees && settling)) status = "initializing";
-            if (bound && named && appearanceSent)
-            {
-                status = "lobby";
-                if (!lobbySeen) ResultFor(0, "binding", "confirmed");
-                lobbySeen = true;
-                Volatile.Write(ref returnedRound, room.Round);
-                return LobbyLife(room, ack, now);
-            }
             return null;
         }
-        if (!peer.Started || !lobbySeen || !owned || peer.Ship == 0 || peer.Ship != room.Ship)
+        if (!peer.Started || !lobbySeen || !owned || !peer.ConfirmShip(room.Ship))
         {
             status = "synchronizing";
             if (sample != null) Revoke("sync");
@@ -561,6 +662,47 @@ internal sealed partial class PrivateMatchClient
             status = "roster-mismatch";
             Revoke("roster-mismatch");
             return null;
+        }
+        if (readySent && room.Map == 6 && ack.Boarding != 0 &&
+            room.Phase is RoomPhase.Intro or RoomPhase.Playing or RoomPhase.Meeting)
+        {
+            // The selector waits for every living passenger twice. Only the
+            // guest's own fresh, bound observation can acknowledge its prompt.
+            status = "boarding";
+            if (sample != null) Revoke("boarding", true);
+            if (paused || ack.Boarding == int.MinValue || Math.Abs(ack.Boarding) <= boardingSerial ||
+                !room.Valid(now, pid) || room.Ship == 0 || !peer.Started || ack.Tick < lastFresh) return null;
+            // After a vote the ship can remain in Meeting until *every*
+            // passenger boards. The host publishes a boarding pose only
+            // once the HUD has gone and the local selector is active.
+            // Retire only the ballot this passenger saw. This never
+            // publishes a playing view or authorizes ordinary actions.
+            if (peer.Meeting != 0)
+            {
+                if (selectorSeen == 0) selectorSeen = ack.Tick;
+                if (!ResumedBoarding(room, peer.Meeting, identity.Owner, observedHud,
+                    ack.Boarding, peer.ResultSeen, selectorSeen, ack.Tick))
+                {
+                    if (now - selectorSeen > 12000) throw new PeerProtocolException("boarding-hud-mismatch");
+                    return null;
+                }
+                ResultFor(0, "hud", "retired", peer.ResultSeen ? "result-and-boarding" : "successive-boarding");
+                peer.RetireMeeting(observedHud.Number);
+                observedHud = default;
+                resumeRevision = 0;
+            }
+            selectorSeen = 0;
+            boardingSerial = Math.Abs(ack.Boarding);
+            if (ack.Boarding < 0 && mapClient is { HasSubmerged: true, Accepted: true } && modules?.Submarine == true)
+            {
+                // Choose a public starting deck or independently pick either button.
+                bool upper = Room.SubmergedStart(room.Map, room.Mode) ?? (Random.Shared.Next(2) == 1);
+                var choice = peer.SubmergedSpawn(upper, ++floorSerial);
+                ResultFor(0, "spawn", "sent", upper ? "submerged-upper" : "submerged-lower");
+                return new(choice);
+            }
+            ResultFor(0, "spawn", "sent", ack.Boarding > 0 ? "submerged-load" : "submerged-default");
+            return new(peer.SystemUse(143, 0));
         }
         if (room.Phase == RoomPhase.Intro)
         {
@@ -588,7 +730,8 @@ internal sealed partial class PrivateMatchClient
             return null;
         }
         if (!room.Valid(now, pid) || fresh == null || !fresh.Valid(room, identity, now) || !fresh.Ready || fresh.Physics != peer.Physics ||
-            fresh.Powers == null || !HudMatches(fresh, room))
+            fresh.Powers == null || fresh.Walk is { } surface && !peer.InMotionRange(surface.X, surface.Y) ||
+            !HudMatches(fresh, room))
         {
             status = "awaiting-view";
             if (sample != null) Revoke("observation");
@@ -598,7 +741,8 @@ internal sealed partial class PrivateMatchClient
                 noFrame = -1;
                 ResultFor(0, "observation", "waiting", fresh == null ? "page" :
                     !fresh.Valid(room, identity, now) ? "invalid" : fresh.Physics != peer.Physics ? "physics" :
-                    !fresh.Ready || fresh.Powers == null ? "powers" : "hud");
+                    !fresh.Ready || fresh.Powers == null ? "powers" :
+                    fresh.Walk is { } off && !peer.InMotionRange(off.X, off.Y) ? "motion-range" : "hud");
             }
             return null;
         }
@@ -619,9 +763,37 @@ internal sealed partial class PrivateMatchClient
             fresh.Powers?.Basis != sample.Powers?.Basis)) Revoke("life", true);
         if (fresh.Tick < lastFresh) return null;
         lastFresh = fresh.Tick;
+        // Like a death during a paused turn, oxygen loss is a game event,
+        // not a decision. Only acknowledge a live, missed personal timer.
+        if (mapClient is { HasSubmerged: true, Accepted: true } && peer.Meeting == 0 &&
+            now - fresh.Tick <= 180 && maskTimer.Expired(fresh))
+        {
+            if (sample != null) Revoke("life", true);
+            ResultFor(0, "oxygen", "sent", "expired");
+            return new(peer.OxygenExpired());
+        }
         BindTasks(fresh, now);
         status = fresh.Meeting != null ? "meeting" : room.Phase == RoomPhase.Meeting
             ? "transition" : fresh.Dead ? "ghost" : "playing";
+        if (!paused && fresh.Spawn is { } picker && fresh.Meeting == null && peer.Meeting == 0 &&
+            !fresh.Dead && !fresh.InVent && picker.Token > spawnMenuUsed &&
+            now - fresh.Tick <= 150 && groupReady(room))
+        {
+            // Each client draws its own options. No camera or other player's
+            // location influences the draw. Submit at most once per picker.
+            var options = Enumerable.Range(0, 6).Where(i => (picker.Options & (1 << i)) != 0).ToArray();
+            if (options.Length >= 3)
+            {
+                if (sample != null) Revoke("phase", true);
+                Random.Shared.Shuffle(options);
+                int choice = options[Random.Shared.Next(3)];
+                spawnMenuUsed = picker.Token;
+                waitForSpawn = now + 600;
+                ResultFor(0, "spawn", "sent", "airship-choice");
+                return new(peer.AirshipSpawn(choice, unchecked((ushort)(picker.Sequence + picker.Buffer))));
+            }
+        }
+        if (now < waitForSpawn || fresh.Tick < waitForSpawn) return null;
         var lines = peer.TakeSpeech(peer.Meeting, now);
         if (paused) return null;
         if (fresh.Meeting is { } meeting && !fresh.Dead)
@@ -656,6 +828,14 @@ internal sealed partial class PrivateMatchClient
         if (now - fresh.Tick > 300 || !groupReady(room)) return null;
         return Dispatch(fresh, now);
     }
+
+    internal static bool ResumedBoarding(Room room, uint meeting, Guid owner,
+        (uint Number, long Revision, long Life, long Round, uint Ship, Guid Owner) previous,
+        int ticket, bool resultSeen, long first, long tick) =>
+        room.Map == 6 && room.Phase is RoomPhase.Meeting or RoomPhase.Playing &&
+        ticket > 0 && first > 0 && tick >= first && (resultSeen || tick > first) &&
+        meeting != 0 && previous.Number == meeting && previous.Round == room.Round &&
+        room.Ship != 0 && previous.Ship == room.Ship && owner != Guid.Empty && previous.Owner == owner;
 
     // A network HUD can stay registered after its voting results. Require
     // the same guest's previously observed HUD, followed by a later life and

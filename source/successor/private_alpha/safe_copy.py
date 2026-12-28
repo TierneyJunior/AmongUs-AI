@@ -24,7 +24,7 @@ PROFILE = Path(os.environ['USERPROFILE']) / 'AppData/LocalLow/Innersloth/Among U
 REGISTRY = r'Software\Innersloth\Among Us'
 OWNER = ROOT / 'active-helper.json'
 TARGET = 'PC 2026.12.1 / EHR 8.1.2'
-SPEC = '1.0.0'
+SPEC = '1.1.0'
 CONFIG = (
     'BepInEx/config/BepInEx.cfg', 'BepInEx/config/com.gurge44.endlesshostroles.cfg',
     'BepInEx/config/at.duikbo.regioninstall.cfg',
@@ -131,7 +131,7 @@ def check_kit():
     plain(KIT)
     marker = read(KIT / 'kit.json')
     require(marker.get('release') == SPEC and marker.get('profile') == TARGET and
-            marker.get('publicReleaseAdmitted') is False and marker.get('privateMatch') == 5,
+            marker.get('publicReleaseAdmitted') is False and marker.get('privateMatch') == 6,
             'Wrong controller package.')
     files = marker['files']
     require(len(files) in range(25, 500) and

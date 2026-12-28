@@ -36,7 +36,7 @@ def verify(pin=None, *, game=True):
     expected = hashlib.sha256(raw).hexdigest()
     receipt = json.loads((ROOT/'install.json').read_bytes())
     if ((pin is not None and pin != expected) or receipt.get('payload') != expected or
-            receipt.get('plugin') != digest(PLUGIN) or receipt.get('release') != '1.0.0'):
+            receipt.get('plugin') != digest(PLUGIN) or receipt.get('release') != '1.1.0'):
         raise ValueError('Mismatched plugin or receipt')
     pins = {s[66:]:s[:64] for s in raw.decode('ascii').splitlines()}
     if len(pins) != len(raw.splitlines()) or not 200 <= len(pins) <= 500:
@@ -219,7 +219,7 @@ def main():
             where = traceback.extract_tb(exc.__traceback__)[-1]
             print('Stopped', type(exc).__name__, Path(where.filename).name, where.lineno)
         # No machine/user identifiers, paths, room codes, voices, chat or credentials.
-        report = dict(schema=1, release='1.0.0', mode=mode, exit=code,
+        report = dict(schema=1, release='1.1.0', mode=mode, exit=code,
                       installedPayload=pin, publicReleaseAdmitted=False)
         (folder/'readiness.json').write_text(json.dumps(report, indent=2)+'\n', encoding='ascii')
         print('Controller exit', code)

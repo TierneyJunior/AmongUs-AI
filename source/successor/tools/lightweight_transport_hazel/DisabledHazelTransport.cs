@@ -51,6 +51,11 @@ public static class DisabledHazelTransport
         return new PinnedDriver(endpoint!, true);
     }
 
+    // The additional burst capacity is specific to confirmed loopback
+    // games. Keep the ordinary adapter and all other profiles unchanged.
+    internal static ClientIngressLimits MatchIngress() =>
+        new(TransportLimits.MatchQueueCapacity, TransportLimits.MaxPrivateDatagramBytes);
+
     private sealed class ReaderPoolProvider : IServiceProvider
     {
         public ObjectPool<MessageReader>? Pool { get; set; }
@@ -65,15 +70,29 @@ public static class DisabledHazelTransport
         private readonly UdpClientConnection connection;
         private readonly bool localMatch;
         private string? receiveFailure;
-        public string? PrivateReceiveFailure => Volatile.Read(ref receiveFailure);
+        public string? PrivateReceiveFailure
+        {
+            get
+            {
+                if (!localMatch) return null;
+                if (Volatile.Read(ref receiveFailure) is { } detail) return detail;
+                // Local enum only. No peer text, exceptions, endpoint or payload.
+                return connection.Termination switch
+                {
+                    ClientTermination.None or ClientTermination.LocalDisconnect or
+                        ClientTermination.Disposed or ClientTermination.RemoteDisconnect => null,
+                    var why => "source-" + why
+                };
+            }
+        }
         private int disposed;
         public Action<OwnedInbound>? OnData { get; set; }
         public Action<TransportOutcome>? OnTerminal { get; set; }
 
         public PinnedDriver(System.Net.IPEndPoint endpoint, bool localMatch = false)
-            : this(CreateClient(endpoint), localMatch) { }
+            : this(CreateClient(endpoint, localMatch), localMatch) { }
 
-        private static UdpClientConnection CreateClient(System.Net.IPEndPoint endpoint)
+        private static UdpClientConnection CreateClient(System.Net.IPEndPoint endpoint, bool localMatch)
         {
             var provider = new ReaderPoolProvider();
             var pool = new DefaultObjectPool<MessageReader>(new MessageReaderPolicy(provider), maximumRetained: 16);
@@ -81,7 +100,8 @@ public static class DisabledHazelTransport
             // IMPORTANT: this constructor creates a real socket. General OpenAsync never reaches
             // it; only separately validated experimental private-LAN composition may. Compilation/fake tests do not.
             // Client lifetime changes live in the reviewed source project, not this adapter.
-            return new UdpClientConnection(endpoint, pool, IPMode.IPv4);
+            return localMatch ? new UdpClientConnection(endpoint, pool, MatchIngress(), IPMode.IPv4)
+                : new UdpClientConnection(endpoint, pool, IPMode.IPv4);
         }
 
         public PinnedDriver(UdpClientConnection client, bool localMatch = false)

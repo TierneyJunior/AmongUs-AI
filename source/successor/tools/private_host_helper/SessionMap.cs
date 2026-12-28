@@ -35,9 +35,30 @@ internal readonly record struct RoomMembers(int Count, int A, int B, int C, int 
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
 internal readonly record struct Room(long Tick, int Pid, int Version, int Host, int Capacity, int Occupied,
-    RoomPhase Phase, uint Ship, long Round, RoomMembers Members = default, long Session = 0)
+    RoomPhase Phase, uint Ship, long Round, RoomMembers Members = default, long Session = 0, int Map = 0, int Mode = 0, int Extensions = 0)
 {
-    public const int WireVersion = 5;
+    public const int WireVersion = 6;
+
+    // EHR holds the mirrored pick in the picker until countdown. This is
+    // only for the Local lobby panel and chat, never the loaded ship.
+    internal static int LobbyMap(int id, bool mirrored) => id == 0 && mirrored ? 3 : id;
+
+    // EHR moves everyone to the start but keeps their previous floor.
+    // On other modes both deck buttons are valid.
+    internal static bool? SubmergedStart(int map, int mode) => (map, mode) switch
+    {
+        (6, 12 or 15) => true, // Quiz answer rooms and both race directions
+        (6, 8 or 14) => false, // Capture the Flag and Bed Wars bases
+        _ => null
+    };
+
+    // The start manager can disappear one FixedUpdate before the Local
+    // client enters Started. Retain the existing binding for this roster
+    // only. During the gap all responses, grants and observations are blank.
+    internal bool DepartingLobby(long now, int pid, long session, int host, int seats, RoomMembers current) =>
+        Valid(now, pid) && Phase == RoomPhase.Countdown && Ship == 0 && Session == session &&
+        Host == host && Capacity == seats && Occupied == current.Count && Members == current;
+
     public bool Valid(long now, int pid) => Version == WireVersion && Pid == pid && pid > 0 &&
         Tick > 0 && now >= Tick && now - Tick <= 250 && Host >= 0 &&
         Capacity is >= 1 and <= 15 && Occupied >= 1 && Occupied <= Capacity &&
@@ -108,14 +129,17 @@ internal readonly record struct MotionSample(long Revision, long Life, int Frame
     internal const float MaxRadius = .90f;
     internal bool Matches(MatchView v) => Revision == v.Revision && Life == v.Life &&
         Frame > 0 && Queue is >= 0 and <= RefillWindow && FreeRadius is >= 0 and <= MaxRadius &&
-        X is > -23 and < 19 && Y is > -19 and < 7 && Speed is > 0 and <= 20 &&
+        DeckGrid.InWorld(X, Y) && Speed is > 0 and <= 20 &&
         FixedSeconds is >= .005f and <= .06f && Axes is >= 0 and <= 15 &&
         Lengths is >= 0 and <= 65535 && Separating is >= 0 and <= 15;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
 internal readonly record struct Pose(Registration Request, long Tick, int Sequence, float X, float Y, float Speed,
-    int ClearAxes, int StableSamples, int StableMilliseconds, OwnTasks Tasks = default, TaskMarker Marker = default,
+    int ClearAxes, int StableSamples, int StableMilliseconds,
+    // This 4-byte prompt occupies the alignment gap before Tasks. Its sign
+    // is the live Submerged spawn phase. It grants no movement or abilities.
+    int Boarding = 0, OwnTasks Tasks = default, TaskMarker Marker = default,
     MotionSample Motion = default)
 {
     // Only for a complete, bound lobby identity with no ship. A meeting
@@ -142,7 +166,9 @@ internal sealed partial class SessionMap : IDisposable
     internal const int Slots = 14;
     private const int Size = 256;
     private const int SeatReply = 144, SeatRequest = 192;
-    private const int Length = Size * (1 + 2 * Slots) + PageBytes * Slots;
+    private const int ExtensionPage = Size * (1 + 2 * Slots) + PageBytes * Slots;
+    private const int ExtensionSize = 2048;
+    private const int Length = ExtensionPage + ExtensionSize;
     private readonly MemoryMappedFile file;
     private readonly MemoryMappedViewAccessor view;
     private readonly bool publisher;
@@ -154,7 +180,7 @@ internal sealed partial class SessionMap : IDisposable
             Marshal.SizeOf<SeatReceipt>() > SeatRequest - SeatReply - 8 ||
             Marshal.SizeOf<SeatChoice>() > Size - SeatRequest - 8)
             throw new InvalidOperationException($"Invalid layout (pose {Marshal.SizeOf<Pose>()}, room {Marshal.SizeOf<Room>()})");
-        string name = @"Local\EhrAiRoom5-" + hostPid + "-" + run.ToString("N");
+        string name = @"Local\EhrAiRoom6-" + hostPid + "-" + run.ToString("N");
         publisher = publish;
         file = publish ? MemoryMappedFile.CreateNew(name, Length) :
             MemoryMappedFile.OpenExisting(name, MemoryMappedFileRights.ReadWrite);
@@ -165,8 +191,11 @@ internal sealed partial class SessionMap : IDisposable
     private static int Offset(int slot, int lane) => slot is >= 0 and < Slots
         ? Size * (1 + slot * 2 + lane) : throw new ArgumentOutOfRangeException(nameof(slot));
 
-    private T Read<T>(int at) where T : unmanaged
+    private T Read<T>(int at) where T : unmanaged => Read<T>(at, out _);
+
+    private T Read<T>(int at, out bool torn) where T : unmanaged
     {
+        torn = false;
         // A read that straddles the publisher's stamp is not evidence that the
         // host left. Re-read current bytes, never reuse an older room or pose.
         for (int attempt = 0; attempt < 3; ++attempt)
@@ -182,7 +211,23 @@ internal sealed partial class SessionMap : IDisposable
             }
             Thread.SpinWait(24);
         }
+        torn = true;
         return default;
+    }
+
+    // Only the external controller uses this when attaching a new reader.
+    // The host and all live action checks still sample without waiting. A
+    // complete but stale, closed or full room never gets a second chance.
+    internal Room ReadOpeningRoom()
+    {
+        if (publisher) throw new InvalidOperationException("Reader only");
+        long start = Environment.TickCount64;
+        for (int retry = 0; ; retry++)
+        {
+            var room = Read<Room>(0, out bool torn);
+            if (!torn || retry == 6 || Environment.TickCount64 - start >= 65) return room;
+            Thread.Sleep(5);
+        }
     }
 
     private void Write<T>(int at, T value, bool host) where T : unmanaged

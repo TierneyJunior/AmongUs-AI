@@ -24,7 +24,7 @@ def _lobby_sample(pid, run_id):
     kernel.UnmapViewOfFile.argtypes = [ctypes.c_void_p]
     kernel.CloseHandle.argtypes = [W.HANDLE]
     kernel.GetTickCount64.restype = ctypes.c_uint64
-    handle = kernel.OpenFileMappingW(4, False, fr'Local\EhrAiRoom5-{pid}-{UUID(run_id).hex}')
+    handle = kernel.OpenFileMappingW(4, False, fr'Local\EhrAiRoom6-{pid}-{UUID(run_id).hex}')
     if not handle:
         return None
     try:
@@ -36,7 +36,7 @@ def _lobby_sample(pid, run_id):
                 '<qqiiiiii', ctypes.string_at(view, 40))
             # SessionMap v5 puts the session after RoomMembers. Skip the member IDs.
             session = ctypes.c_int64.from_address(view + 120).value
-            if (sequence > 0 and not (sequence & 1) and process == pid and version == 5 and host >= 0 and
+            if (sequence > 0 and not (sequence & 1) and process == pid and version == 6 and host >= 0 and
                     session > 0 and tick > 0 and
                     phase == 1 and 1 <= occupied <= seats <= 15 and 0 <= kernel.GetTickCount64() - tick <= 250 and
                     sequence == ctypes.c_int64.from_address(view).value):

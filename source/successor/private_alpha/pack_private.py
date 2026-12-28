@@ -23,7 +23,7 @@ REFERENCE = {
     'BepInEx/interop/Assembly-CSharp.dll': '8f3e38f4a88c2aa81fe44ea6db6a5bd7583abae5265c5f95ec8d632f7917711d',
     'BepInEx/plugins/EHR.dll': 'e149c6a2973f440f1cabd12f15c5f2d32fc041ea1d21461fbb899d24fb273561',
 }
-CHECKS = {'inventory', 'players', 'speech', 'destinations', 'routes', 'runtime', 'synthetic-room', 'source', 'personal-view'}
+CHECKS = {'inventory', 'players', 'maps', 'speech', 'destinations', 'routes', 'runtime', 'synthetic-room', 'source', 'personal-view'}
 RUNTIME = Path('bin/HeadlessRuntimeHost/release')
 BINARY_FILES = {name + '.dll' for name in (
     'HeadlessRuntimeHost', 'LightweightPeer', 'LightweightTransport', 'LightweightTransport.Hazel',
@@ -51,7 +51,7 @@ def profile(game):
 def verified(candidate):
     manifest = candidate / 'candidate.json'
     data = read(manifest)
-    require(data['target'] == TARGET and data['status'] == 'compiled-only' and data['privateMatch'] == 5 and
+    require(data['target'] == TARGET and data['status'] == 'compiled-only' and data['privateMatch'] == 6 and
             data['sdk'] == '8.0.428', 'Wrong candidate.')
     fingerprint = digest(manifest).upper()
     test_run = None
@@ -174,7 +174,7 @@ def kit(candidate, game):
     entries['licenses/RESTORED.json'] = encode(verify_libraries(candidate, data, entries, RUNTIME))
     entries['build/candidate.json'] = encode(data)
     files = {key: hashlib.sha256(content).hexdigest() for key, content in entries.items()}
-    entries['kit.json'] = encode(dict(release=SPEC, profile=TARGET, privateMatch=5, files=files,
+    entries['kit.json'] = encode(dict(release=SPEC, profile=TARGET, privateMatch=6, files=files,
                                       publicReleaseAdmitted=False))
     return entries
 

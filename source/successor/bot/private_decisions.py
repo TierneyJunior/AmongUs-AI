@@ -15,7 +15,7 @@ from shared_model_runtime import prepare_prompt, PromptBudgetExceeded
 from shared_model_scheduler import ActorMemory, Scope
 from private_models import INSTRUCT, WRITER, ReplyTimes, origin
 from private_destinations import clean_plan
-from private_memory import COLORS, RED_NAMES
+from private_memory import ADMISSION, COLORS, RED_NAMES, admission, public_claim
 from private_voice import (PERSONAL, TEAM, FilteredLine, public_turn, voice_prompt, utterance,
                            unpack_notes, original, plain, copied_note, screen_reason, writing_habit)
 
@@ -248,6 +248,24 @@ class Question:
                         'alibi checks','personal clues'):
                 if key in fields:
                     fields[key] = fields.pop(key)
+        # Don't let a run of movement reports push out what a player
+        # said about themselves. Move the actual quote once and keep it
+        # distinct from firsthand evidence and from the legal choices.
+        claim = public_claim([fields.get('earlier in chat'), *fields.get('public chat', ())],
+                             self.context.get('you'))
+        if claim:
+            for key in ('earlier in chat', 'claim about you'):
+                if fields.get(key) == claim:
+                    fields.pop(key)
+            for key in ('public chat', 'stated intentions only'):
+                if key in fields:
+                    others = [item for item in fields.pop(key) if item != claim]
+                    if others:
+                        fields[key] = others
+            confessed = admission(claim)
+            fields[ADMISSION if confessed else 'Self-report (may be a bluff)'] = claim
+            if confessed and objective.startswith(TEAM['crew']):
+                question = 'Whose behavior best fits the impostor? Decide your vote.'
         # A free answer is matched against the current ballot, then rechecked
         # on the client. Unknown, ambiguous and expired answers cast no vote.
         response = {'type':'string', 'pattern':'^([A-Za-z]{2,12})?$' if '' in labels else '^[A-Za-z]{2,12}$'}

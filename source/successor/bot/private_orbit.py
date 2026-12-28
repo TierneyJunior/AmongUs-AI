@@ -164,6 +164,7 @@ class Orbit:
         self.installed = installed
         self.tracks = defaultdict(lambda: defaultdict(list))
         self.samples = {}
+        self.decks = {}
         self.history = load('history.json') if self.cfg.get('remember') else {}
         self.rows = defaultdict(list)
         self.pending = {}
@@ -257,6 +258,11 @@ class Orbit:
         v = getattr(player,'v',None)
         if v and not action and f['phase']=='playing' and not v.get('meeting'):
             import math
+            import private_maps as maps
+            if (field := v.get('field')) and (number not in self.decks or not self.decks[number][2]):
+                # Never persist a recipient's cue, task list, geometry buffer or map file.
+                self.decks[number] = (maps.ship(field), field['skeld'],
+                    {p['id']: [maps.label(p), [round(p['x'],2), round(p['y'],2)]] for p in field['places']})
             now = monotonic()-self.start
             if now-self.samples.get(key,-1)>=.65:
                 self.samples[key] = now
@@ -349,7 +355,7 @@ class Orbit:
             if complete:
                 from private_cinema import render
                 tracks={s:t for s,t in self.tracks[number].items() if (number,s) in self.done}
-                (folder/f'replay-{number}.html').write_text(render(VIEW,complete,tracks),encoding='utf8')
+                (folder/f'replay-{number}.html').write_text(render(VIEW,complete,tracks,self.decks.get(number)),encoding='utf8')
 
 
 VIEW = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">

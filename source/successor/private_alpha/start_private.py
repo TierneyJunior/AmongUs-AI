@@ -74,7 +74,7 @@ def dependencies(*, portable=None):
     require(any(line.startswith('Microsoft.NETCore.App 8.0.') for line in listing.splitlines()),
             'The controller needs the Microsoft .NET 8 x64 runtime.')
     identity = private_match.inspect_build(KIT / 'build')
-    require(identity['profile'] == TARGET and identity['protocol'] == 5, 'Unmatched host and controller.')
+    require(identity['profile'] == TARGET and identity['protocol'] == 6, 'Unmatched host and controller.')
     return identity
 
 

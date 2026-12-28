@@ -1,4 +1,50 @@
-# EHR AI 1.0 · release plan
+# EHR AI 1.1 · ship and mode coverage
+
+The test build is for a private Local Classic host on PC build 7784 with EHR 8.1.2. The host chooses the number of AI guests. EHR sets the lobby limit, team requirements, rules and selection of maps. The original 1.0 reference is Standard on The Skeld.
+
+## Choosing a ship
+
+Use the regular map selector, then open the red helmet in Edit or choose the lobby gear → General → EHR-AI. The host reads the ship that actually loads after countdown. Each guest receives room names and locations, its own task stations, its own prompts and observations. The planner requires a connected route across surveyed floor. Obstacles and changes in visibility are checked during the walk.
+
+The six built-in map slots cover The Skeld, MIRA HQ, Polus, Dleks, The Airship and The Fungle. Availability depends on the game and EHR. Dleks uses discovered geometry. The four-camera viewer is specific to The Skeld.
+
+Submerged and LevelImposter are optional. The host uses EHR's compatibility interfaces when present. Other maps can expose room colliders, task consoles and walkable ground through the ordinary ship interface. Room numbers alone never identify The Skeld. No map mod, map data or extra client handshake is bundled. Separate floors, lifts, ladders, scripted transfers, custom tasks, nonstandard servers and mechanics that require another mod on each guest may need dedicated implementation. A map that cannot start on the host needs a compatible version of that map first.
+
+EHR 8.1.2 hides Natural Disasters on Submerged. It hides Capture the Flag, Quiz, Bed Wars and Deathrace on LevelImposter. The mod follows the host selection and leaves these restrictions intact. These integrations are experimental. An offline check of a map slot does not establish live compatibility.
+
+The route planner can use ladders, a paired zipline, supported door panels and decontamination controls. It rechecks the guest's position after a transfer. A map using a different transit system can leave part of a route unreachable. The Submerged adapter needs the expected deck and lift interfaces on the installed version. Every action still requires the guest's own available control.
+
+## How guests play
+
+| EHR selection | What the controller attempts |
+| --- | --- |
+| Standard | Role actions, task routes, reports, repairs, discussion and votes |
+| Solo PVP, Free For All | Close on visible opponents and give ground during cooldowns |
+| Stop and Go | Follow the displayed movement signals while approaching tasks |
+| Hot Potato | Pass the potato when holding it and move away from others when free |
+| Hide and Seek | Seek visible opponents or complete assignments while avoiding contact |
+| Speedrun | Finish task stages to renew the timer and watch for a newly unlocked attack |
+| Capture the Flag | Approach a known enemy base, then return with the flag |
+| Natural Disasters | Seek standing buildings during lightning and avoid collapsed rooms when marked |
+| Room Rush | Follow the announced destination |
+| King of the Zones | Move to a displayed zone and contest it |
+| Quiz | Read the question and answer rooms, then walk to the chosen answer |
+| The Mind Game | Use the displayed selection and the available ability |
+| Bed Wars | Approach opposing beds, fight visible opponents and avoid teammates |
+| Deathrace | Wait through the route preview, follow the next checkpoint, avoid wrong turns and use permitted shortcuts |
+| Mingle | Compare displayed room sizes and avoid rooms that are already full |
+| Snowdown | Aim at an opponent, throw, refill and use the upgrade menu |
+| Doom Tag | Pursue a designated target only after identifying it in sight |
+
+These are implementation targets. The offline checks exercise dispatch and validate observations. They cannot certify game results, every combination of settings, every map mechanic or every custom map. Special modes use local tactical logic. Quiz can use the local model for the visible question. Model-driven chat, meetings and strategic travel belong to Standard.
+
+## Release checks
+
+Run the map and mode simulations, source checks and cross-language tests. Install the signed-off pair from one Windows archive into an isolated game copy. Check the lobby, a real countdown, movement, objectives, return to lobby and cleanup. Record results per map and mode, with separate results for optional dependencies. Keep the original game and published release intact.
+
+---
+
+## Historical 1.0 release plan
 
 Prepared before implementation from the beta.4 Cockpit lobby check. The candidate targets a private Local Classic host on Windows x64, PC build 7784, EHR 8.1.2, Standard mode on The Skeld. The host picks how many guests to add, from zero up to the remaining room capacity (14 maximum). Keep the original game and the published beta intact.
 

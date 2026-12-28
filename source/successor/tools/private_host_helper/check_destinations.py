@@ -605,6 +605,9 @@ def opening():
             p = Player('b', desk)
             f, v = clocked()
             intro = dict(f, phase='intro', ready_requested=True, permission=None, view=None)
+            for map_id, mode_id in ((3,1), (6,1), (0,12), (0,0), (255,1)):
+                assert not desk.routes.prepare_opening(dict(intro, map=map_id, mode=mode_id))
+                assert not desk.routes.jobs
             assert p.step(dict(intro, ready_requested=False)) is None and not desk.routes.jobs
             assert p.step(intro) is None and p.step(intro) is None
             wait_for(desk, lambda: desk.routes.replies or desk.routes.rejected)
@@ -878,10 +881,14 @@ def through_panel():
             v.update(tick=4700+700*i,revision=7+i)
             assert p.step(f) is None and desk.routes.stops
         assert not desk.routes.second_choices
-        panel['done'] = True
-        f['events'] = [dict(id=2,action=16,outcome='confirmed',kind='task',tick=9100,detail='own-completion')]
-        v.update(tick=9200,revision=14)
+        # The panel can close before the task update is reflected by the host.
+        f['events'] = [dict(id=2,action=16,outcome='sent',kind='task',tick=9000,detail='')]
+        v.update(tick=9020,revision=14)
         v['activity'].update(current=None)
+        assert p.step(f) is None and desk.routes.stops, 'lost the next trip before the task receipt'
+        panel['done'] = True
+        f['events'] = [dict(id=3,action=16,outcome='confirmed',kind='task',tick=9140,detail='own-completion')]
+        v.update(tick=9200,revision=15)
         chosen = p.step(f)
         assert chosen == Decision('to_task',23) and p.route_receipt['source']=='model', (chosen,p.route_receipt)
         assert desk.routes.second_choices == 1 and desk.routes.requests == 1
@@ -1232,7 +1239,7 @@ def two_stops():
     # A task visit is a walk followed by a separate interaction. An
     # arrival, a different task, or an intermediate stage cannot stand in
     # for the correct panel's completion.
-    for update in ('ok','stage','missing','busy','other','different','waiting','drift','pause','late','no receipt',
+    for update in ('ok','submerged','long panel','too long','stage','missing','busy','other','different','waiting','drift','pause','late','no receipt',
                    'new job','panel id','no entry','another stage','unconfirmed','blocked','stale'):
         now = [4.5]
         desk = predict(pair('card swipe,Security'))
@@ -1240,6 +1247,10 @@ def two_stops():
         assert actual == task and desk.second_plans == 1
         desk.depart('b','to_task',81,5,stage=3 if update=='stage' else 1)
         now[0] += .45
+        if update in ('long panel','too long'):
+            for _ in range(19):
+                now[0] += .75
+                desk.consider(replace(c, intention='card swipe'), options, start, (), choose=False)
         if update != 'missing':
             desk.finish_stop('b',5,'to_task','blocked' if update=='blocked' else 'confirmed','arrival')
         after = replace(c, intention='card swipe')
@@ -1252,19 +1263,25 @@ def two_stops():
         binding = None if update=='no entry' else replace(task, **{
             'different':{'x':4.19},'another stage':{'number':2},'panel id':{'console':99}}.get(update,{}))
         desk.depart('b','task',82 if update=='other' else 81,9,stage=1,panel=binding)
-        for _ in range(5):
+        for _ in range(20 if update=='too long' else 5):
             now[0] += .8
             desk.consider(after, options, (4.,-6.), (), choose=False)
         if update=='pause':
             desk.revoke()
+        if update in ('ok','no receipt','submerged'):
+            desk.finish_stop('b',9,'task','sent','')
+            assert desk.awaiting_task('b') and not desk.awaiting_task('a')
+            now[0] += .41 if update=='no receipt' else .18
+            assert desk.awaiting_task('b') == (update!='no receipt')
         if update!='no receipt':
             desk.finish_stop('b',9,'task',{'new job':'local-stage','unconfirmed':'unknown'}.get(update,'confirmed'),
-                             'own-completion' if update!='late' else 'arrival')
+                             {'late':'arrival','submerged':'submerged'}.get(update,'own-completion'))
+            assert not desk.awaiting_task('b')
         if update=='stale':
             now[0] += 17
         position=(4.,-8.2) if update=='drift' else (4.,-6.)
         choice, receipt = desk.consider(after, halls, position, (), choose=True)
-        if update=='ok':
+        if update in ('ok','submerged','long panel'):
             assert choice == other and receipt['source']=='model', (update, choice, receipt)
         else:
             assert choice is None and not desk.second_choices, update

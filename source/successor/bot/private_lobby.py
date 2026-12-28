@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+import private_maps as maps
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -58,6 +59,7 @@ def reaction(window, label, previous, rng):
 class Turn:
     slot: str
     scene: tuple
+    setting: tuple
     version: int
     owner: object
     ticket: object
@@ -199,6 +201,7 @@ class LobbyDesk:
             self.reset()
             self.scene = scene
         key = (*scene, frame['owner'], frame['generation'], window['player'], window['epoch'], suit(window))
+        setting = window.get('map', 0), window.get('mode', 0)
         version = window['version']
         messages = window['messages']
         self.present[slot] = now
@@ -211,8 +214,9 @@ class LobbyDesk:
         if t:
             if t.slot != slot:
                 return
-            # A player can join while we type without sending another line of chat.
-            if ((t.scene, t.version) != (key, version) or
+            # A map/mode change can invalidate a draft without a chat post.
+            # Keep the actual conversation and the player's own history.
+            if ((t.scene, t.setting, t.version) != (key, setting, version) or
                     (t.context['players'], t.context['capacity']) != (frame['occupied'], frame.get('capacity'))
                     and seat_count(t.context)):
                 self.cancel()
@@ -291,6 +295,7 @@ class LobbyDesk:
         history = self.recent_posts(slot, key, version, now)
         self.order += 1
         context = {'you': frame['label'], 'suit': suit(window), 'players': frame['occupied'],
+                   'ship': maps.lobby_ship(setting[0]), 'mode': maps.MODES[setting[1]],
                    'capacity': frame.get('capacity'),
                    'occasion': 'rematch lobby' if frame['round'] else 'waiting for a game to start',
                    'you said': [line for _, line in history],
@@ -314,6 +319,6 @@ class LobbyDesk:
             worker.invalidate(owner)
             self.next_turn = now + 1.5
             return
-        self.turn = Turn(slot, key, version, owner, ticket, self.order, now, until, context, worker, source)
+        self.turn = Turn(slot, key, setting, version, owner, ticket, self.order, now, until, context, worker, source)
         self.stats[source + '_requested'] += 1
         self.stats['requested'] += 1

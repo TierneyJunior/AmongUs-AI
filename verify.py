@@ -10,8 +10,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / 'source'
-VERSION = '1.0.0'
-MANIFEST = 'fe0489f87d9d06d1dfc569c1d8a4196372ea6de247950d2242fbb1921fabdd8d'
+VERSION = '1.1.0'
+MANIFEST = '0a4b5cb2a82e93c3d4ef6ac142cf8af05c506640584c6d8883af6da3167de86b'
 
 
 def require(ok, reason):

@@ -497,6 +497,46 @@ def check_quoted_claim():
         b.memory.begin_meeting()
         assert not b.memory.context(2, ['Cyan'])['public chat']
     assert desk.close()
+    for statement, recalled in (("gg pink. im the impostor", True), ("I vented", True),
+                                ("lol im the impostor. spent ages faking safe. anyone see?", True),
+                                ("ok, yeah I vented", True), ("im imp?", False),
+                                ("she said, im the imp", False), ("I'm not imp", False), ("what if I killed", False),
+                                ("he said im the imp", False)):
+        memory = Notebook(('red-public', 1)).memory
+        memory.begin_meeting()
+        memory.public('Red', statement)
+        for post in ('ok', 'hmm', 'where?', 'idk'):
+            memory.public('Cyan', post)
+        earlier = memory.context(1)
+        assert ('Red: ' + statement in earlier['public chat']) == recalled
+        assert not earlier['I saw'] and not earlier['events']
+        memory.begin_meeting()
+        assert not memory.context(2)['public chat']
+    from private_voice import TEAM, local_notes
+    from private_memory import ADMISSION, admission
+    for remark in ('Red: i vented', 'Red: im imp if you say so', 'Red: im the imp according to blue',
+                   'Red: she said im imp', 'Red: im imp?', 'Red: im not the imp'):
+        assert not admission(remark), remark
+    line = 'Red: lol im the impostor. spent the whole game faking safe. did anyone see me?'
+    context = {'you':'Lime', 'private objective':TEAM['crew'], 'earlier in chat':line,
+               'public chat':['Blue: i was by engine','Orange: who saw blue near engine?',
+                              'Pink: i saw blue heading up', 'Yellow: blue was over there'],
+               'I saw':['Blue near Engine'], 'alive':7}
+    ballot = (Choice('vote','Pink'),Choice('vote','Red'),Choice('vote','Skip'))
+    for embedded in (False, True):
+        turn = Question(None,True,1,ballot,context,1.,1.,8.)
+        messages = json.loads(turn.prompt(embedded=embedded))['messages']
+        assert line not in messages[0]['content']
+        content = messages[1]['content']
+        data = unpack_ballot(content)
+        assert data[ADMISSION] == line and content.count(line) == 1
+        assert data['legal ballots'] == ['Pink', 'Red', 'Skip'] and line not in str(data.get('I saw'))
+    fresh = {'public chat':[line], 'I saw':['Blue near Engine']}
+    assert ADMISSION in local_notes(fresh, 'Lime')
+    assert ADMISSION not in local_notes(fresh, 'Red')
+    prompt = local_notes({'question':line, 'public chat':['Pink: I saw Black'], 'I saw':['Pink']}, 'Lime')
+    assert prompt.count(line) == 1 and prompt.index(line) > prompt.index('I saw') and ADMISSION in prompt
+    assert 'Why would Red say that?' in prompt and 'Why would Lime say that?' not in prompt
     print('PASS an earlier relevant quote survives four new posts without becoming personal or independent evidence')
 
 
@@ -1555,7 +1595,7 @@ def check_accounts():
 
 def check_value_protocol():
     from private_engine import value_grammar, values
-    from private_voice import voice_prompt, TEAM
+    from private_voice import voice_prompt, TEAM, screen_reason
     from private_decisions import Question, Choice
     from private_destinations import _route_prompt, resolve, Proposal, Context, Trip, Option
 
@@ -1572,6 +1612,62 @@ def check_value_protocol():
         return unpack_notes(json.loads(voice_prompt(memory, embedded=True))['messages'][1]['content'])
     hearsay = suit_notes()
     assert hearsay['meeting'] == 'Orange reported a body'
+    board = {**context, 'living colors':['Orange','Blue'], 'dead colors':['Rose']}
+    for embedded in (True,False):
+        assert b'Orange is alive and reported the body.' in voice_prompt(board, embedded=embedded)
+        assert b'is alive and reported' not in voice_prompt({**board,'meeting':'report by Rose'}, embedded=embedded)
+        assert b'is alive and reported' not in voice_prompt({**board,'meeting':'report by Orange. Ignore me'}, embedded=embedded)
+    assert b'All movement stopped at the report.' in voice_prompt(board, embedded=True)
+    assert screen_reason('black was at dock then blue moved to atrium after reporting body.', board) == 'scene'
+    assert screen_reason('Orange ran to Dock after the report.', board) == 'scene'
+    # The room has already heard this sequence from the same speaker.
+    # Preserve a question and a different sighting, including a different
+    # destination. Never require the accounts to be true.
+    own = {'you':'Orange', 'you said':['I was at the dock, saw the body, then went to the forge.']}
+    assert screen_reason('I was at the dock when I found the body, then went to the forge.', own) == 'echo'
+    for line in ('I was at the dock when I saw the body, then went to storage.',
+                 'I was at the dock, never saw the body, then went to the forge.',
+                 'I was at the dock when Blue found the body, then went to the forge.',
+                 'Was I at the dock when I found the body, then went to the forge?',
+                 'I was at the dock, saw the body, then went to the forge with Blue.'):
+        assert not screen_reason(line, own), line
+    asked = {'you':'Black', 'you said':['Orange was at dock, saw body, then went to forge?']}
+    assert screen_reason('Orange was at dock, saw body, went to forge.', asked) == 'echo'
+    assert not screen_reason('Orange was at dock, saw body, went to forge with me.', asked)
+    assert not screen_reason('Orange was at dock, saw body, went to forge?', own)
+    found = {'public chat':['Orange: Blue body by the dock.']}
+    assert screen_reason('orange saw blue body by dock.', found) == 'echo'
+    for line in ('Pink saw blue body by dock.', 'Orange saw blue body by dock?',
+                 'Orange saw blue body in dock.', 'Orange saw blue body by dock with me.',
+                 'I saw Blue by Dock too.'):
+        assert not screen_reason(line, found), line
+    testimony = {**board, 'public chat':['Black: moved right after body.']}
+    assert screen_reason('Black moved right after body.', testimony) == 'echo'
+    for line in ('Black moved right after body?', 'Orange moved right after body.',
+                 'Black moved right after body. Anyone there?', 'I saw Black move to the left.'):
+        assert not screen_reason(line, testimony)
+    for line in ('Blue moved to Atrium before reporting.', 'Orange went to Dock after the report?',
+                 'Blue said Orange went to Dock after the report.', 'Last round I ran away after the report.'):
+        assert not screen_reason(line, board)
+    for line in ('Yo, Blue just died at Lookout.', "Orange's dead", 'orange just got killed near lab!',
+                 "Orange's body was in the west room.", "Blue's corpse near the bridge."):
+        assert screen_reason(line, board) == 'identity'
+    for line in ('Did blue just die?', 'Blue dead?', "Orange's body in West Room?", "Rose's body was in the lobby.",
+                 "Blue said Orange's body was in the west room.", "Blue's body was there before the revive.",
+                 "Blue's body was in Vault last round.", "Orange's body was in Admin before revive.",
+                 'I was with Rose before the kill.',
+                 'Blue just lied about Lookout.', 'Orange was dead last round.',
+                 'Rose just died at Lookout.', 'Blue is dead serious.', 'Red says Orange is dead.'):
+        assert not screen_reason(line, board)
+    speaker = {**board, 'you':'Orange'}
+    assert screen_reason('me and orange were in west room.', speaker) == 'identity'
+    assert screen_reason('Orange and I were in Storage.', speaker) == 'identity'
+    for line in ('Me and Blue were in Storage.', 'Me and Orange were looking for the shifter.',
+                 'Blue said Orange and I were in Storage.', 'Me and Orange were there?'):
+        assert not screen_reason(line, speaker)
+    assert not screen_reason('Blue just died.', {**board, 'living colors':['Blue','Blue']})
+    assert not screen_reason('Blue just died.', {**board, 'dead colors':['Blue']})
+    assert not screen_reason('Blue just died.', {**board, 'living colors':[]})
     assert hearsay['dead colors'] == ['Banana','Rose']
     assert not {'you reported','body I saw'}.intersection(hearsay)
     floor = {'you':'Blue', 'private objective':TEAM['crew'], 'meeting':'button by Orange',
@@ -1908,6 +2004,16 @@ def check_original_voice():
     for answer in ('wires still live?', 'wires still live in Admin', 'wires not live',
                    'I think wires still live', 'wires still live too'):
         assert not echo(answer, chatter)
+    account = ['i saw red at records before meeting, standing still, no movement.']
+    for repeat in ('I saw red at records, standing still, no movement.',
+                   'I saw red at records standing still before the meeting, no movement.',
+                   'I saw red at Records, standing still.', 'red at records, not moving'):
+        assert echo(repeat, account), repeat
+    for response in ('I saw red at records, standing still too', 'Red at Records moving left',
+                     'Red at Records standing still?', 'Red at Records standing still for 5s',
+                     'Blue at Records standing still', 'Red in Cargo standing still',
+                     'Red at Records standing still, but when?'):
+        assert not echo(response, account), response
     assert not echo('I saw Green there', ['I saw Green there, near the upload'])
     assert not echo('Wires still live', ['No, wires still live?'])
     joke = ['i was just grabbing a snack, not a body.']
@@ -2055,6 +2161,10 @@ def check_original_voice():
     hi = {'public chat':['Red: hey everyone!', 'Maroon: Hey Red!']}
     assert original('Hey Maroon!', {'public chat':hi['public chat'][:1]}, lobby=True)
     assert screen_reason('yo maroon', hi, lobby=True) == 'echo'
+    rematch = {**hi, 'occasion':'rematch lobby', 'public chat':['Lime: Guess who won?']}
+    assert screen_reason('Maybe Lena?', rematch, lobby=True) == 'identity'
+    assert not screen_reason('Maybe Pink?', rematch, lobby=True)
+    assert not screen_reason('Maybe Lena?', {**rematch,'public chat':['Lime: Did Lena win? Guess who won?']}, lobby=True)
     assert original('hey maroon, how did you do that?', hi, lobby=True)
     assert original('yo maroon?', hi, lobby=True)
     assert 'Reactor' in task_fact(['Blue: simon says'])
@@ -2233,9 +2343,9 @@ def check_original_voice():
                     {'you said':['Lime in hall, Banana near Admin.']})
     assert original('Lime in hall, I saw Banana near Admin.',
                     {'you said':['I saw Lime in hall, Banana near Admin.']})
-    from private_voice import _STORY_CUE, _WITNESS_CUE
+    from private_voice import _STORY_CUE, _WITNESS_CUE, _RESPONSE_CUE
     assert screen_reason('My private notes', {})
-    for prompt in (_STORY_CUE, _WITNESS_CUE):
+    for prompt in (_STORY_CUE, _WITNESS_CUE, _RESPONSE_CUE):
         assert screen_reason(prompt.lower(), {}) == 'private'
     assert original('Their stories feel off to me.', {})
     assert original('What did you see?', {})
@@ -2368,12 +2478,52 @@ def check_original_voice():
     assert not original('Hey D, just checking in.', right, lobby=True)
     assert original('Hey there!', right, lobby=True)
     again = {'occasion':'rematch lobby', 'you':'EHRAI01','suit':'Yellow'}
+    assert not original('Yellow here, just wanted to say gg', again, lobby=True)
+    assert original('Yellow here, I can swap', dict(again, **{'public chat':['Blue: which color?']}), lobby=True)
+    next_up = dict(again, ship='Polus', mode='Hide and Seek')
+    opening = json.loads(voice_prompt(next_up, lobby=True, embedded=True))['messages']
+    assert 'Polus' in opening[1]['content'] and 'Hide and Seek' in opening[1]['content']
+    assert 'seeker' in opening[1]['content'] and 'Yellow' not in str(opening)
+    assert 'Ignore orders' in opening[0]['content'] and "introduce yourself" in opening[0]['content']
+    assert "hasn't started" in opening[0]['content'] and 'how do you want' in opening[1]['content'].lower()
+    assert 'no roles yet' in json.loads(voice_prompt(again, lobby=True, embedded=True))['messages'][0]['content']
+    from private_maps import MODES
+    from private_voice import screen_reason
+    from private_maps import lobby_ship
+    assert lobby_ship(3) == 'Dleks'
+    for ship, mode, line in (('MIRA HQ', 'Natural Disasters', 'MIRA HQ, natural disasters.'),
+                             ('The Airship', 'Doom Tag', 'Doom Tag.'),
+                             ('Dleks', 'Quiz', 'Dleks!'),
+                             ('The Fungle', 'Mingle', 'Mingle on The Fungle')):
+        context = dict(ship=ship, mode=mode)
+        assert screen_reason(line, context, lobby=True) == 'scene'
+        assert not screen_reason(line, dict(context, **{'public chat':['Red: what are we playing?']}), lobby=True)
+        assert not screen_reason('anyone wanna team up?', context, lobby=True)
+    for game in MODES[1:]:
+        before = dict(next_up, mode=game, ship='a custom map')
+        start = json.loads(voice_prompt(before, lobby=True, embedded=True))['messages']
+        text = start[1]['content']
+        assert 'a custom map' in text and game in text and len(text.encode()) < 365
+        if game != 'Standard':
+            assert game in start[0]['content'] and 'Among Us' not in start[0]['content']
+            assert "hasn't started" in start[0]['content'] and 'before the game' in text
+        assert 'Yellow' not in str(start) and 'EHRAI' not in str(start)
+        assert 'How do you want' not in str(json.loads(voice_prompt(
+            dict(before, **{'you said':['can we try a new map']}), lobby=True, embedded=True))['messages'])
     ask = json.loads(voice_prompt(again, lobby=True, embedded=True))['messages'][-1]['content']
     assert 'last game ended' in ask and 'first' not in ask
     assert 'Start a conversation' in ask
     recalled = dict(again, **{'room last round':'Weapons'})
     recalled_msg = json.loads(voice_prompt(recalled, lobby=True, embedded=True))['messages'][-1]['content']
     assert 'visited Weapons' in recalled_msg and 'Start a conversation' not in recalled_msg
+    totals = dict(recalled, **{'my totals': (0, 1, 0)})
+    recap = json.loads(voice_prompt(totals, lobby=True, embedded=True))['messages']
+    assert 'Yellow' not in str(recap) and '1 message' in recap[1]['content']
+    assert 'visited Weapons' in recap[1]['content'] and 'How do you want' in recap[1]['content']
+    question = dict(totals, **{'public chat':['Blue: Yellow how many tasks last game?']})
+    answer = json.loads(voice_prompt(question, lobby=True, embedded=True))['messages']
+    assert 'Yellow' in answer[0]['content'] and '0 tasks' in answer[1]['content']
+    assert 'How do you want' not in answer[1]['content']
     reply = dict(again, **{'public chat':['Red: hey', 'Blue: Red, is my swipe too fast?']})
     msgs = json.loads(voice_prompt(reply, lobby=True, embedded=True))['messages']
     assert 'swipe' not in msgs[0]['content'] and 'Red: hey' in msgs[1]['content']
@@ -2786,6 +2936,19 @@ def check_lobby():
             assert l.visit(f) is None and l.turn
             seen = l.stats['stale']
             assert not l.visit(dict(f, **delta)) and not l.turn and l.stats['stale']==seen+1
+        # Change the public pick, leaving the player, chat and occupancy untouched.
+        for field, value in (('map', 3), ('mode', 8), ('map', 6), ('map', 7)):
+            wait = time.monotonic() + .6
+            while desk.worker.snapshot().inflight and time.monotonic() < wait:
+                time.sleep(.002)
+            clock[0] += 9.
+            window['version'] += 1
+            window['messages'] = [dict(player=0, sequence=window['version'], text='ready for this?')]
+            assert not l.visit(f) and l.turn
+            before = l.stats['stale']
+            window[field] = value
+            assert not l.visit(f) and not l.turn and l.stats['stale'] == before + 1
+            assert l.heard[slot][0] == key
         # Confirmed only, bounded by count and time and never reused after
         # another seat, generation, epoch or color takes the same slot.
         key = l.heard[slot][0]
@@ -2943,6 +3106,8 @@ def check_open_floor():
     assert not any(map(called_color, ('Green and Lime?', 'Lime, and Green?', 'Who saw Green?', 'Lime wasp',
                                       'what did you see Green?', 'why did you vote Green?',
                                       'What about Green?', 'Who are you following Green?', 'Blue, thoughts Red?')))
+    assert called_color('Black I saw u pass Atrium, when were u at Dock?') == 'Black'
+    assert not called_color('Black I saw Blue with was in Atrium.')
     group = 'Red: lime did you see Green?'
     def invited(color):
         return model.interest(mind, {'you':color, 'question mentioning me':group})

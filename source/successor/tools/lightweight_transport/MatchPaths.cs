@@ -4,12 +4,32 @@ namespace EHR.LightweightTransport;
 
 internal static partial class LocalSkeldRoute
 {
-    internal readonly record struct Place(float X, float Y, float Radius = .4f, bool Below = false, float OpenTurn = 0)
+    internal readonly record struct Place(float X, float Y, float Radius = .4f, bool Below = false, float OpenTurn = 0,
+        TransferStop? Transfer = null)
     {
         internal float Gap(float x, float y) => MathF.Sqrt((x - X) * (x - X) + (y - Y) * (y - Y));
         internal bool Near(float x, float y) => (!Below || y < Y - .01f) && Gap(x, y) <= Radius;
         internal static Place At(Station s) => new(s.X, s.Y, s.Range, s.FromBelow);
     }
+
+    // Shared geometry only. A Fungle survey has about 43,000 cells.
+    // Hold one immutable copy instead of allocating two large buffers
+    // per search. Personal restrictions and endpoint choices stay local.
+    private sealed record CableChart(DeckGrid Grid, byte[] Floor, int[] Labels);
+    private static CableChart? cableChart;
+
+    private static int[] CableRegions(DeckGrid grid, byte[] bits, bool share)
+    {
+        var last = System.Threading.Volatile.Read(ref cableChart);
+        if (share && last?.Grid == grid && bits.AsSpan().SequenceEqual(last.Floor)) return last.Labels;
+        var regions = grid.Regions(bits, labels: true);
+        if (share) System.Threading.Volatile.Write(ref cableChart, new(grid, (byte[])bits.Clone(), regions));
+        return regions;
+    }
+
+    internal static float BoardingRadius(TransferStop stop) =>
+        Math.Max(.11f, stop.Kind == TransferKind.Lift && !stop.Call
+            ? Math.Min(.22f, stop.Reach - .06f) : stop.Reach - .06f);
 
     // Public room numbers match SystemTypes on this map. Only known areas may
     // be requested by the planner. Never take untrusted coordinates from IPC.
@@ -36,27 +56,34 @@ internal static partial class LocalSkeldRoute
 
     internal static List<Place> Path(float x, float y, Place target, string chart, bool ghost,
         HashSet<int> blocked, RoomLimit? avoid = null, Encounter[]? visible = null, bool? horizontalFirst = null,
-        bool spreadOut = false)
+        bool spreadOut = false, DeckGrid? layout = null, TransferStop[]? transfers = null,
+        bool strict = false, SlopedAisle[]? slopes = null)
     {
-        if (ghost || target.Gap(x, y) <= .6) return [target];
+        var grid = layout ?? DeckGrid.Original;
+        if (!grid.Valid || !DeckGrid.InWorld(x, y) || !DeckGrid.InWorld(target.X, target.Y)) return [];
+        if (ghost || !strict && target.Gap(x, y) <= .6) return [target];
         if (chart.Length > 0)
         {
             var cells = Convert.FromBase64String(chart);
-            if (avoid != null && !avoid.Within(x, y) && cells.Length == FloorGrid.Cells / 8)
+            if (avoid != null && !avoid.Within(x, y) && cells.Length == grid.Cells / 8)
             {
                 // Private to this route. Never change another guest's floor.
-                int first = FloorGrid.Cell(avoid.Left, avoid.Bottom), last = FloorGrid.Cell(avoid.Right, avoid.Top);
-                for (int row = first / FloorGrid.Width; row <= last / FloorGrid.Width; ++row)
-                    for (int column = first % FloorGrid.Width; column <= last % FloorGrid.Width; ++column)
+                int first = grid.Cell(avoid.Left, avoid.Bottom), last = grid.Cell(avoid.Right, avoid.Top);
+                for (int row = first / grid.Width; row <= last / grid.Width; ++row)
+                    for (int column = first % grid.Width; column <= last % grid.Width; ++column)
                     {
-                        int at = row * FloorGrid.Width + column;
+                        int at = row * grid.Width + column;
                         cells[at / 8] &= (byte)~(1 << (at % 8));
                     }
             }
-            var plan = FloorPath(x, y, target, cells, blocked, visible, horizontalFirst, spreadOut);
+            var plan = FloorPath(x, y, target, cells, blocked, visible, horizontalFirst, spreadOut, grid, transfers, avoid, slopes);
             if (plan.Count > 0) return plan;
         }
+        if (strict) return [];
         if (target.Gap(x, y) < 2.5) return [target];
+        // No Skeld waypoints on a different deck. A nearby stop still needs
+        // a real personal clearance for every stride.
+        if (layout != null) return [];
         // The graph is available immediately during the time-sliced wall survey.
         int start = Enumerable.Range(0, Points.Length).MinBy(i => Length(x - Points[i].X, y - Points[i].Y));
         int end = Enumerable.Range(0, Points.Length).MinBy(i => Length(target.X - Points[i].X, target.Y - Points[i].Y));
@@ -74,7 +101,8 @@ internal static partial class LocalSkeldRoute
     // Bounded A* on static free space. No diagonal corner cutting. Give the
     // collider a small margin around turns and prefer straight segments.
     private static List<Place> FloorPath(float x, float y, Place goal, byte[] bits, HashSet<int> blocked,
-        Encounter[]? visible, bool? horizontalFirst, bool spreadOut)
+        Encounter[]? visible, bool? horizontalFirst, bool spreadOut, DeckGrid grid, TransferStop[]? transfers, RoomLimit? avoid,
+        SlopedAisle[]? slopes)
     {
         // Give someone in view a little room when two aisles are equally
         // convenient. A person is never a wall. This one search remembers
@@ -86,19 +114,92 @@ internal static partial class LocalSkeldRoute
             {
                 if (!q.Visible || !float.IsFinite(q.X) || !float.IsFinite(q.Y) ||
                     !(q.Distance is > .4f and < 6f) || goal.Near(q.X, q.Y)) continue;
-                int cell = FloorGrid.Cell(q.X, q.Y);
+                int cell = grid.Cell(q.X, q.Y);
                 occupied ??= [];
                 occupied.Add(cell);
-                occupied.Add(cell + FloorGrid.Width);
-                occupied.Add(cell - FloorGrid.Width);
-                if (cell % FloorGrid.Width != 0) occupied.Add(cell - 1);
-                if ((cell + 1) % FloorGrid.Width != 0) occupied.Add(cell + 1);
+                occupied.Add(cell + grid.Width);
+                occupied.Add(cell - grid.Width);
+                if (cell % grid.Width != 0) occupied.Add(cell - 1);
+                if ((cell + 1) % grid.Width != 0) occupied.Add(cell + 1);
             }
         }
-        bool Open(int i) => FloorGrid.Open(bits, i) && !blocked.Contains(i);
-        int origin = FloorGrid.Cell(x, y), chosen = -1;
-        var cost = new float[FloorGrid.Cells];
-        int[] prev = new int[FloorGrid.Cells];
+        bool Open(int i) => grid.Open(bits, i) && !blocked.Contains(i);
+        int origin = grid.Cell(x, y), chosen = -1;
+        // Native transfers join otherwise separate walking surfaces. Edges
+        // only influence planning. End the actual walking path at the first
+        // usable panel, then replan from the observed arrival.
+        Dictionary<int, List<(int to, TransferStop stop)>>? links = null;
+        Dictionary<int, TransferStop>? arrivals = null;
+        if (transfers is { Length: > 0 and <= 32 })
+        {
+            int[]? regions = null;
+            HashSet<int>? decks = null;
+            int Landing(float cx, float cy, float reach)
+            {
+                int center = grid.Cell(cx, cy), column = center % grid.Width;
+                int span = (int)Math.Ceiling(reach / grid.Unit);
+                float radius = reach * reach;
+                int chosenCell = -1, preferred = -1;
+                float bestDeck = radius;
+                for (int dy = -span; dy <= span; dy++)
+                for (int dx = -span; dx <= span; dx++)
+                {
+                    if (column + dx < 0 || column + dx >= grid.Width) continue;
+                    int candidate = center + dy * grid.Width + dx;
+                    if (!Open(candidate)) continue;
+                    float a = grid.X(candidate) - cx, b = grid.Y(candidate) - cy;
+                    float squared = a * a + b * b;
+                    if (squared <= radius)
+                    {
+                        radius = squared;
+                        chosenCell = candidate;
+                    }
+                    if (regions != null && squared <= bestDeck && decks!.Contains(regions[candidate]))
+                    {
+                        bestDeck = squared;
+                        preferred = candidate;
+                    }
+                }
+                return preferred >= 0 ? preferred : chosenCell;
+            }
+            void Connect(TransferStop stop)
+            {
+                if (avoid != null && (avoid.Within(stop.X, stop.Y) || avoid.Within(stop.ToX, stop.ToY))) return;
+                float reach = stop.Kind == TransferKind.Zipline ? stop.Reach : Math.Max(.14f, stop.Reach - .04f);
+                int from = Landing(stop.X, stop.Y, reach);
+                int to = Landing(stop.ToX, stop.ToY, 1.5f);
+                if (from < 0 || to < 0 || from == to) return;
+                links ??= new();
+                if (!links.TryGetValue(from, out var exits)) links.Add(from, exits = []);
+                exits.Add((to, stop));
+            }
+            bool cable = false;
+            foreach (var stop in transfers)
+            {
+                if (stop is not { Valid: true }) continue;
+                if (stop.Kind == TransferKind.Zipline) cable = true;
+                else Connect(stop);
+            }
+            if (cable && bits.Length == grid.Cells / 8)
+            {
+                // The closest samples to a cable can be on a cliff or
+                // outside the ship. Prefer a surface with a known entrance.
+                // Without such evidence use the normal nearest landing.
+                regions = CableRegions(grid, bits, avoid == null);
+                decks = [regions[origin], regions[grid.Cell(goal.X, goal.Y)]];
+                if (links != null)
+                    foreach (var (entry, exits) in links)
+                    {
+                        decks.Add(regions[entry]);
+                        foreach (var exit in exits) decks.Add(regions[exit.to]);
+                    }
+                decks.Remove(0);
+                foreach (var stop in transfers)
+                    if (stop is { Valid: true, Kind: TransferKind.Zipline }) Connect(stop);
+            }
+        }
+        var cost = new float[grid.Cells];
+        int[] prev = new int[grid.Cells];
         Array.Fill(cost, float.PositiveInfinity);
         Array.Fill(prev, -1);
         cost[origin] = 0;
@@ -108,10 +209,10 @@ internal static partial class LocalSkeldRoute
         // axes steers it toward the stop without fanning out down side
         // aisles. Give the straight line a small say to break long ties.
         float Estimate(float px, float py, float gap) =>
-            .998f * (Math.Abs(goal.X - px) + Math.Abs(goal.Y - py)) + .002f * gap;
+            links != null ? 0 : .998f * (Math.Abs(goal.X - px) + Math.Abs(goal.Y - py)) + .002f * gap;
         float best = float.PositiveInfinity;
         int nearest = -1;
-        const int width = FloorGrid.Width;
+        int width = grid.Width;
         int[] steps = [-1, 1, -width, width];
         // An area admits a range of stops. When someone in sight is
         // already at our first choice, try another part of the same room.
@@ -147,10 +248,10 @@ internal static partial class LocalSkeldRoute
         int firstStop = -1;
         (int turns, int shortLegs) firstShape = default;
         float limit = 0;
-        int cap = FloorGrid.Cells * 2;
+        int cap = grid.Cells * 2;
         while (open.TryDequeue(out int at, out float priority) && --cap > 0)
         {
-            float px = FloorGrid.X(at), py = FloorGrid.Y(at);
+            float px = grid.X(at), py = grid.Y(at);
             float gap = goal.Gap(px, py);
             if (priority > cost[at] + Estimate(px, py, gap) + .001f) continue;
             if (firstStop >= 0 && priority > limit) break;
@@ -175,12 +276,27 @@ internal static partial class LocalSkeldRoute
                 continue;
             }
             if (gap < best && (!goal.Below || py < goal.Y)) { nearest = at; best = gap; }
+            if (links != null && links.TryGetValue(at, out var options))
+            {
+                foreach (var (to, stop) in options)
+                {
+                    // Include travel and waiting time so a short walk wins
+                    // over a detour to a lift, ladder or zipline.
+                    float fare = stop.Kind == TransferKind.Ladder ? 6 :
+                        stop.Kind == TransferKind.Zipline ? 10 : stop.Call ? 28 : 16;
+                    if (cost[at] + fare >= cost[to]) continue;
+                    cost[to] = cost[at] + fare;
+                    prev[to] = at;
+                    (arrivals ??= new())[to] = stop;
+                    open.Enqueue(to, cost[to]);
+                }
+            }
             foreach (int step in steps)
             {
                 int next = step + at;
                 if (!Open(next) || step == 1 && next % width == 0 || step == -1 && at % width == 0) continue;
                 bool turn = prev[at] >= 0 && at - prev[at] != step;
-                float weight = FloorGrid.Unit + (turn ? .035f : 0);
+                float weight = grid.Unit + (turn ? .035f : 0);
                 // Even three occupied cells cost less than one extra turn.
                 if (occupied?.Contains(next) == true) weight += .011f;
                 if (!Open(next - 1) || !Open(next + 1) || !Open(next - width) || !Open(next + width)) weight += .14f;
@@ -195,7 +311,8 @@ internal static partial class LocalSkeldRoute
                 if (cost[at] + weight >= cost[next]) continue;
                 cost[next] = cost[at] + weight;
                 prev[next] = at;
-                float nx = FloorGrid.X(next), ny = FloorGrid.Y(next);
+                arrivals?.Remove(next);
+                float nx = grid.X(next), ny = grid.Y(next);
                 open.Enqueue(next, cost[next] + Estimate(nx, ny, goal.Gap(nx, ny)));
             }
         }
@@ -218,18 +335,42 @@ internal static partial class LocalSkeldRoute
             for (int k = -1; k <= 8; k++)
             {
                 for (int j = -1; j <= k; j++)
-                    if (!Clear(k, j) || !Clear(j, k)) return Math.Max(0, k - 2) * FloorGrid.Unit;
+                    if (!Clear(k, j) || !Clear(j, k)) return Math.Max(0, k - 2) * grid.Unit;
             }
-            return 7 * FloorGrid.Unit;
+            return 7 * grid.Unit;
         }
 
+        if (arrivals != null)
+        {
+            for (int cell = chosen; cell != origin && cell >= 0; cell = prev[cell])
+            {
+                if (!arrivals.TryGetValue(cell, out var stop)) continue;
+                chosen = prev[cell];
+                // An inner lift control can be reached while still
+                // outside the car. Walk inside until we can really ride.
+                goal = new(stop.X, stop.Y, BoardingRadius(stop), Transfer: stop);
+            }
+        }
         var corners = new List<Place> { goal };
         int last = 0;
         for (int j = chosen; j != origin && j >= 0; j = prev[j])
         {
             int direction = j - prev[j];
-            if (direction != last)
-                corners.Add(new(FloorGrid.X(j), FloorGrid.Y(j), .14f,
+            // Keep measured heights through the narrow part, even on an
+            // otherwise straight leg. Each short stride needs its own live
+            // clearance. Never invent an edge or turn across a blocked cell.
+            SlopedAisle? ramp = null;
+            if (slopes is { Length: > 0 and <= 8 })
+                foreach (var s in slopes)
+                    if (s != null && s.Valid(grid) && s.Covers(j, direction, last)) { ramp = s; break; }
+            if (ramp != null)
+            {
+                float shift = ramp.Shift(j);
+                corners.Add(new(grid.X(j) + (ramp.Step == 1 ? 0 : shift),
+                    grid.Y(j) + (ramp.Step == 1 ? shift : 0), .08f));
+            }
+            else if (direction != last)
+                corners.Add(new(grid.X(j), grid.Y(j), .14f,
                     OpenTurn: OpenTurn(j, direction, last)));
             last = direction;
         }

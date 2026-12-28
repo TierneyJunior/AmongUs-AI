@@ -67,7 +67,10 @@ public sealed partial class PrivateHostPlugin
             var edit = phase == RoomPhase.Lobby ? GameSettingMenu.Instance : null;
             bool inEditor = edit && edit.isActiveAndEnabled;
             var bg = E.ClientOptionItem.CustomBackground;
-            bool inSettings = !HudCovered() && bg && bg.transform.parent && bg.transform.parent.gameObject.activeInHierarchy;
+            // Pending EHR messages sit behind General just as they do behind
+            // Edit. Keep the Local lobby entry visible and explain on the sheet.
+            bool inSettings = (phase == RoomPhase.Lobby || !HudCovered()) && bg &&
+                bg.transform.parent && bg.transform.parent.gameObject.activeInHierarchy;
             bool inOptions = inSettings && bg.gameObject.activeInHierarchy;
             if (showing == Surface.Editor && (!inEditor || editor != edit || AnotherTab()) ||
                 showing == Surface.Settings && (!inOptions || options != bg)) CloseSheet();

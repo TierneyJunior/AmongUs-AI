@@ -55,4 +55,13 @@ with tempfile.TemporaryDirectory() as folder:
     obj.finish(orbit.HOME)
     assert 'const coarse=false' in (orbit.HOME/'replay-2.html').read_text('utf8')
     assert 'const coarse=true' in render(orbit.VIEW,[[1,slot,'Room','Admin']],{})
+    f['round'] = 3
+    player.v.update(x=30, y=26, field=dict(map=7, skeld=False, provider='LevelImposter',
+                    places=[dict(id=65,name='Station1',x=30,y=26)],cue={'question':'PRIVATE TEST CUE'}))
+    obj.observe(f,player)
+    obj.end(NS(stats={}),3,slot)
+    obj.finish(orbit.HOME)
+    replay = (orbit.HOME/'replay-3.html').read_text('utf8')
+    assert 'skeld=false' in replay and 'ship="LevelImposter"' in replay
+    assert 'Station 1' in replay and 'PRIVATE TEST CUE' not in replay and 'Lower Engine' not in replay
 print('Passed: 5 provider requests (simulated), consent defaults, seat isolation, cap, schema, style, beliefs, replay sampling and legacy rendering.')

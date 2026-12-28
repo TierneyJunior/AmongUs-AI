@@ -216,7 +216,13 @@ public sealed partial class PrivateHostPlugin
             try
             {
                 if (!sheet || !sheet.activeInHierarchy || !row.Enabled || !row.Button.isActiveAndEnabled ||
-                    HudCovered() || !Current() || showing == Surface.Editor && phase != RoomPhase.Lobby) return;
+                    !Current() || showing == Surface.Editor && phase != RoomPhase.Lobby) return;
+                if (HudCovered())
+                {
+                    // Only the sheet's Back button can fire through a blocked HUD.
+                    if (showing == Surface.Settings && row == rows[12]) Back();
+                    return;
+                }
                 RefreshSheet();
                 if (!row.Enabled || !row.Button.isActiveAndEnabled) return;
                 row.Click();
@@ -266,12 +272,17 @@ public sealed partial class PrivateHostPlugin
 #endif
                 if (labels[i].text != text) labels[i].text = text;
             }
-            if (showing == Surface.Editor && HudCovered())
+            if (HudCovered())
             {
-                // A message behind Edit is invisible until the host closes
-                // the editor. Never answer or dismiss a prompt on their behalf.
-                foreach (var row in rows)
-                    if (row.Button.gameObject.activeSelf) row.Button.gameObject.SetActive(false);
+                // The message is behind the menu. Let the host review it.
+                bool settings = showing == Surface.Settings;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    bool visible = settings && i == 12;
+                    var button = rows[i].Button.gameObject;
+                    if (button.activeSelf != visible) button.SetActive(visible);
+                }
+                if (settings) Show(12, "Back", true, Accent);
 #if EHR_DROPIN
                 if (dressed) Gauges(false);
 #endif
@@ -282,19 +293,21 @@ public sealed partial class PrivateHostPlugin
 #if EHR_DROPIN
                         7 => "<color=#FFE198><b>Lobby message waiting</b></color>",
 #endif
-                        3 => "Close Edit with the X in the top right.",
+                        3 => settings ? "Press Back, then Return To Game." : "Close Edit with the X in the top right.",
 #if EHR_DROPIN
                         11 => "Check the message in the lobby.",
-                        12 => "Then open Edit and tap the red helmet again.",
+                        12 => settings ? "Reopen General and choose EHR-AI." : "Then open Edit and tap the red helmet again.",
 #else
-                        2 => "Check the lobby message, then reopen Edit.",
+                        2 => settings ? "Check the lobby message, then reopen General." : "Check the lobby message, then reopen Edit.",
 #endif
                         _ => ""
                     });
                 return;
             }
             if (lobby && stage == Running && oldBatch > 0 && batch == 0 && !problem && active > 0)
-                Flash(active + " AI ready. Start in the lobby.");
+                Flash(EHR.SubmergedCompatibility.Loaded && Room.SubmergedStart(displayedMap, displayedMode) is bool upper
+                    ? active + (upper ? " AI ready. Pick Upper Deck at the start." : " AI ready. Pick Lower Deck at the start.")
+                    : active + " AI ready. Start in the lobby.");
             oldBatch = batch;
             if (free > 0 && batch == 0 && !busy) count = Math.Clamp(count, 1, free);
             bool home = Live && page == Page.Guests, removing = Live && page == Page.Remove;
@@ -371,7 +384,7 @@ public sealed partial class PrivateHostPlugin
                 "Paused. Resume before starting.";
             if (home)
             {
-                bool adding = CanManage && free > 0;
+                bool adding = CanManage && free > 0 && MapClients.Blocker.Length == 0;
                 bool seats = CanManage && stage == Paused && occupied == 1 && mask == 0 && capacity is 10 or 15;
                 string state = stage == Paused ? "Paused" : pending > 0 || batch > 0 ? "Joining" :
                     active == 0 && lobby ? "Ready" : "Running";
@@ -402,7 +415,7 @@ public sealed partial class PrivateHostPlugin
                 var pause = rows[4].Widget.transform;
                 float px = lobby ? -1.88f : 0;
                 if (pause.localPosition.x != px) pause.localPosition = new(px, .44f, 0);
-                Set(2, info);
+                Set(2, lobby && MapClients.Blocker.Length != 0 ? MapClients.Blocker : info);
                 Show(0, "-", adding && count > 1, Off);
                 Show(1, "+", adding && count < free, Off);
                 Show(2, "Max", adding, Off);
@@ -411,8 +424,9 @@ public sealed partial class PrivateHostPlugin
                 Show(4, stage == Running ? "Pause" : "Resume", stage == Running || CanEdit && active > 0, Accent);
                 Show(5, "Remove...", CanManage && mask > 0, Off);
                 Show(6, seats ? "Set " + (25-capacity) + " seats" : "Room size", seats, Off);
-                Show(7, "Meetings  " + PaceName[pace], CanEdit, Accent);
-                Show(8, "Models & voting", true, Accent);
+                Show(7, RegularVote ? "Meetings  " + PaceName[pace] : ModeLabel(displayedMode),
+                    CanEdit && RegularVote, Accent);
+                Show(8, RegularVote ? "Models & voting" : "AI settings", true, Accent);
                 bool walk = Activity(Pose.WalkInLobby), chat = Activity(Pose.TalkInLobby);
                 Show(9, "Lobby walk  " + (walk ? "On" : "Off"), true, walk ? On : Off);
                 Show(10, model == 0 ? "Chat off" : "Lobby chat  " + (chat ? "On" : "Off"), model != 0, chat ? On : Off);
@@ -434,20 +448,21 @@ public sealed partial class PrivateHostPlugin
                 bool extra = (voiceFlags & 24) != 0;
                 bool quiet = quietSession > 0 && quietSession == seenSession;
                 bool localOnly = occupied == active + 1;
-                Set(0, "Models & voting");
+                Set(0, RegularVote ? "Models & voting" : "AI settings");
                 Set(4, "Lobby voice");
                 Set(5, "Meeting voice");
-                Set(6, "Routes & votes");
+                Set(6, RegularVote ? "Routes & votes" : "Local model");
                 Set(2, !lobby ? "Change models and voting in the lobby." :
                        Waiting || busy ? "Updating..." :
                        rejected || problem ? "Check the lobby and local models." :
+                       !RegularVote ? "Quiet vote is available in Standard." :
                        !localOnly ? "Quiet vote needs just you and AI guests." :
                        quiet ? "Up to 75s for votes. Chat stays closed." :
+                       brains == 1 ? "For chat, choose End crew, then Start built-in AI." :
                        stage != Paused ? "Pause guests to change models." :
                        (voiceFlags & 2) != 0 ? "Saved voices unavailable. Check changes." :
                        saved ? "Voices saved for the next launch." :
                        extra ? "Other local models are experimental." :
-                       brains == 1 ? "Silent crew. End this session to select a voice." :
                        model == 0 ? "Rules only turns off all AI chat." :
                        !speak ? "No active voice. Check Qwen 4B and memory." :
                        brains == 17 ? "Built-in Qwen runs on this PC." :
@@ -460,13 +475,13 @@ public sealed partial class PrivateHostPlugin
                     Show(first+2, ">", edit && enabled, Off);
                 }
                 Pick(32, lobbyModel, speak && voices > 1);
-                Pick(35, meetingModel, speak && voices > 1);
+                Pick(35, RegularVote ? meetingModel : "Standard only", RegularVote && speak && voices > 1);
                 Pick(38, BrainName[model], brains != 1);
                 Show(41, saved ? "Voices saved" : "Remember voices",
                      edit && speak && (voiceFlags & 32) != 0 && !saved, On);
                 Show(42, "Back", true, Accent);
-                Show(43, quiet ? "Quiet vote   On" : "Quiet vote   Off",
-                     CanManage && (quiet || localOnly), quiet ? On : Off);
+                Show(43, !RegularVote ? "Quiet vote   Standard only" : quiet ? "Quiet vote   On" : "Quiet vote   Off",
+                     CanManage && RegularVote && (quiet || localOnly), RegularVote && quiet ? On : Off);
             }
             else if (removing)
             {

@@ -12,6 +12,18 @@ public static partial class PeerCodec
         private readonly Queue<Hint> clues = new();
         private uint shieldObject;
         private long shieldAt;
+
+        // Solo PVP sends this guest a directed FailedProtected animation
+        // for an accepted attack. It does not establish damage or a kill.
+        internal bool AttackFeedback(uint target, long sent, long now) =>
+            Started && Owned && Meeting == 0 && target != 0 && target != Control &&
+            target == shieldObject && sent > 0 && shieldAt > sent && now >= shieldAt &&
+            now - sent <= 4300;
+        // Bed Wars and King of the Zones refresh this client's own
+        // button via a directed self-shield. This grants no target data.
+        internal bool OwnCooldownFeedback(long sent, long now) =>
+            Started && Owned && Meeting == 0 && Control != 0 && shieldObject == Control &&
+            sent > 0 && shieldAt > sent && now >= shieldAt && now - sent <= 1800;
         private sealed record Quiz(long At, uint Hud, string Subject, string[] Choices, bool Names);
         private Quiz? quiz;
         private (long At, uint Hud, int Number)? sum;

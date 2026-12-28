@@ -11,11 +11,12 @@ internal sealed class SkeldMinigame
     {
         Wait, Toggle, Fill, Empty, Trace, Repeat, Present, Swipe, Fire, Transfer,
         Dispense, Select, Pull, Align, Connect, Pulse, Raise, Accept, Press, Clear, Center,
-        TypeDigit, Tune, Hold, Scan
+        TypeDigit, Tune, Hold, Scan, Deck
     }
     internal readonly record struct Input(Gesture Kind, int A, int B = 0);
     internal enum Stage { Open, Solved, Invalid }
     private readonly int task, step, index, pace;
+    private readonly DeckPuzzle? deck;
     private readonly long ready;
     private readonly Random random;
     private readonly int[] layout;
@@ -29,9 +30,11 @@ internal sealed class SkeldMinigame
     internal int Progress => progress;
     internal long Deadline { get; }
 
-    internal SkeldMinigame(int type, int stage, int destination, long now, Random rng, int pacePercent = 100)
+    internal SkeldMinigame(int type, int stage, int destination, long now, Random rng, int pacePercent = 100, int display = -1,
+        int pieces = 0)
     {
         task = type;
+        if (DeckPuzzle.Handles(type)) deck = new(type, stage, rng, pieces);
         step = stage;
         index = destination;
         random = rng;
@@ -69,7 +72,12 @@ internal sealed class SkeldMinigame
             case 16: next = now + 1150; break;
             case 19: target = rng.Next(3, 14); alignment = 0; break;
             case 20:
-                for (int i = 0; i < 5; ++i) sequence.Add(rng.Next(10));
+                // For a rotating keypad retain leading zeroes. The ordinary
+                // life support panel continues to generate its own challenge.
+                if (display is >= 0 and <= 99999)
+                    for (int scale = 10000; scale != 0; scale /= 10) sequence.Add(display / scale % 10);
+                else
+                    for (int i = 0; i < 5; ++i) sequence.Add(rng.Next(10));
                 break;
             case 60: target = rng.Next(5, 10); break;
         }
@@ -101,6 +109,7 @@ internal sealed class SkeldMinigame
     private Input? Decide(long now)
     {
         if (now < next) return null;
+        if (deck != null) return new(Gesture.Deck, deck.Choose());
         return task switch
         {
             0 => new(Gesture.Scan, 1),
@@ -144,6 +153,10 @@ internal sealed class SkeldMinigame
         next = now + NextInput();
         switch (input.Kind)
         {
+            case Gesture.Deck when deck != null:
+                next = now + deck.Interval(random) * pace / 100;
+                solved = deck.Apply(input.A, elapsed);
+                break;
             case Gesture.Scan:
                 solved = task == 0 && now - Opened >= 10000;
                 break;

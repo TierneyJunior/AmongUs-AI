@@ -26,7 +26,7 @@ internal sealed partial class TransportController
         {
             if (current != null || disposed || roomMap != null) throw new InvalidOperationException();
             var map = new SessionMap(run, pid, false);
-            var room = map.ReadRoom();
+            var room = map.ReadOpeningRoom();
             if (!room.Valid(Environment.TickCount64, pid) || room.Phase != RoomPhase.Lobby ||
                 room.Occupied >= room.Capacity)
             {

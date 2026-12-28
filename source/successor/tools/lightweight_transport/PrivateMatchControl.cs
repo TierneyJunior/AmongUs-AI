@@ -46,12 +46,13 @@ internal sealed partial class PrivateMatchClient
                 ["slot"] = name, ["label"] = label, ["generation"] = generation,
                 ["run_id"] = run.ToString("D"), ["owner"] = owner.ToString("N"),
                 ["phase"] = latest.Phase.ToString().ToLowerInvariant(), ["status"] = status,
-                ["capacity"] = latest.Capacity, ["occupied"] = latest.Occupied, ["round"] = latest.Round,
+                ["room"] = Describe(new { latest.Capacity, latest.Occupied, latest.Map, latest.Mode }),
+                ["round"] = latest.Round,
                 ["owned"] = bound, ["ready_requested"] = readySent, ["paused"] = paused, ["fault"] = fault,
                 ["closed"] = pump.IsCompleted, ["lost_host"] = failedHost,
                 ["events"] = Describe(events), ["permission"] = ticket?.Key ?? lobbyKey, ["speech"] = Describe(talk),
                 ["lobby_voice"] = lobby == null ? null : Describe(new {
-                    lobby.Player, lobby.Color, lobby.Version, lobby.Epoch,
+                    lobby.Player, lobby.Color, lobby.Version, lobby.Epoch, latest.Map, latest.Mode,
                     Messages = lobby.Lines.Select(l => new { l.Sequence, l.Player, l.Text, l.Color })
                 }),
                 ["view"] = v == null ? null : Personal(v)
@@ -82,11 +83,15 @@ internal sealed partial class PrivateMatchClient
                 w.Sequence, w.Axes, w.Speed, w.Stable, w.Queue, w.DurationMs, Mapped = w.Floor.Length > 0,
                 Evacuate = w.Restricted?.Within(w.X, w.Y) == true
             }, v.Powers, v.CanSabotage, v.Errors,
-            Nearby = v.Nearby.Select(x => new { x.Id, x.Color, x.X, x.Y, x.Distance, x.Ally, x.Targetable }),
-            Bodies = v.Bodies.Select((x, i) => new { Index = i, x.Color, x.X, x.Y, x.Reachable }),
-            Tasks = tasks, v.Alarms, v.Button, v.Vents,
+            Nearby = v.Nearby.Select(x => new { x.Id, x.Color, x.X, x.Y, x.Distance, x.Ally, x.Targetable, x.Place }),
+            Bodies = v.Bodies.Select((x, i) => new { Index = i, x.Color, x.X, x.Y, x.Reachable, x.Place }),
+            Tasks = tasks,
+            // The panel display belongs to the local minigame. Do not feed
+            // keypad numbers or reservations into planning, chat or memory.
+            Alarms = v.Alarms.Select(a => new { a.System, a.Stops, a.State, a.Remaining, a.Keypad, a.SolvedHere }),
+            v.Button, v.Vents,
             // The outer personal view is limited to 24 fields.
-            Instruments = new { Camera = v.Cameras?.Desk, Monitors = monitors },
+            Instruments = new { Camera = v.Cameras?.Desk, Monitors = monitors, v.Field },
             Meeting = meeting == null ? null : new
             {
                 meeting.Phase, meeting.BallotPhase, meeting.SecondsLeft, CanSpeak = meeting.OpenChat,

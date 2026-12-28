@@ -80,8 +80,10 @@ public sealed partial class PrivateHostPlugin
             postfix: new HarmonyMethod(typeof(PrivateHostPlugin), nameof(Spoken)));
         patches.Patch(AccessTools.Method(typeof(PlayerControl), "MurderPlayer"),
             postfix: new HarmonyMethod(typeof(PrivateHostPlugin), nameof(Murdered)));
-            patches.Patch(AccessTools.Method(typeof(E.Roles.Empress), nameof(E.Roles.Empress.OnVanish)),
-                postfix: new HarmonyMethod(typeof(PrivateHostPlugin), nameof(SpellSwitched)));
+        patches.Patch(AccessTools.Method(typeof(E.Roles.Empress), nameof(E.Roles.Empress.OnVanish)),
+            postfix: new HarmonyMethod(typeof(PrivateHostPlugin), nameof(SpellSwitched)));
+        ObserveSnowballs();
+        InstallModeFeedback();
     }
 
     // Observe options as sent. Calling BuildGameOptions ourselves would mutate mod state.
@@ -206,6 +208,7 @@ public sealed partial class PrivateHostPlugin
             if (index == 0 && noViewSince > 0)
                 events?.LogInfo($"Guest view ready after {room.Tick - noViewSince} ms");
             noViewSince = 0;
+            Discover(room.Round);
             bool meeting = room.Phase == RoomPhase.Meeting;
             bool dead = p.Data.IsDead;
             if (room.Phase != lastPhase || room.Round != lastRound)
@@ -321,7 +324,11 @@ public sealed partial class PrivateHostPlugin
             int inside = p.inVent ? Inside(p.PlayerId) : -1;
             step = 9;
             var signals = ReadRole(room, req, p, st, powers, nearby, debate);
-            var walk = movable && !asleep ? Surface(p, pos, room.Tick, dead, signals.Restricted, parked) : null;
+            var personal = PersonalField(p, meeting, nearby, feet,
+                Array.IndexOf(powers.Modifiers, "Blind") < 0 ? radius : 0);
+            if (!meeting && !dead && !p.inVent) personal = WithPatches(personal, pos);
+            var walk = movable && !asleep ? Surface(p, pos, room.Tick, dead, signals.Restricted, parked,
+                personal.Cue?.StopAxes ?? 0, personal, area) : null;
             var cameras = meeting ? null : Cameras(p, feet, shift, asleep || st.IsBlackOut || radius <= 0 ||
                 Array.IndexOf(powers.Modifiers, "Blind") >= 0, signals, walk);
             if (cameras?.Watching == true)
@@ -335,7 +342,7 @@ public sealed partial class PrivateHostPlugin
                 walk, powers, nearby, bodies, tasks, passages, alarms, button, debate, sab,
                 debate == null ? -1 : Array.Find(debate.Players, x => x.Reporter)?.Id ?? -1, errors,
                 ReadUse(p, powers, signals), cameras,
-                !asleep && !signals.Hold && cameras?.Watching != true ? waiting : null);
+                !asleep && !signals.Hold && cameras?.Watching != true ? waiting : null, personal, SpawnPrompt(room, p));
             map.PublishMatch(index, view);
             motionView = view;
             step = 0;
@@ -370,6 +377,12 @@ public sealed partial class PrivateHostPlugin
                     true, out free, out _);
             }
             float speed = dead ? p.MyPhysics.GhostSpeed : p.MyPhysics.TrueSpeed;
+            if (page.Field?.Cue?.StopAxes is > 0 and var stop)
+            {
+                int approach = 0;
+                StopSignals(stop, ref axes, ref lengths, ref separating, ref approach);
+                free = 0; // No diagonal or turn with an active stop direction.
+            }
             return new MotionSample(page.Revision, page.Life, ++motionFrame, n.lastSequenceId,
                 (short)queued, pos.x, pos.y, speed, Time.fixedDeltaTime, sweep ? axes : -1, lengths, separating, free);
         }
@@ -448,7 +461,8 @@ public sealed partial class PrivateHostPlugin
             last = now;
             ++ticks;
         }
-        private WalkSurface Surface(PlayerControl p, Vector2 pos, long now, bool dead, int forbidden, bool parked)
+        private WalkSurface Surface(PlayerControl p, Vector2 pos, long now, bool dead, int forbidden, bool parked, int stopAxes,
+            Playfield personal, string area)
         {
             int axes = 0, lengths = 0, separating = 0, approach = 0;
             var avoid = dead ? null : RestrictedArea(forbidden);
@@ -457,10 +471,14 @@ public sealed partial class PrivateHostPlugin
                 if (dead) { axes = 15; lengths = WalkSurface.MaxTenths * 0x1111; }
                 else axes = ClearPath(p, out lengths, out separating, avoid, false, out _, out approach);
             }
+            if (stopAxes != 0) StopSignals(stopAxes, ref axes, ref lengths, ref separating, ref approach);
             float speed = dead ? p.MyPhysics.GhostSpeed : p.MyPhysics.TrueSpeed;
             return new WalkSurface(pos.x, pos.y, sequence, axes, speed, ticks, p.NetTransform.incomingPosQueue.Count,
-                (int)Math.Min(now - since, int.MaxValue), dead ? "" : Floor(room: lastRound),
-                Time.fixedDeltaTime, lengths, separating, avoid, approach, parked);
+                (int)Math.Min(now - since, int.MaxValue), dead ? "" : PassageChart(personal, area),
+                Time.fixedDeltaTime, lengths, separating, avoid, approach, parked, field.Skeld ? null : grid,
+                dead || ticks < 6 || now - since < 150 ? null : DoorPrompts(p, pos),
+                dead || ticks < 6 || now - since < 150 ? null : TravelOptions(p, pos),
+                dead || slopes.Length == 0 || Floor(lastRound).Length == 0 || personal.Mode == "Deathrace" ? null : slopes);
         }
 
         private static bool ImpBasis(string basis) => basis is "Impostor" or "Shapeshifter" or "Viper" or "Phantom";

@@ -11,6 +11,34 @@ COLORS = ('Red', 'Blue', 'Green', 'Pink', 'Orange', 'Yellow', 'Black', 'White', 
 SHORT = {'cafe': 'Cafeteria', 'caf': 'Cafeteria', 'nav': 'Navigation', 'elec': 'Electrical',
          'med': 'MedBay', 'comm': 'Comms', 'sec': 'Security', 'lower': 'Lower Engine', 'upper': 'Upper Engine'}
 
+# Recall an unusual first-person claim even after the subject changes.
+# Never infer a role, a fact or a ballot from the wording. It can be a bluff.
+_FIRST_PERSON_CLAIM = re.compile(
+    r"(?:^|[.!?]\s*)(?:(?:lol+|lmao+|haha+|ok(?:ay)?|yeah|gg|well|ngl)[ ,]+){0,2}"
+    r"(?:(?P<admission>i(?:['’]?m| am) (?:the |an? )?imp(?:ost[eo]r)?)|"
+    r"i (?:killed|vented|sabotaged|shapeshifted))\b"
+    r"(?![^.?!]*\?)(?!\s+(?:if|in case|according|when|or|is|was)\b)", re.I)
+ADMISSION = 'Public confession (could be a lie)'
+
+
+def admission(line):
+    if not isinstance(line, str):
+        return False
+    match = _FIRST_PERSON_CLAIM.search(line.partition(': ')[2])
+    return bool(match and match['admission'])
+
+
+def public_claim(lines, actor):
+    """One attributable, unverified self-report. Keep its exact wording."""
+    for line in reversed(lines):
+        if not isinstance(line, str):
+            continue
+        speaker, _, words = line.partition(': ')
+        if speaker in COLORS and speaker != actor and _FIRST_PERSON_CLAIM.search(words):
+            return line
+    return ''
+
+
 _SECONDS = re.compile(
     r'\b(a|one|two|three|four|five|six|seven|eight|nine|ten|few|another|half|[0-9]+)[ -]+sec\b', re.I)
 
@@ -21,7 +49,7 @@ def room_text(text):
 
 
 RED_NAMES = 'Names in red on your meeting screen (cause unknown): '
-ALARMS = {3: 'reactor', 8: 'oxygen', 7: 'lights', 14: 'comms'}
+ALARMS = {3: 'reactor', 21: 'seismic stabilizers', 8: 'oxygen', 7: 'lights', 14: 'comms', 57: 'mushroom mixup', 58: 'avert crash'}
 CAMERA_HALLS = frozenset(('Admin corridor', 'MedBay corridor', 'Reactor junction', 'Navigation junction'))
 ALARM_TOPIC = re.compile(r'\b(reactor|o2|oxygen|lights?|comm(?:s|unications)?)\b', re.I)
 
@@ -31,7 +59,7 @@ ALARM_TOPIC = re.compile(r'\b(reactor|o2|oxygen|lights?|comm(?:s|unications)?)\b
 HANDLE = r'EHRAI(?:0[1-9]|1[0-4])'
 _LISTENER = '|'.join((*COLORS, HANDLE))
 CALLING = re.compile(r'^(?:(?:hey|yo|but|so|wait|ok|nah)[, ]+)?(' + _LISTENER + r')(?:,(?!\s*and\b)\s*|\s+(?='
-                     r'(?:who|what|when|where|why|how|whose|which|can|did|does|do|was|were|is|'
+                     r'(?:i saw (?:u|you)|who|what|when|where|why|how|whose|which|can|did|does|do|was|were|is|'
                      r'anyone|anybody|could|have|are|you|u|your|ur|explain|alibi|wbu|hbu|wdym|thoughts|proof)\b))', re.I)
 
 
@@ -228,7 +256,7 @@ class PersonalMemory:
         station = v.get('camera') or {}
         if (current.get('kind') != 'watch_cams' or current.get('state') != 'interacting' or
                 v.get('nearby') or v.get('bodies') or
-                any(a.get('system') in (3, 8) for a in v.get('alarms', ())) or
+                any(a.get('system') in (3, 8, 21, 58) for a in v.get('alarms', ())) or
                 activity.get('moving') or not station.get('reachable') or station.get('room') != 11 or
                 signals.get('restricted') == 11 or type(feeds) is not list or len(feeds) != 4):
             return
@@ -255,7 +283,7 @@ class PersonalMemory:
         for kind, text in sightings:
             self._reading(tick, kind, 'On cams: ' + text)
 
-    def observe(self, v, room, color):
+    def observe(self, v, room, color, locate=None):
         tick = v['tick']
         if self.meeting and not self.last:
             self.past.clear()
@@ -304,10 +332,11 @@ class PersonalMemory:
             in_view.add(actor)
             close = eye if distance <= 2 else None
             old = self.visible.get(actor)
-            if not old or old.shade != shade or old.room != room or tick-old.seen > 950:
+            at = locate(v, person, room) if locate else room
+            if not old or old.shade != shade or old.room != at or tick-old.seen > 950:
                 if old:
                     self.past.append(old)
-                self.visible[actor] = Contact(shade, room, tick, tick, tick, x, y, distance,
+                self.visible[actor] = Contact(shade, at, tick, tick, tick, x, y, distance,
                                              eye=close)
                 self.contacts[shade] = self.visible[actor]
                 continue
@@ -338,11 +367,18 @@ class PersonalMemory:
         # A shared timestamp is more precise than two descriptions rounded
         # to seconds. Keep apparent colors only, never identity through a change.
         if len(self.visible) >= 2 and not (v.get('in_vent') or v.get('dead')):
-            shades = tuple(sorted(c.shade for c in self.visible.values()))
-            if room and len(shades) == len(set(shades)):
-                if self.groups and self.groups[-1][1:] == (room, shades):
+            # A line of sight through a doorway can cover two rooms.
+            # Do not turn that into one shared alibi.
+            groups = {}
+            for contact in self.visible.values():
+                groups.setdefault(contact.room, []).append(contact.shade)
+            for place, present in groups.items():
+                if not place or len(present) < 2 or len(present) != len(set(present)):
+                    continue
+                shades = tuple(sorted(present))
+                if self.groups and self.groups[-1][1:] == (place, shades):
                     self.groups.pop()
-                self.groups.append((tick, room, shades))
+                self.groups.append((tick, place, shades))
 
     def by_event(self, at, moment, place, event):
         """Who I saw around a particular moment. This says nothing about their view."""
@@ -466,9 +502,10 @@ class PersonalMemory:
             speaker, _, text = line.partition(': ')
             tokens = set(re.findall(r'[a-z0-9]+', text.casefold()))
             return ((3 if focus and speaker == focus[0] and len(tokens) > 1 else 0)
-                    + len(people & tokens) + int(relevant(text, names=False)))
-        candidates = (line for line in reversed(recent[:-4])
-                      if line not in recent[-4:] and relevant(line))
+                    + len(people & tokens) + int(relevant(text, names=False))
+                    + (5 if admission(line) else 2 if _FIRST_PERSON_CLAIM.search(text) else 0))
+        candidates = (line for line in reversed(recent[:-4]) if line not in recent[-4:]
+                      and (relevant(line) or _FIRST_PERSON_CLAIM.search(line.partition(': ')[2])))
         earlier = max(candidates, key=quote_weight, default='')
         # Return a relevant older event alongside the latest two, sorted
         # by the time it happened. Never redetermine an old actor's color.

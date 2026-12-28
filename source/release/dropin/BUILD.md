@@ -1,6 +1,6 @@
-# EHR AI 1.0.0 for Windows x64
+# EHR AI 1.1.0 for Windows x64
 
-This archive contains the source for EHR AI 1.0. Players need only the Windows archive and a working copy of Among Us with EHR. The [player instructions](release/dropin/Read%20me.txt) describe installation, operation and removal. The supported target is a private, host-controlled Local Classic room on The Skeld, PC 7784 with EHR 8.1.2 in Standard mode. No Online matchmaking.
+This archive contains the source for EHR AI 1.1. Players need only the Windows archive and a working copy of Among Us with EHR. The [player instructions](release/dropin/Read%20me.txt) describe installation, operation and removal. The target is a private, host-controlled Local Classic room, PC 7784 with EHR 8.1.2. The map and mode are selected through the regular EHR menus. See [map and mode coverage](release/dropin/ROADMAP.md) for the experimental features and limitations. No Online matchmaking.
 
 ## Rebuild from this source snapshot
 

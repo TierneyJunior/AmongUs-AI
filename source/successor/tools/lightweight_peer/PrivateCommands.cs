@@ -9,6 +9,23 @@ public static partial class PeerCodec
     internal const int WalkTail = 1;
     internal static ushort RestCoordinate(float value) =>
         checked((ushort)Math.Round(((double)value + 50) * ushort.MaxValue / 100));
+    // Camera positions, IPC and movement intent stay in scene units. Apply
+    // the installed game’s actual wire range exactly once, at serialization.
+    internal readonly record struct PositionAxis(float Low, float High)
+    {
+        internal bool Contains(float value) => value > Low && value < High;
+        internal ushort Encode(float value, bool stop = false)
+        {
+            if (!(Low >= -500 && Low < 0 && High > 0 && High <= 500 && value >= Low && value <= High))
+                throw new PeerProtocolException("coordinate-out-of-range");
+            if (Low == -50 && High == 50)
+                return stop ? RestCoordinate(value) : QuantizeCoordinate(value);
+            // Round to the nearest point on wide maps. Truncation costs up
+            // to a fifth of a normal step on every frame at +/-500 units.
+            return checked((ushort)Math.Round(((double)value - Low) * ushort.MaxValue / (High - Low)));
+        }
+    }
+
     internal enum WalkPart { Step, Begin, Continue, Restart }
     internal static ReadOnlySpan<int> RefillHundredths => [30, 23, 20, 15, 10];
     internal static int WalkSamples(int hundredths, float speed, float seconds, WalkPart part = WalkPart.Step)
@@ -108,6 +125,21 @@ public static partial class PeerCodec
             return WalkPacket(sequence, x, y, heading, hundredths, speed, seconds, part, bendFrom, across);
         }
 
+        internal bool FineSteps => xpos == new PositionAxis(-50, 50) && ypos == new PositionAxis(-50, 50);
+
+        // A final fraction of a step at a surveyed panel. Reuse the
+        // ordinary walking clock and interpolation, rounded up for time.
+        internal byte[] PanelStep(ushort sequence, float x, float y, float dx, float dy, int span,
+            float speed, float seconds, WalkPart part)
+        {
+            float square = dx * dx + dy * dy;
+            Check(Owned && Started && !Ended && Ship != 0 && Meeting == 0 &&
+                FineSteps && part is WalkPart.Step or WalkPart.Restart && span is 10 or 20 &&
+                square >= .000025f && square <= .0001f * span * span && dy > 0 &&
+                xpos.Contains(x + dx) && ypos.Contains(y + dy), "no-panel-step");
+            return WalkPacket(sequence, x, y, StepHeading.Up, span, speed, seconds, part, trim: (dx, dy));
+        }
+
         private bool WaitingRoom => Owned && !Started && !Ended && Ship == 0 && Meeting == 0;
 
         internal byte[] LobbyWalk(ushort sequence, float x, float y, StepHeading heading, int hundredths,
@@ -125,8 +157,8 @@ public static partial class PeerCodec
         internal byte[] FinishWalk(ushort sequence, float x, float y, int samples)
         {
             Check(Owned && Started && !Ended && Ship != 0 && Meeting == 0, "no-stride");
-            Check(samples is >= 1 and <= 6 && x is > -23 and < 19 && y is > -19 and < 7, "no-rest");
-            ushort qx = RestCoordinate(x), qy = RestCoordinate(y);
+            Check(samples is >= 1 and <= 6 && xpos.Contains(x) && ypos.Contains(y), "no-rest");
+            ushort qx = xpos.Encode(x, true), qy = ypos.Encode(y, true);
             return GameData(Code, 1, body =>
             {
                 body.PackedUInt32(Transform);
@@ -141,7 +173,8 @@ public static partial class PeerCodec
         }
 
         private byte[] WalkPacket(ushort sequence, float x, float y, StepHeading heading, int hundredths,
-            float speed, float seconds, WalkPart part, StepHeading bendFrom = 0, StepHeading across = 0)
+            float speed, float seconds, WalkPart part, StepHeading bendFrom = 0, StepHeading across = 0,
+            (float X, float Y)? trim = null)
         {
             int samples = WalkSamples(hundredths, speed, seconds, part);
             Check(samples > 0, "no-stride");
@@ -158,8 +191,13 @@ public static partial class PeerCodec
                     float step = distance * Math.Min(i, frames) / frames;
                     var (dx, dy) = bendFrom == 0 ? (unit.X * step, unit.Y * step)
                         : BendPoint(bendFrom, heading, hundredths, i, samples);
-                    body.UInt16(QuantizeCoordinate(x + dx));
-                    body.UInt16(QuantizeCoordinate(y + dy));
+                    if (trim is { } edge)
+                    {
+                        float t = (float)Math.Min(i, frames) / frames;
+                        (dx, dy) = (edge.X * t, edge.Y * t);
+                    }
+                    body.UInt16(xpos.Encode(x + dx, trim != null));
+                    body.UInt16(ypos.Encode(y + dy, trim != null));
                 }
             });
         }
@@ -202,6 +240,13 @@ public static partial class PeerCodec
             return Packet(source, call, hostOnly, fill);
         }
 
+        internal byte[] MapAvailability(bool loaded)
+        {
+            Check(WaitingRoom && Control != 0 && modules is { HasSubmerged: true, Accepted: true },
+                "map-availability");
+            return Packet(Control, byte.MaxValue, false, w => modules!.WriteAvailability(w, loaded));
+        }
+
         internal byte[] LobbyChat(string line)
         {
             Check(WaitingRoom && Control != 0 && line.Length is > 0 and <= 70 &&
@@ -227,6 +272,69 @@ public static partial class PeerCodec
             return writer.ToArray();
         }
 
+        // A local Airship picker offers three out of six starting rooms.
+        // Only a current menu can reach this function. Never accept a position.
+        internal byte[] AirshipSpawn(int room, ushort sequence)
+        {
+            Check(Owned && Started && !Ended && Ship != 0 && Meeting == 0 && Transform != 0 &&
+                room is >= 0 and < 6, "no-spawn-choice");
+            (float x, float y) = room switch
+            {
+                0 => (-.7f, 8.5f), 1 => (-.7f, -1f), 2 => (-7f, -11.5f),
+                3 => (33.5f, -1.5f), 4 => (20f, 10.5f), 5 => (15.5f, 0f),
+                _ => throw new InvalidOperationException()
+            };
+            return Packet(Transform, 21, false, w =>
+            {
+                w.UInt16(xpos.Encode(x));
+                w.UInt16(ypos.Encode(y));
+                w.UInt16(sequence);
+            });
+        }
+
+        internal bool InMotionRange(float x, float y) => xpos.Contains(x) && ypos.Contains(y);
+
+        internal byte[] GhostDeck(bool upper, int sequence)
+        {
+            Check(Owned && Started && !Ended && Ship != 0 && Control != 0 && Meeting == 0 &&
+                modules is { HasSubmerged: true, Accepted: true } && sequence > 0, "no-ghost-deck");
+            return Request(Control, byte.MaxValue, false,
+                rpc => modules!.WriteFloorRequest(rpc, upper, sequence));
+        }
+
+        internal byte[] OxygenExpired()
+        {
+            Check(Owned && Started && !Ended && Ship != 0 && Control != 0 && Meeting == 0 &&
+                modules is { HasSubmerged: true, Accepted: true }, "no-mask-timer");
+            return Request(Control, byte.MaxValue, false, rpc => modules!.WriteOxygenExpiry(rpc));
+        }
+
+        internal byte[] SubmergedSpawn(bool upper, int sequence)
+        {
+            Check(Owned && Started && !Ended && Ship != 0 && Control != 0 && Meeting == 0 &&
+                modules is { HasSubmerged: true, Accepted: true } && sequence > 0, "no-deck-choice");
+            var message = new WireWriter();
+            message.Frame(5, root =>
+            {
+                root.Int32(Code);
+                root.Frame(2, rpc =>
+                {
+                    rpc.PackedUInt32(Control);
+                    rpc.Byte(byte.MaxValue);
+                    modules!.WriteFloorRequest(rpc, upper, sequence);
+                });
+                root.Frame(2, rpc =>
+                {
+                    rpc.PackedUInt32(Ship);
+                    rpc.Byte(35);
+                    rpc.Byte(143);
+                    rpc.PackedUInt32(Control);
+                    rpc.Byte(upper ? (byte)1 : (byte)0);
+                });
+            });
+            return message.ToArray();
+        }
+
         internal byte[] Finished(int index)
         {
             Check(Meeting == 0 && Assignment != null && index >= 0 && index < Assignment.Length, "unknown-task");
@@ -237,18 +345,41 @@ public static partial class PeerCodec
         {
             Check(Meeting == 0 && system switch
             {
-                3 => amount is 32 or 33 or 64 or 65,
+                3 or 21 => amount is 32 or 33 or 64 or 65,
                 7 => amount is >= 0 and < 5,
                 8 => amount is 64 or 65,
                 10 => amount is >= 0 and <= 255 && (amount & 31) == Player,
-                14 => amount == 0,
-                17 => amount is 3 or 7 or 8 or 14,
+                14 => amount is 0 or 16 or 17 or 32 or 33 or 64 or 65,
+                58 => amount is 16 or 17 or 32 or 33 or 64 or 65,
+                16 => amount is >= 64 and < 128,
+                17 => amount is 3 or 7 or 8 or 14 or 21 or 57 or 58,
+                18 or 26 or 47 => amount is >= 1 and <= 4,
+                130 => amount == 64 && modules is { HasSubmerged: true, Accepted: true },
+                >= 136 and <= 140 => amount == 2,
+                143 => amount == 0,
                 _ => false
             }, "bad-system-input");
             return Request(Ship, 35, false, w =>
             {
                 w.Byte((byte)system); w.PackedUInt32(Control); w.Byte((byte)amount);
             });
+        }
+
+        internal byte[] Climb(byte ladder, byte last)
+        {
+            Check(Meeting == 0, "no-ladder");
+            return Request(Physics, 31, false, w =>
+            {
+                w.Byte(ladder);
+                w.Byte(unchecked((byte)(last + 1)));
+            });
+        }
+
+        internal byte[] CheckZipline(bool top)
+        {
+            Check(Meeting == 0, "no-zipline");
+            // Ask the host. Only the host may allow or start the ride.
+            return Request(Control, 51, true, w => w.Byte(top ? (byte)1 : (byte)0));
         }
 
         internal byte[] Scanner(bool on, byte count) =>
@@ -357,8 +488,8 @@ public static partial class PeerCodec
             Check(Meeting == 0, "bad-pet");
             return Request(Physics, 49, false, w =>
             {
-                w.UInt16(QuantizeCoordinate(x)); w.UInt16(QuantizeCoordinate(y));
-                w.UInt16(QuantizeCoordinate(petX)); w.UInt16(QuantizeCoordinate(petY));
+                w.UInt16(xpos.Encode(x)); w.UInt16(ypos.Encode(y));
+                w.UInt16(xpos.Encode(petX)); w.UInt16(ypos.Encode(petY));
             });
         }
         internal byte[] CancelPet() => Request(Physics, 50, false, _ => { });

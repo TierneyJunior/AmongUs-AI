@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace EHR.PrivateHost;
 
-[BepInPlugin("local.ehr.ai.privatehost", "EHR AI Cockpit", "1.0.0")]
+[BepInPlugin("local.ehr.ai.privatehost", "EHR AI Cockpit", "1.1.0")]
 [BepInDependency("com.gurge44.endlesshostroles", "8.1.2")]
 [SupportedOSPlatform("windows")]
 public sealed partial class PrivateHostPlugin : BasePlugin
@@ -44,6 +44,10 @@ public sealed partial class PrivateHostPlugin : BasePlugin
         try
         {
             InstallPersonalObservers();
+            InstallSubmerged();
+            BedPositionUpdates.Install(patches);
+            patches.Patch(AccessTools.Method(typeof(SpawnInMinigame), nameof(SpawnInMinigame.Begin)),
+                postfix: new HarmonyMethod(typeof(PrivateHostPlugin), nameof(AirshipMenu)));
             InstallDoorOverlay();
 #if EHR_DROPIN
             // A local host can press Leave Game without OnDisconnected.
@@ -164,8 +168,10 @@ public sealed partial class PrivateHostPlugin : BasePlugin
     private static void LeaveRoom()
     {
         DisarmQuietVote();
+        PlaceModeLabel(false);
         if (!watchRoom) return;
         watchRoom = false;
+        BedPositionUpdates.Reset();
         hostFrames.Reset();
         if (changedBackground)
         {
@@ -237,17 +243,40 @@ public sealed partial class PrivateHostPlugin : BasePlugin
             { Clear("local-host"); return; }
             if (!GameManager.Instance || GameManager.Instance.LogicOptions == null)
             { Clear("options-unavailable"); return; }
-            if (GameManager.Instance.LogicOptions.MapId != 0 ||
+            // The map comes from the live ship, including a late random-map selection.
+            // EHR's Hide And Seek is also a Normal lobby, unlike vanilla H&S.
+            if (GameManager.Instance.LogicOptions.currentGameOptions?.GameMode != AmongUs.GameOptions.GameModes.Normal ||
                 !global::EHR.Main.Version.Equals(TargetVersion) ||
-                global::EHR.Options.CurrentGameMode != global::EHR.CustomGameMode.Standard)
+                (int)global::EHR.Options.CurrentGameMode is < 1 or > 18)
             { Clear("profile"); return; }
             int seats = GameManager.Instance.LogicOptions.MaxPlayers;
             int count = c.allClients.Count;
             if (seats is < 1 or > 15 || count < 1 || count > seats) { Clear("seat-count"); return; }
             RoomPhase phase;
-            if (c.GameState == InnerNetClient.GameStates.Joined && !ShipStatus.Instance)
+            if (c.GameState == InnerNetClient.GameStates.Joined &&
+                (!GameStartManager.InstanceExists || ShipStatus.Instance))
             {
-                if (!GameStartManager.InstanceExists) { Clear("start-manager"); return; }
+                Span<int> present = stackalloc int[count];
+                for (int i = 0; i < count; ++i) present[i] = c.allClients[i].Id;
+                if (!lastLocal.DepartingLobby(Environment.TickCount64, Environment.ProcessId,
+                    session, c.ClientId, seats, RoomMembers.From(present)))
+                { Clear("start-manager"); return; }
+                // Never refresh lastLocal here. Repeated missing frames
+                // cannot extend this window or authorize activity.
+                map.Publish(default(Room));
+                for (int i = 0; i < slots.Length; ++i)
+                {
+                    slots[i].ForgetMotion();
+                    map.Publish(i, default);
+                    map.PublishMatch(i, null);
+                }
+                return;
+            }
+            int selectedMap = GameManager.Instance.LogicOptions.MapId;
+            if (c.GameState == InnerNetClient.GameStates.Joined)
+            {
+                selectedMap = Room.LobbyMap(selectedMap, global::EHR.Patches.GameOptionsMapPickerPatch.SetDleks);
+                LobbyProfile(selectedMap, global::EHR.Options.CurrentGameMode);
                 var state = GameStartManager.Instance.startState;
                 phase = state is GameStartManager.StartingStates.Countdown or GameStartManager.StartingStates.Starting
                     ? RoomPhase.Countdown : RoomPhase.Lobby;
@@ -291,7 +320,8 @@ public sealed partial class PrivateHostPlugin : BasePlugin
                 return;
             }
             var room = new Room(now, Environment.ProcessId, Room.WireVersion, c.ClientId, seats, count, phase,
-                ship, round, members, session);
+                ship, round, members, session, selectedMap, (int)global::EHR.Options.CurrentGameMode);
+            room = room with { Extensions = MapClients.Bind(map, room) };
             for (int i = 0; i < slots.Length; ++i) requests[i] = map.Requested(i);
             room = HandleSeatChoice(room);
             if (room.Version == 0) { Clear("seat-change"); return; }
@@ -434,12 +464,19 @@ public sealed partial class PrivateHostPlugin : BasePlugin
             if (bound == id && p.Pointer == character && req.Match == 1 && p.MyPhysics &&
                 p.MyPhysics.OwnerId == id.Client && p.MyPhysics.NetId != 0)
             {
+                if (room.Mode == (int)global::EHR.CustomGameMode.BedWars) BedPositionUpdates.Observe(room);
                 // Prepare static routing during the introduction. Publishing
                 // movement still requires the actual playing phase and own view.
                 if (room.Phase == RoomPhase.Intro && room.Ship != 0 && room.Round > 0 &&
                     ready && n.body && !p.Data.IsDead && ShipStatus.Instance &&
                     ShipStatus.Instance.NetId == room.Ship)
                     SurveyFloor(p, room.Round, intro: true);
+                int prompt = ready && !p.Data.IsDead ? Submarine.Boarding(room) : 0;
+                if (prompt != 0)
+                {
+                    map.PublishMatch(index, null);
+                    return new Pose(req, room.Tick, 0, 0, 0, 0, 0, 0, 0, Boarding: prompt);
+                }
                 var motion = room.Phase is RoomPhase.Playing or RoomPhase.Meeting
                     ? ObserveMatch(room, req, p, ready) : default;
                 return new Pose(req, room.Tick, 0, 0, 0, 0, 0, 0, 0, Motion: motion);
@@ -474,7 +511,7 @@ public sealed partial class PrivateHostPlugin : BasePlugin
             var board = ReadTasks(p);
             var marker = mask == 0 || board.Count == 0 ? default : ReadMarker(p, here, board);
             return cached = new Pose(req, last, sequence, here.x, here.y, p.MyPhysics.TrueSpeed,
-                mask, ticks, (int)Math.Min(last - since, int.MaxValue), board, marker);
+                mask, ticks, (int)Math.Min(last - since, int.MaxValue), Tasks: board, Marker: marker);
         }
 
         private static readonly byte[] Types =

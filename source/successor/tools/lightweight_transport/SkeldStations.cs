@@ -61,7 +61,7 @@ internal static class SkeldStations
         }
     }
 
-    internal static int Stages(Duty d) => d.Type switch
+    internal static int Stages(Duty d) => d.Map >= 0 ? DeckStations.Stages(d) : d.Type switch
     {
         2 => 4, // Storage, upper engine, Storage, lower engine.
         7 or 8 or 9 or 10 or 11 or 14 => 2,
@@ -74,6 +74,7 @@ internal static class SkeldStations
     {
         int i = own.Stage;
         if (d.Done || own.Submitted || own.Index != d.Index || i < 0 || i >= Stages(d)) return -1;
+        if (d.Map >= 0) return DeckStations.Select(d, i);
         int room = d.Type switch
         {
             2 => i switch { 0 or 2 => 1, 1 => 4, 3 => 13, _ => -1 },

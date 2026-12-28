@@ -20,7 +20,7 @@ from uuid import UUID, uuid4
 MAX_FRAME = 65535
 MAX_DEPTH = 8
 MAX_FIELDS = 24
-PERSONAL_VIEW_VERSION = 2
+PERSONAL_VIEW_VERSION = 3
 MAX_INTEGER = (1 << 63) - 1
 _LABEL = re.compile(r'[A-Za-z0-9_-]{1,32}\Z')
 _REASON = re.compile(r'[A-Za-z0-9_-]{1,96}\Z')
@@ -482,10 +482,129 @@ def _finite(value: Any) -> None:
         _reject()
 
 
+MATCH_MODES = frozenset('Standard SoloPVP FFA StopAndGo HotPotato HideAndSeek Speedrun CaptureTheFlag '
+                        'NaturalDisasters RoomRush KingOfTheZones Quiz TheMindGame BedWars Deathrace '
+                        'Mingle Snowdown DoomTag'.split())
+
+
+def _playfield(field: dict[str, Any], view: dict[str, Any]) -> None:
+    """Only the public room map and this player's own mode prompt can cross the boundary."""
+    _exact(field, {'map', 'mode', 'skeld', 'places', 'systems', 'cue', 'provider'})
+    number = _integer(field['map'], 0, 255)
+    provider = field['provider']
+    if (provider not in ('Stock', 'Custom', 'LevelImposter', 'Submerged') or
+            provider == 'Stock' and number > 5 or
+            provider == 'LevelImposter' and number != 7 or
+            provider == 'Submerged' and number != 6 or
+            field['skeld'] is not (number == 0 and provider == 'Stock')):
+        _reject()
+    _integer(field['systems'], 0, (1 << 59) - 1)
+    if field['systems'] & ~(((1 << 22) - 1) | (1 << 57) | (1 << 58)):
+        _reject()
+    if (type(field['mode']) is not str or field['mode'] not in MATCH_MODES or
+            type(field['places']) is not list or len(field['places']) > 48):
+        _reject()
+    ids = set()
+    for point in field['places']:
+        _exact(point, {'id', 'room', 'name', 'x', 'y', 'radius'})
+        key = _integer(point['id'], 64, 121)
+        _integer(point['room'], 0, 255)
+        for k in ('x', 'y', 'radius'):
+            _finite(point[k])
+        extent = 500 if provider in ('LevelImposter', 'Custom') else 50
+        if (key in ids or not -extent <= point['x'] <= extent or not -extent <= point['y'] <= extent or
+                not .25 <= point['radius'] <= 2.0 or type(point['name']) is not str or
+                not re.fullmatch(r'[A-Za-z0-9_]{1,40}', point['name'])):
+            _reject()
+        ids.add(key)
+    cue = field['cue']
+    if cue is None:
+        return
+    keys = {'goals', 'stop_axes', 'carrier', 'target', 'question', 'selection'}
+    if type(cue) is dict and 'snow' in cue:
+        if field['mode'] != 'Snowdown':
+            _reject()
+        keys.add('snow')
+        panel = cue['snow']
+        _exact(panel, {'balls', 'coins', 'points', 'shop', 'cost', 'capacity', 'interval', 'thrown'})
+        _integer(panel['thrown'], 0, 65535)
+        _integer(panel['capacity'], 0, 20)
+        _integer(panel['interval'], 0, 30)
+        _integer(panel['balls'], 0, 10)
+        _integer(panel['coins'], 0, 20)
+        _integer(panel['points'], 0, 20)
+        _integer(panel['shop'], 0, 3)
+        _integer(panel['cost'], 1 if panel['shop'] else 0, 20 if panel['shop'] else 0)
+    if type(cue) is dict and 'shortcut' in cue:
+        keys.add('shortcut')
+        pair = cue['shortcut']
+        if (field['mode'] != 'Deathrace' or field['provider'] != 'Stock' or field['map'] != 1 or
+                type(pair) is not list or pair not in ([1, 8], [4, 5]) or any(type(i) is not int for i in pair)):
+            _reject()
+    if type(cue) is dict and 'escape' in cue:
+        if field['mode'] == 'Standard':
+            _reject()
+        keys.add('escape')
+        _integer(cue['escape'], 0, 8)
+    if type(cue) is dict and 'mind' in cue:
+        if field['mode'] != 'TheMindGame':
+            _reject()
+        keys.add('mind')
+        panel = cue['mind']
+        _exact(panel, {'kind', 'budget', 'lot'})
+        _integer(panel['budget'], -1, 102)
+        _integer(panel['lot'], 0, 10)
+        if panel['kind'] not in ('pick', 'bid', 'shop'):
+            _reject()
+        if panel['kind'] == 'bid':
+            if panel['budget'] < 0 or panel['lot'] < 1:
+                _reject()
+            _integer(cue.get('selection'), 0, panel['budget'])
+        else:
+            if panel['budget'] != -1 or panel['lot'] != 0:
+                _reject()
+            if panel['kind'] == 'pick':
+                _integer(cue.get('selection'), 1, 15)
+            else:
+                _integer(cue.get('selection'), -1, -1)
+    _exact(cue, keys)
+    _integer(cue['stop_axes'], 0, 15)
+    _integer(cue['selection'], -1, 102 if 'mind' in keys else 99)
+    target = _integer(cue['target'], -1, 14)
+    if type(cue['carrier']) is not bool or type(cue['goals']) is not list or len(cue['goals']) > 16:
+        _reject()
+    if target != -1:
+        marked = field['mode'] == 'DoomTag' or (field['mode'] == 'HotPotato' and cue['carrier'])
+        if (not marked or type(view['nearby']) is not list or
+                not any(type(e) is dict and e.get('id') == target for e in view['nearby'])):
+            _reject()
+
+    def text(value, limit):
+        if (type(value) is not str or len(value) > limit or
+                any(c in '<>\\' or ord(c) < 32 for c in value) or (value and field['mode'] != 'Quiz')):
+            _reject()
+
+    text(cue['question'], 184)
+    for goal in cue['goals']:
+        _exact(goal, {'place', 'need', 'count', 'answer'})
+        if _integer(goal['place'], 64, 121) not in ids:
+            _reject()
+        _integer(goal['need'], 0, 15)
+        _integer(goal['count'], -1, 15)
+        text(goal['answer'], 80)
+
+
 def _instruments(view: dict[str, Any]) -> dict[str, Any]:
     """Validate the compact wire block before handing it to a single bot."""
     panel = view['instruments']
-    _exact(panel, {'camera', 'monitors'})
+    if type(panel) is dict and 'field' in panel:
+        _exact(panel, {'camera', 'monitors', 'field'})
+        if panel['field'] is not None:
+            _playfield(panel['field'], view)
+        else:
+            panel = {k: v for k, v in panel.items() if k != 'field'}
+    else:
+        _exact(panel, {'camera', 'monitors'})
     station, feeds = panel['camera'], panel['monitors']
     if station is not None:
         _exact(station, {'id', 'room', 'x', 'y', 'range', 'from_below', 'reachable', 'from_step', 'to_step'})
@@ -1037,7 +1156,7 @@ class IndependentRuntimeSession:
             extra = set() if self.config.private_host_pid is None else {'assisted_movement_enabled'}
             if self.config.private_match:
                 extra.update(('match_version', 'personal_view_version'))
-                if (value.get('match_version') != 5 or
+                if (value.get('match_version') != 6 or
                         _integer(value.get('personal_view_version')) != PERSONAL_VIEW_VERSION):
                     _reject()
             _exact(value, base | {'sidecar_instance_id', 'gameplay_enabled', 'live_compatibility_verified'} | extra)
@@ -1142,8 +1261,12 @@ class IndependentRuntimeSession:
 
     def _personal_view(self, value: dict[str, Any], base: set[str]) -> dict[str, Any]:
         _exact(value, base | {'slot', 'label', 'generation', 'run_id', 'owner', 'phase', 'status',
-            'capacity', 'occupied', 'round', 'owned', 'ready_requested', 'paused', 'fault', 'closed',
+            'room', 'round', 'owned', 'ready_requested', 'paused', 'fault', 'closed',
             'lost_host', 'events', 'permission', 'speech', 'view', 'lobby_voice'})
+        _exact(value['room'], {'capacity', 'occupied', 'map', 'mode'})
+        value.update(value.pop('room'))
+        _integer(value['map'], 0, 255)
+        _integer(value['mode'], 0, 18)
         slot, generation, owner = value['slot'], _integer(value['generation']), value['owner']
         if (value['run_id'] != self.config.run_id or not re.fullmatch(r'EHRAI(0[1-9]|1[0-4])', value['label'])
                 or not re.fullmatch(r'[a-f0-9]{32}', owner) or (owner == '0' * 32) != (generation == 0)
@@ -1178,7 +1301,9 @@ class IndependentRuntimeSession:
                     value['lost_host'] or value['speech'] or type(value['permission']) is not str or
                     not re.fullmatch(r'[a-f0-9]{32}', value['permission'])):
                 _reject()
-            _exact(lobby, {'player', 'color', 'version', 'epoch', 'messages'})
+            _exact(lobby, {'player', 'color', 'version', 'epoch', 'messages', 'map', 'mode'})
+            _integer(lobby['map'], 0, 255)
+            _integer(lobby['mode'], 0, 18)
             _integer(lobby['color'], -1, 17)
             _integer(lobby['epoch'])
             me = _integer(lobby['player'], 0, 14)

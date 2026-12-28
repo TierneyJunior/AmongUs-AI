@@ -5,8 +5,11 @@ public static partial class PeerCodec
     // A separate consumer for a single PC 7489 Local guest. The diagnostic decoder
     // stays exhaustive. Here unneeded length-delimited presentation and object data
     // never enter the decision process. A rejected packet retires this connection.
-    internal sealed partial class PrivateRecipient(int expectedHost, int slot)
+    internal sealed partial class PrivateRecipient(int expectedHost, int slot, ReactorMapClient? modules = null,
+        PositionAxis? horizontal = null, PositionAxis? vertical = null)
     {
+        private readonly PositionAxis xpos = horizontal ?? new(-50, 50);
+        private readonly PositionAxis ypos = vertical ?? new(-50, 50);
         internal const int Code = 32;
         private readonly HashSet<int> members = new();
         private readonly Dictionary<uint, (int client, int player, uint physics, uint transform)> speakers = new();
@@ -65,6 +68,10 @@ public static partial class PeerCodec
                 _ when title.Contains("exorcist") && !text.Contains("over") => "silence",
                 _ when title.Contains("daybreak") => "daybreak",
                 _ when !addressed => "",
+                _ when Meeting != 0 && string.IsNullOrWhiteSpace(text) &&
+                    title.Contains("you hold the winning briefcase") => "case-full",
+                _ when Meeting != 0 && string.IsNullOrWhiteSpace(text) &&
+                    title.Contains("you hold an empty briefcase") => "case-empty",
                 _ when title.Contains("oracle vision") && text.Contains("appears to be") =>
                     text.Contains("crewmate") ? "maybe-crew" : text.Contains("neutral") ? "maybe-neutral" : "maybe-evil",
                 _ when title.Contains("inspector") && text.Contains("same team") =>
@@ -101,6 +108,16 @@ public static partial class PeerCodec
         internal uint Physics { get; private set; }
         internal uint Info { get; private set; }
         internal uint Ship { get; private set; }
+        // A prefab number is not a map ID. Remember only server-owned roots
+        // seen in this round. The Local host must independently confirm its
+        // actual ShipStatus.NetId before any ready message or player action.
+        private readonly HashSet<uint> roots = new();
+        internal bool ConfirmShip(uint current)
+        {
+            if (!Started || Ended || Departed || current == 0) return false;
+            if (Ship == 0 && roots.Contains(current)) Ship = current;
+            return Ship == current;
+        }
         internal uint Meeting { get; private set; }
         internal string? PersonalGhost { get; private set; }
         internal bool ResultSeen { get; private set; }
@@ -150,6 +167,11 @@ public static partial class PeerCodec
                 "Duplicate joined client ID." => "duplicate",
                 "Invalid private roster." => "count",
                 "Unexpected trailing bytes." => "suffix",
+                "object-id" => "object-id",
+                "character" => "character",
+                "prop-owner" or "prop-shape" or "prop-target" or "prop-flags" or "prop-early" => error.Message,
+                "initial-tag" => "component",
+                "info-structure" => "info",
                 "Truncated field." => "short",
                 "Truncated message frame." => "length",
                 "JoinedGame unknown platform tag." or "JoinGame unknown platform tag." => "platform",
@@ -190,6 +212,7 @@ public static partial class PeerCodec
                     members.Add(Client);
                     Player = subject = -1;
                     Control = Transform = Physics = Info = Ship = Meeting = 0;
+                    roots.Clear();
                     // A Local code refresh can precede Joined in the same
                     // receive batch. Keep its timestamp until a newer pose.
                     ResultSeen = false;
@@ -242,9 +265,12 @@ public static partial class PeerCodec
                                 switch (kind)
                                 {
                                     case 4:
-                                        Spawn(ReadSpawn(Code, target, item,
-                                            OfflineInfoBindingProfile.Pc19SubjectAssociatedInfoObservation));
+                                        var spawn = ReadSpawn(Code, target, item,
+                                            OfflineInfoBindingProfile.Pc19SubjectAssociatedInfoObservation);
+                                        if (modules != null && spawn.SpawnType == 4 && spawn.Owner != expectedHost)
+                                            modules.OnSpawn(item, spawn.Owner == Client && spawn.Flags == 1);
                                         item.End();
+                                        Spawn(spawn);
                                         break;
                                     case 5:
                                         Despawn(item.PackedUInt32());
@@ -263,6 +289,7 @@ public static partial class PeerCodec
                             Ended = true;
                             RetireMeeting(Meeting);
                             Ship = 0;
+                            roots.Clear();
                             Assignment = null;
                             inbox.Clear();
                             break;
@@ -300,6 +327,7 @@ public static partial class PeerCodec
         {
             if (id != 0 && (id == Control || id == Info || id == Transform || id == Physics)) Departed = true;
             RetireMeeting(id);
+            roots.Remove(id);
             if (id == Ship) Ship = 0;
             lobbySuits.Remove(id);
             speakers.Remove(id);
@@ -312,10 +340,32 @@ public static partial class PeerCodec
             Check(parts.All(part => part.Tag == 1), "initial-tag");
             var id = parts[0].NetId;
             var r = new WireReader(parts[0].InitialData);
+            if (Started && e.SpawnType is not (0 or 1 or 4 or 11) && e.Owner == -2 && e.Flags == 0 &&
+                e.To == null && roots.Count < 64) roots.Add(id);
             switch (e.SpawnType)
             {
                 case 4:
-                    Check(parts.Length == 3 && e.Flags == 1 && members.Contains(e.Owner) &&
+                    // EHR creates flags, snowballs and cosmetic bodies with
+                    // SpawnFlags.None. The two presentation bytes can mirror
+                    // a real player. Never interpret them as an identity.
+                    if (e.Flags == 0)
+                    {
+                        Check(Started && !Ended, "prop-early");
+                        Check(e.To == null, "prop-target");
+                        Check(e.Owner == -2, "prop-owner");
+                        Check(parts.Length == 3 && parts[0].InitialData.Length == 2 &&
+                            parts[1].InitialData.Length == 0 && parts[2].InitialData.Length == 6, "prop-shape");
+                        foreach (var part in parts)
+                        {
+                            uint net = part.NetId;
+                            Check(net != Ship && net != Meeting && !roots.Contains(net) &&
+                                !infos.ContainsKey(net) && !speakers.ContainsKey(net) &&
+                                !speakers.Values.Any(x => net == x.physics || net == x.transform), "object-id");
+                        }
+                        break;
+                    }
+                    Check(e.Flags == 1 && e.Owner >= 0, "prop-flags");
+                    Check(parts.Length == 3 && members.Contains(e.Owner) &&
                         parts[1].InitialData.Length == 0 && parts[2].InitialData.Length == 6, "character");
                     _ = r.Bool();
                     int actor = r.Byte();
@@ -373,6 +423,12 @@ public static partial class PeerCodec
         {
             uint source = r.PackedUInt32();
             byte call = r.Byte();
+            if (call == byte.MaxValue && modules != null && !Started && source != 0 &&
+                speakers.TryGetValue(source, out var sender) && sender.client == expectedHost)
+            {
+                modules.OnHostMap(r, now);
+                return;
+            }
             if (!Owned || source == 0) return;
             if (Started && source == Control && call == 44)
             {

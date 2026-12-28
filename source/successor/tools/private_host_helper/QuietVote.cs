@@ -57,7 +57,7 @@ public sealed partial class PrivateHostPlugin
             if (room.Phase == RoomPhase.Meeting) UpdateMeetingInput();
             else RestoreMeetingInput();
         }
-        if (quietSession == 0 || quietSession != room.Session || room.Phase != RoomPhase.Countdown ||
+        if (!RegularVote || quietSession == 0 || quietSession != room.Session || room.Phase != RoomPhase.Countdown ||
             quietRoster.Count != 0 || panel?.ReadyForQuiet(room) != true ||
             !BallotClock.LocalSeats(room, requests)) return;
         quietRoster = room.Members;
@@ -70,7 +70,7 @@ public sealed partial class PrivateHostPlugin
         var c = AmongUsClient.Instance;
         return c && c.AmHost && c.NetworkMode == NetworkModes.LocalGame &&
             c.GameState == InnerNetClient.GameStates.Started && c.allClients?.Count == quietRoster.Count &&
-            GameManager.Instance && GameManager.Instance.LogicOptions?.MapId == 0 &&
+            GameManager.Instance && GameManager.Instance.LogicOptions != null &&
             E.Options.CurrentGameMode == E.CustomGameMode.Standard;
     }
 

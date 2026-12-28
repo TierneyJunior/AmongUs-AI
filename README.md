@@ -1,15 +1,15 @@
 <h1 align="center">Among Us with AI guests</h1>
 <p align="center"><strong>Fill the ship. Trust no one.</strong></p>
-<p align="center">Play solo or with friends. Invite up to <strong>14 AI guests</strong> to your private lobby on The Skeld.<br>They do tasks, call meetings, trade alibis and vote. One of them might be framing you.</p>
+<p align="center">Play solo or with friends. Invite up to <strong>14 AI guests</strong> to your private lobby.<br>Call out a liar on Polus, race through MIRA HQ or steal a flag on The Skeld.</p>
 
-<p align="center"><a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip"><strong>↓ Download EHR AI 1.0 for Windows</strong></a> · <a href="#install"><strong>How to install</strong></a> · <a href="https://tierneyjunior.github.io/AmongUs-AI/#preview">Plan a lobby</a></p>
+<p align="center"><a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.1.0/EHR-AI-1.1.0-Windows-x64.zip"><strong>↓ Download EHR AI 1.1 for Windows</strong></a> · <a href="#install"><strong>How to install</strong></a> · <a href="https://tierneyjunior.github.io/AmongUs-AI/#preview">Plan a lobby</a></p>
 
 <p align="center"><a href="#install"><img src="docs/crew-wanted.png" width="590" alt="EHR AI. Crew wanted! Play Local Classic on The Skeld with up to 14 AI guests."></a></p>
 
 <p align="center">A free Endless Host Roles mod by <a href="https://github.com/TierneyJunior">TierneyJunior</a><br>
-<a href="#play">First match</a> · <a href="#voices">Meet the guests</a> · <a href="SUPPORT.md">Get help</a> · <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/latest">Latest release</a></p>
+<a href="#play">First match</a> · <a href="#maps">Maps &amp; modes</a> · <a href="#voices">Meet the guests</a> · <a href="SUPPORT.md">Get help</a> · <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/latest">Latest release</a></p>
 
-> **Before you download** — Windows x64, Among Us PC 7784 and Endless Host Roles 8.1.2. Private **Local → Classic** on **The Skeld** in Standard mode. [New to mods? Start here](#install).
+> **Before you download** — Windows x64, Among Us PC 7784 and Endless Host Roles 8.1.2. Host a private **Local → Classic** game. Try The Skeld in Standard mode first. [New to mods? Start here](#install).
 >
 > **Playing with friends?** Everyone needs to be on the same local network. We tested one host PC with bots. Playing with friends is still experimental.
 >
@@ -19,7 +19,7 @@
 
 Only three of you made it to game night? [Add seven bots](https://tierneyjunior.github.io/AmongUs-AI/?crew=3-7#preview) and you’re ready. Walk past Blue in Storage. A minute later, Blue says they were in MedBay. **Who else saw them?** Ask the room before you vote.
 
-- **Pick your crew.** Mix personalities and leave open seats for friends. Use **Share this lineup** in the [lobby planner](https://tierneyjunior.github.io/AmongUs-AI/#preview) to send friends your seat counts. You control the guest count from the game.
+- **Pick your crew.** Mix personalities and leave open seats for friends. Use **Share this lineup** in the [lobby planner](https://tierneyjunior.github.io/AmongUs-AI/#preview) to share the map, mode and seat counts. You control the guest count from the game.
 - **Watch the hallways.** Guests can take different routes, fix a sabotage or follow a lead after a vote.
 - **Challenge an alibi.** Everyone can jump in. Guests have their own memories and can bluff, get a detail wrong or spot a contradiction.
 
@@ -111,7 +111,7 @@ Nobody got ejected. Cyan died next. With three left, **Orange voted for Lime**. 
 
 A **mod** is an add-on for a game. **Endless Host Roles**, or EHR, adds roles and settings to Among Us. **EHR AI** adds computer players, also called bots. You host a private game and decide how many to invite. Leave seats open for friends or play on your own with up to 14 guests.
 
-**This build is for Windows x64, Among Us PC build 7784, EHR 8.1.2 and The Skeld in Standard mode.** Use **Local → Classic** only. Tell everyone there will be AI guests before they play. Public and Online matchmaking are unsupported.
+**This build is for Windows x64, Among Us PC build 7784, and EHR 8.1.2.** Use **Local → Classic** only. Tell everyone there will be AI guests before they play. Public and Online matchmaking are unsupported.
 
 <a id="install"></a>
 
@@ -135,7 +135,7 @@ Use a **copy** of your licensed game so you can go back easily. Windows saves an
 ### Add EHR AI to your working EHR copy
 
 1. Close Among Us. If upgrading from Cockpit, [move the old mod aside](SUPPORT.md#remove) first.
-2. Download [EHR-AI-1.0.0-Windows-x64.zip](https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip). Wait for it to finish, then right-click the ZIP and choose **Extract All**. The downloads called **Source code** are for programmers.
+2. Download [EHR-AI-1.1.0-Windows-x64.zip](https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.1.0/EHR-AI-1.1.0-Windows-x64.zip). Wait for it to finish, then right-click the ZIP and choose **Extract All**. The downloads called **Source code** are for programmers.
 3. Open the extracted folder. Copy **BepInEx** and **EHR-AI** into the same folder as **Among Us.exe**. Windows can merge the folders. If it asks to replace files, cancel and [check the installation](SUPPORT.md).
 4. Open **Among Us.exe** in that folder. Everything else happens in the game.
 
@@ -165,7 +165,9 @@ Your working game copy
 3. Choose **3**, press **Add & run** and wait for the three guests to join. You now have four players. Go **Back**, close Edit and press **Start**.
 4. Choose **Play Again** after a match. Open the helmet and choose **Last round** for a summary. **Model choices** shows how many guest votes and completed trips the model chose. When you’re done, open the helmet and choose **End crew → End session**. This removes the AI guests.
 
-**Missing helmet or “Lobby message waiting”?** Close Edit with the **X** and check the message in the lobby. If EHR asks to clear old logs, choose **No** to keep them. Open Edit again.
+**Missing helmet?** Look at the top of the left column, even when Game Modes is open. You can also try the lobby gear → [**General → EHR-AI**](docs/gear-entry.jpg). [Check the installation](SUPPORT.md#helmet) if both are missing.
+
+**“Lobby message waiting”?** Close Edit with the **X** and check the message in the lobby. If EHR asks to clear old logs, choose **No** to keep them. Open Edit again.
 
 <details>
 <summary><b>Show me where to click</b></summary>
@@ -204,6 +206,39 @@ Choose **Play Again → Edit → red helmet → Last round**. Here’s a match w
 | [![Last round shows confirmed guest actions and how many guests spoke](docs/last-round.jpg)](docs/last-round.jpg) | [![Model choices shows how many votes and completed trips the model chose](docs/model-choices.jpg)](docs/model-choices.jpg) |
 
 A guest can speak more than once. The number of trips counts destinations reached. The mod steers each step and handles urgent decisions while the model thinks.
+
+</details>
+
+<a id="maps"></a>
+
+## Where to next?
+
+Host **Local → Classic**. Open **Edit → Game Settings** to choose your map. Switch to **Game Modes** for the rules. Pick the [**red helmet**](docs/race-crew.jpg) to invite guests, then start the round as usual.
+
+| In the mood for… | Try this |
+| --- | --- |
+| Catching an impostor | **Standard**. Watch who leaves the room, then ask what they saw. |
+| A race | **Deathrace**. Follow the checkpoints in order. The wrong shortcut can end your run. |
+| A team game | **Capture the Flag**. Bring the other team’s flag back to your base. |
+| A party game | **Mingle**. Fill each room with exactly the number of players on the board. |
+| Trivia | **Quiz**. Walk into the room with your answer before time runs out. |
+
+The six built-in choices are **The Skeld, MIRA HQ, Polus, Dleks, The Airship and The Fungle**. The extra maps and side games are experimental. EHR decides which combinations are available. Some modes skip meetings and votes.
+
+**Already have Submerged or LevelImposter?** Use the same red helmet in a compatible game copy. Each map mod is optional and supplied separately. [See how to get started on a custom map](SUPPORT.md#custom-maps) or [check the results for all 18 modes](RELEASE.md#coverage).
+
+<details>
+<summary><strong>Seven meetings and one missing oxygen mask</strong> · See a full Submerged round</summary>
+
+Yellow found Brown near Ballast. Rose remembered seeing Brown in the lower hallway. Yellow remembered seeing Brown near Lower Central. With three players left, the vote tied.
+
+The impostor tried one last oxygen sabotage. Both crewmates grabbed masks. The impostor got stuck on the way to one. The crew won.
+
+| What they said | What they did |
+| --- | --- |
+| [![Yellow and Rose compare sightings of Brown](docs/ballast-chat.jpg)](docs/ballast-chat.jpg) | [![All 14 guests finished with 89 task actions, seven reports, 31 messages and 51 votes](docs/ballast-round.jpg)](docs/ballast-round.jpg) |
+
+This was a private test on a development build. Ten guests spoke. Qwen wrote the 31 messages and [chose 36 of 51 votes and 6 of 406 completed trips](docs/ballast-model.jpg). Most walking decisions in this busy match came from local rules.
 
 </details>
 

@@ -6,7 +6,7 @@ namespace EHR.LightweightTransport;
 [SupportedOSPlatform("windows")]
 internal sealed partial class PrivateMatchClient
 {
-    private sealed record Effect(Input Command, MatchView Before, uint Target, long Deadline);
+    private sealed record Effect(Input Command, MatchView Before, uint Target, long Deadline, long Sent = 0);
     private readonly List<Effect> waiting = [];
     private readonly HashSet<(string Kind, int Target)> uncertain = [];
     private Guid effectOwner;
@@ -40,6 +40,7 @@ internal sealed partial class PrivateMatchClient
         {
             Tasks = ProgressView(v), u.Judge, u.SelectMeeting, u.Pet, u.Sabotages,
             BusyScanner = reactorClue?.Side ?? -1,
+            SnowAim = SnowAim(v),
             Signals = u.Signals,
             Codes = codes,
             AbilityAt = abilityAt, AttackAt = attackAt, ChatAt = chatAt, VentAt = ventAt,
@@ -188,7 +189,13 @@ internal sealed partial class PrivateMatchClient
             bool muted = p.Role == "Silencer" && p.Role == old.Powers.Role && cmd.Target >= 0 &&
                 uses.Signals?.Signs.Any(s => s.Player == cmd.Target && s.Badge == "marked") == true &&
                 oldUses.Signals?.Signs.Any(s => s.Player == cmd.Target && s.Badge == "marked") == false;
-            switch (cmd.Kind)
+            if (old.Field?.Mode == "Snowdown" && cmd.Kind is "sabotage" or "pet" or "vanish")
+            {
+                if (v.Field?.Mode == "Snowdown" && v.Life == old.Life && v.Round == old.Round &&
+                    !v.Dead && p.Role == "SnowdownPlayer" && old.Powers.Role == p.Role)
+                    proof = old.Field.Cue?.Snow?.Receipt(cmd.Kind, v.Field.Cue?.Snow);
+            }
+            else switch (cmd.Kind)
             {
                 case "report": case "emergency":
                     if (v.Meeting != null && v.Reported == identity.Player &&
@@ -230,7 +237,27 @@ internal sealed partial class PrivateMatchClient
                     break;
                 case "double":
                 case "kill":
+                    if (old.Field?.Mode == "Deathrace")
+                    {
+                        if (v.Life == old.Life && v.Round == old.Round && !v.Dead && v.Field?.Mode == "Deathrace" &&
+                            old.Field.Cue?.Selection == 2 && v.Field.Cue is { Selection: >= 0 and not 2 })
+                            proof = "race-item-changed";
+                        break;
+                    }
                     if (uses.Murder > oldUses.Murder && uses.LastTarget == e.Target) proof = "death-observed";
+                    else if (cmd.Kind == "kill" && v.Field?.Mode == "HotPotato" &&
+                        old.Field?.Mode == "HotPotato" && old.Field.Cue is { Carrier: true, Selection: >= 0 } &&
+                        v.Field.Cue is { Carrier: false, Selection: 8 } && !v.Dead && old.Powers.Kill && !p.Kill &&
+                        v.Life == old.Life && v.Round == old.Round) proof = "potato-passed";
+                    else if (cmd.Kind == "kill" && v.Field?.Mode == "CaptureTheFlag" &&
+                        old.Field?.Mode == "CaptureTheFlag" && v.Life == old.Life && v.Round == old.Round &&
+                        oldUses.Tags >= 0 && uses.Tags > oldUses.Tags) proof = "own-tag";
+                    else if (cmd.Kind == "kill" && v.Field?.Mode is "BedWars" or "KingOfTheZones" &&
+                        old.Field?.Mode == v.Field.Mode && !v.Dead && v.Life == old.Life &&
+                        v.Round == old.Round && peer.OwnCooldownFeedback(e.Sent, now)) proof = "attack-button";
+                    else if (cmd.Kind == "kill" && v.Field?.Mode == "SoloPVP" &&
+                        old.Field?.Mode == "SoloPVP" && v.Life == old.Life && v.Round == old.Round &&
+                        peer.AttackFeedback(e.Target, e.Sent, now)) proof = "attack-button";
                     else if (abilityChange) proof = "own-resource";
                     else if (p.Cooldown >= .8 && old.Powers.Cooldown <= 0) proof = "attack-timer";
                     else if (uses.Signals != null && oldUses.Signals != null && cmd.Target >= 0 &&
@@ -238,7 +265,9 @@ internal sealed partial class PrivateMatchClient
                         mark != oldUses.Signals.Signs.FirstOrDefault(x => x.Player == cmd.Target)) proof = "visible-sign";
                     break;
                 case "sabotage":
-                    if (v.Alarms.Any(a => a.System == cmd.Target) && !old.Alarms.Any(a => a.System == cmd.Target))
+                    int activated = cmd.Target == 8 && old.Field is { Map: 6, Provider: "Submerged" } &&
+                        v.Field is { Map: 6, Provider: "Submerged" } ? Crisis.Oxygen : cmd.Target;
+                    if (v.Alarms.Any(a => a.System == activated) && !old.Alarms.Any(a => a.System == activated))
                         proof = "alarm-active";
                     else if (menu && p.Role == "Bargainer" && oldUses.Signals?.Cues.Contains("in-shop") == true)
                         proof = "own-display";
@@ -264,12 +293,38 @@ internal sealed partial class PrivateMatchClient
                     else if (abilityChange) proof = "own-resource";
                     break;
                 case "vanish": case "appear":
-                    if (p.Invisible != old.Powers.Invisible) proof = "visibility";
+                    if (cmd.Kind == "vanish" && old.Field?.Mode == "Deathrace")
+                    {
+                        if (v.Life == old.Life && v.Round == old.Round && !v.Dead && v.Field?.Mode == "Deathrace" &&
+                            old.Field.Cue is { Selection: >= 1 and <= 5 } item &&
+                            v.Field.Cue is { Selection: >= 0 } current && current.Selection != item.Selection)
+                            proof = "race-item-changed";
+                        break;
+                    }
+                    if (cmd.Kind == "vanish" && old.Field?.Mode == "TheMindGame")
+                    {
+                        if (v.Life == old.Life && v.Round == old.Round && v.Field?.Mode == "TheMindGame" &&
+                            MindTurn.Changed(old.Field.Cue, v.Field.Cue))
+                            proof = old.Field.Cue!.Mind!.Kind == "bid" ? "bid-changed" : "pick-changed";
+                        break;
+                    }
+                    if (cmd.Kind == "vanish" && v.Field is { Mode: "CaptureTheFlag", Cue.Carrier: true } &&
+                        old.Field is { Mode: "CaptureTheFlag", Cue.Carrier: false } &&
+                        v.Life == old.Life && v.Round == old.Round) proof = "carrying-flag";
+                    else if (p.Invisible != old.Powers.Invisible) proof = "visibility";
                     else if (muted) proof = "visible-sign";
                     else if (menu) proof = "own-display";
                     else if (abilityChange) proof = "own-resource";
                     break;
                 case "pet":
+                    if (old.Field?.Mode == "BedWars")
+                    {
+                        int bed = ModeCue.BedAt(old.Field, old.X, old.Y);
+                        if (v.Life == old.Life && v.Round == old.Round && !v.Dead && bed >= 116 &&
+                            v.Field?.Mode == "BedWars" && v.Field.Cue?.Selection == bed - 114)
+                            proof = "bed-fell-nearby";
+                        break;
+                    }
                     if (e.Target != 0 && uses.Murder > oldUses.Murder && uses.LastTarget == e.Target)
                         proof = "death-observed";
                     else if (WorkshopChanged("produced-")) proof = "workshop-output";
@@ -287,12 +342,16 @@ internal sealed partial class PrivateMatchClient
             if (proof != null)
             {
                 string kind = proof == "death-observed" ? "kill" : cmd.Kind is "kill" or "double" ?
-                    proof == "attack-timer" ? "attack" : "target-ability" :
+                    proof is "attack-timer" or "attack-button" or "own-tag" ? "attack" : "target-ability" :
                     proof == "trail-recorded" ? "investigation" :
                     cmd.Kind == "sabotage" && proof != "alarm-active" ? "role-ability" :
                     proof == "workshop-output" ? "production" : cmd.Kind;
                 if (kind == "kill" && p.Options.Kill > 0)
                     attackAt = Math.Max(attackAt, Later(now, p.Options.Kill));
+                // EHR sends a doubled button time for its directed shield.
+                // This records the button refresh only, never a kill.
+                if (proof is "attack-button" or "own-tag" && p.Options.Kill > 0)
+                    attackAt = Math.Max(attackAt, Later(now, p.Options.Kill * .5f));
                 ResultFor(cmd.Id, kind, "confirmed", proof);
                 waiting.Remove(e);
             }
@@ -398,6 +457,70 @@ internal sealed partial class PrivateMatchClient
         return range >= 1 && dx * x + dy * y >= .995f * range && Math.Abs(x * dy - y * dx) < .49f;
     }
 
+    internal static bool RaceButton(string kind, int? issued, int? displayed) =>
+        issued == displayed && (kind == "kill" && issued == 2 || kind == "vanish" && issued is 1 or 3 or 4 or 5);
+
+    internal static bool MovingButton(string? mode, string kind, long age, string journey) =>
+        age is >= 0 and <= 150 && journey is "follow" or "roam" &&
+        (kind == "kill" && mode is "HideAndSeek" or "SoloPVP" or "FFA" or "BedWars" or
+            "DoomTag" or "HotPotato" or "CaptureTheFlag" or "KingOfTheZones" or "Deathrace" or "Speedrun" ||
+         kind == "vanish" && (mode == "Snowdown" ||
+                              mode == "Deathrace" && journey == "roam"));
+
+    internal static bool Facing(float x, float y, float dx, float dy)
+    {
+        float length = dx * dx + dy * dy;
+        float forward = x * dx + y * dy;
+        return length is > .01f and <= 16f && forward > 0 &&
+            forward * forward >= .72f * length * (x * x + y * y);
+    }
+
+    // The snowball starts at the player's current location. It can
+    // touch a passing rival immediately. Beyond that small radius, aim
+    // with the direction of the active stride and require a clear view.
+    internal static bool ThrowLane(Encounter? aim, float x, float y, float dx, float dy) =>
+        aim is { Visible: true, Targetable: true, Ally: false, Control: > 0, Distance: >= 0 and <= 4 } &&
+        ((aim.Distance <= .85f && (aim.X - x) * (aim.X - x) + (aim.Y - y) * (aim.Y - y) <= .85f * .85f) ||
+            ((dx != 0 || dy != 0) && Facing(dx, dy, aim.X - x, aim.Y - y)));
+
+    private int SnowAim(MatchView v)
+    {
+        if (v.Field is not { Mode: "Snowdown", Cue.Snow: { Shop: 0, Balls: > 0 } } ||
+            v.Dead || v.InVent || v.Meeting != null || v.Walk == null) return -1;
+        float dx = 0, dy = 0;
+        if (flight is { } step)
+        {
+            var direction = EHR.LightweightPeer.PeerCodec.WalkDirection(step.Heading, step.Across);
+            dx = direction.X;
+            dy = direction.Y;
+        }
+        else if (confirmedMoves == 0) return -1;
+        int best = -1;
+        float nearest = float.MaxValue;
+        foreach (var q in v.Nearby)
+        {
+            if (q.Id < 0 || q.Id == v.Actor.Player || q.Distance >= nearest ||
+                uncertain.Contains(("vanish", q.Id)) || !ThrowLane(q, v.X, v.Y, dx, dy)) continue;
+            best = q.Id;
+            nearest = q.Distance;
+        }
+        return best;
+    }
+
+    private bool CanPressOnRun(Input cmd, MatchView v, long now)
+    {
+        // A mobile player's attack button works while running. Only a
+        // fresh view of the current stride qualifies. All targeting, range,
+        // actor, team and cooldown tests still run at the point of use.
+        if (flight is not { } step || v.Walk == null || route is not { Riding: null } run ||
+            step.Action != run.Request.Id || run.Request.Grant.Life != v.Life ||
+            run.Request.Grant.Round != v.Round || v.Field?.Mode != cmd.Grant.Snapshot.Field?.Mode ||
+            !MovingButton(v.Field?.Mode, cmd.Kind, now - v.Tick, run.Request.Kind))
+            return false;
+        if (cmd.Kind == "kill" || v.Field?.Mode == "Deathrace") return true;
+        return cmd.Target >= 0 && cmd.Target == SnowAim(v);
+    }
+
     private void ActionInput(Input cmd, MatchView v, long now, ref bool handled, ref Send? send)
     {
         if (now < nextInput || second != null || v.Uses is not { } u || v.Powers is not { } p ||
@@ -454,9 +577,30 @@ internal sealed partial class PrivateMatchClient
         else if (v.Phase == (int)RoomPhase.Playing && peer.Meeting == 0)
         {
             if (!v.Dead && p.Modifiers.Contains("Sleep") && v.Alarms.Any(a => a.System == 7)) return;
-            bool free = !v.InVent && !p.Immobile && flight == null;
+            bool free = !v.InVent && !p.Immobile && (flight == null || CanPressOnRun(cmd, v, now));
             bool ability = free && p.AbilityReady && abilityAt <= now && !v.Dead;
             var target = Resolve(cmd, v);
+            if ((v.Field?.Mode == "Snowdown" || cmd.Grant.Snapshot.Field?.Mode == "Snowdown") &&
+                cmd.Kind is "vanish" or "kill" or "double" or "sabotage" or "pet")
+            {
+                if (v.Dead || p.Role != "SnowdownPlayer" ||
+                    v.Field is not { Mode: "Snowdown", Cue.Snow: { } hand } ||
+                    cmd.Grant.Snapshot.Field is not { Mode: "Snowdown", Cue.Snow: { } issued } ||
+                    !hand.Ready(cmd.Kind, issued, cmd.Target) ||
+                    waiting.Any(e => e.Command.Kind is "sabotage" or "pet" or "vanish")) return;
+                if (cmd.Kind == "vanish" && hand.Shop == 0)
+                {
+                    if (target is not { Ally: false } || target.Id != SnowAim(v)) return;
+                }
+                else if (!free || flight != null) return;
+            }
+            if (cmd.Kind == "pet" && (v.Field?.Mode == "BedWars" || cmd.Grant.Snapshot.Field?.Mode == "BedWars"))
+            {
+                var origin = cmd.Grant.Snapshot;
+                int bed = ModeCue.BedAt(origin.Field, origin.X, origin.Y);
+                if (cmd.Target != -1 || p.Role != "BedWarsPlayer" || bed < 116 ||
+                    ModeCue.BedAt(v.Field, v.X, v.Y) != bed) return;
+            }
             if (p.Role == "Silencer" && cmd.Kind is "shift" or "vanish" &&
                 (target == null || target.Ally || HoldAttack(v, cmd.Target) ||
                  HoldAttack(cmd.Grant.Snapshot, cmd.Target) ||
@@ -488,6 +632,8 @@ internal sealed partial class PrivateMatchClient
                     message = peer.Report(255);
                     break;
                 case "kill": case "double":
+                    if (v.Field?.Mode == "Deathrace" && (cmd.Grant.Snapshot.Field?.Mode != "Deathrace" ||
+                        !RaceButton(cmd.Kind, cmd.Grant.Snapshot.Field.Cue?.Selection, v.Field.Cue?.Selection))) return;
                     if (!free || v.Dead || !p.Kill || p.Cooldown > 0 || now < attackAt || target == null ||
                         u.Signals is not { Blocked: false } signals || u.ArmedTarget >= 0 ||
                         cmd.Number != (target.Ally ? 1 : 0) ||
@@ -520,8 +666,10 @@ internal sealed partial class PrivateMatchClient
                     message = peer.CheckTarget(control, true);
                     abilityAt = Later(now, p.Options.Protect, 2);
                     break;
-                case "sabotage" when !v.InVent && p.Sabotage && v.CanSabotage && cmd.Target is 3 or 7 or 8 or 14 &&
-                    (u.Sabotages & (1 << cmd.Target)) != 0 && v.Alarms.Length == 0:
+                case "sabotage" when !v.InVent && p.Sabotage && v.CanSabotage && cmd.Target is 3 or 7 or 8 or 14 or 21 or 57 or 58 &&
+                    (u.Sabotages & (1L << cmd.Target)) != 0 && v.Alarms.Length == 0 &&
+                    (cmd.Target < 57 || v.Field is { } ship && (ship.Systems & (1L << cmd.Target)) != 0 &&
+                        cmd.Grant.Snapshot.Field?.Map == ship.Map && cmd.Grant.Snapshot.Field.Provider == ship.Provider):
                     message = peer.SystemUse(17, cmd.Target);
                     break;
                 case "vent" when free && p.Vent && !v.Dead && (p.Basis != "Engineer" || now >= ventAt) &&
@@ -559,6 +707,14 @@ internal sealed partial class PrivateMatchClient
                     abilityAt = Later(now, p.Options.Shift, 1);
                     break;
                 case "vanish" when ability && p.Basis == "Phantom" && !p.Invisible:
+                    if (v.Field?.Mode == "Deathrace" &&
+                        (cmd.Grant.Snapshot.Field?.Mode != "Deathrace" ||
+                         !RaceButton(cmd.Kind, cmd.Grant.Snapshot.Field.Cue?.Selection, v.Field.Cue?.Selection))) return;
+                    if (v.Field?.Mode == "TheMindGame" &&
+                        (cmd.Grant.Snapshot.Field is not { Mode: "TheMindGame", Cue: { } issuedChoice } ||
+                         v.Field.Cue is not { Mind.Kind: "pick" or "bid", Selection: >= 0 } currentChoice ||
+                         issuedChoice.Mind != currentChoice.Mind ||
+                         issuedChoice.Selection != currentChoice.Selection)) return;
                     message = peer.CheckCloak(p.Options.PhantomDuration, false);
                     abilityAt = Later(now, p.Options.Phantom);
                     break;
@@ -582,7 +738,7 @@ internal sealed partial class PrivateMatchClient
         nextInput = now + 160;
         long timeout = cmd.Kind is "report" or "emergency" ? 16000 : cmd.Kind == "vote" ? 7000 :
             p.Role == "Sniper" && cmd.Kind is "vanish" or "pet" ? 9500 : 4300;
-        waiting.Add(new(cmd, v, control, now + timeout));
+        waiting.Add(new(cmd, v, control, now + timeout, now));
         ResultFor(cmd.Id, cmd.Kind, "sent");
         send = new(message);
     }

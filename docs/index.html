@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EHR AI • Among Us with up to 14 AI guests</title>
-<meta name="description" content="Play Among Us solo or with friends. Invite up to 14 AI guests to your private Local game on The Skeld. A free Windows mod for Endless Host Roles.">
+<meta name="description" content="Play Among Us solo or with friends. Invite up to 14 AI guests to your private Local game. Try different maps and game modes with a free Windows mod for Endless Host Roles.">
 <link rel="canonical" href="https://tierneyjunior.github.io/AmongUs-AI/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Among Us with AI guests · EHR AI 1.0">
+<meta property="og:title" content="Among Us with AI guests · EHR AI 1.1">
 <meta property="og:description" content="Fill the ship. Trust no one. Play solo or with friends and up to 14 AI guests.">
 <meta property="og:url" content="https://tierneyjunior.github.io/AmongUs-AI/">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,6 +18,10 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 12%,#193851,transparent 43%),#080f1d;color:#edf8ff;font:17px/1.55 system-ui,sans-serif}
 main,nav,footer{width:min(1130px,90%);margin:auto}nav,nav a,header,aside,.links{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav{padding:20px 0;justify-content:space-between;border-bottom:1px solid #ffffff23}
 nav>a:first-child{font-weight:900;color:white;letter-spacing:.06em}a{color:#76eed7;text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,button:focus-visible{outline:3px solid #ffd87a}
+.course{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:30px;align-items:center;margin-top:44px;padding:30px 0;border-block:1px solid #ffffff23}
+.course h2{margin-block:10px}.course figure{margin:0}.course img{display:block;border-radius:12px;width:100%;height:auto}.course figcaption{font-size:.93em;color:#c1d4e9;margin-top:12px}
+.choices{display:flex;gap:12px;flex-wrap:wrap}.choices label{flex:1 1 192px;min-width:0;font-weight:700}.choices select{display:block;width:100%;padding:10px 8px;font:inherit;margin-top:6px;background:#172d47;color:white;border:1px solid #6386a4;border-radius:8px}
+.choices select:focus-visible{outline:3px solid #ffd87a}#mode-title{color:#ffda93;margin-bottom:0}#mode-proof{color:#c8e8f5}.course [role=status] p{margin:8px 0}
 header{padding:52px 0 48px}header div:first-child{flex:1 1 365px}header .poster{width:52%;margin:0} .poster img{display:block;width:100%;height:auto}
 .clip{display:block;width:min(100%,760px);margin:26px auto 0;border:5px solid #202638;border-radius:16px}
 .film{margin-top:35px}.film summary{font-size:20px;cursor:pointer;color:#8df1d6}
@@ -169,18 +173,33 @@ radial-gradient(circle at 88% 6%,#fff 0 1px,transparent 2px)}
 @media(max-width:840px){.try{grid-template-columns:1fr;gap:26px}.try figure{max-width:600px;margin-inline:auto}}
 </style></noscript>
 </head><body>
-<nav><a href="./index.html" aria-label="EHR AI home"><img width="55" height="55" alt="" src="EHR-AI.png"><span>EHR AI</span></a><div class="links" style="margin:0"><a href="#play">First game</a><a href="#preview">Try a lobby</a><a href="https://github.com/TierneyJunior/AmongUs-AI">GitHub ↗</a></div></nav>
-<main><header><div><small class="stub">EHR AI &nbsp;1.0.0 <b>WINDOWS x64</b></small>
+<nav><a href="./index.html" aria-label="EHR AI home"><img width="55" height="55" alt="" src="EHR-AI.png"><span>EHR AI</span></a><div class="links" style="margin:0"><a href="#play">First game</a><a href="#preview">Try a lobby</a><a href="#maps">Maps &amp; modes</a><a href="https://github.com/TierneyJunior/AmongUs-AI">GitHub ↗</a></div></nav>
+<main><header><div><small class="stub">EHR AI &nbsp;1.1.0 <b>WINDOWS x64</b></small>
 <h1>Fill the ship.<br> <em>Trust no one.</em></h1>
 <p>Play Among Us solo or with friends on the same local network. Add up to <strong>14 AI guests</strong> to your private lobby. In our game, two guests claimed they fixed the lights. <a href="#alibi">Who would you believe?</a></p>
-<div class="links"><a class="cta" aria-describedby="requirements" href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip"><span aria-hidden="true">↓</span>Download for Windows</a><a href="#play">Install guide</a></div>
-<p id="requirements"><b>Free mod · 2 GB</b> for Local Classic on The Skeld.<br>Requires <b>Among Us PC 7784</b> and <b>EHR 8.1.2</b>.<br><a href="https://github.com/TierneyJunior/AmongUs-AI/blob/main/SUPPORT.md#versions">Where do I find my versions?</a></p></div>
+<div class="links"><a class="cta" aria-describedby="requirements" href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.1.0/EHR-AI-1.1.0-Windows-x64.zip"><span aria-hidden="true">↓</span>Download for Windows</a><a href="#play">Install guide</a></div>
+<p id="requirements"><b>Free mod · 2 GB</b> for private Local Classic games.<br>Requires <b>Among Us PC 7784</b> and <b>EHR 8.1.2</b>.<br><a href="https://github.com/TierneyJunior/AmongUs-AI/blob/main/SUPPORT.md#versions">Where do I find my versions?</a></p></div>
 <figure class="poster"><img src="crew-wanted.png" width="1200" height="800" alt="Crew wanted! Up to 14 AI guests. Play Local Classic on The Skeld.">
 <a class="guide" href="#play" aria-label="How to play"></a>
 <a class="repo" href="https://github.com/TierneyJunior/AmongUs-AI" aria-label="EHR AI on GitHub"></a>
 </figure></header>
 <details class="film"><summary>Watch the guests in action · 21 seconds of earlier gameplay</summary>
 <video class="clip" controls playsinline preload="none" poster="room.jpg" src="Orbital.mp4" aria-label="Silent footage of AI guests joining, walking and discussing a report"></video></details>
+<div class="course" id="maps">
+<div>
+<small>NEW IN 1.1</small>
+<h2>What are we <em>playing?</em></h2>
+<p>Choose a map and a game for tonight. Check what the guests can do and which combinations we’ve tried.</p>
+<div id="match-pick" hidden>
+<div class="choices"><label>Map<select id="ship-select"></select></label><label>Game mode<select id="mode-select"></select></label></div>
+<div role="status" aria-atomic="true"><h3 id="mode-title"></h3><p id="mode-rule"></p><p id="mode-proof"></p></div>
+<a id="mode-plan" href="#preview">Choose who’s playing →</a>
+</div>
+<p><a href="https://github.com/TierneyJunior/AmongUs-AI/blob/v1.1.0/RELEASE.md#coverage">All 18 modes &amp; limits →</a></p>
+</div>
+<figure><a href="race-crew.jpg"><img loading="lazy" width="1002" height="657" src="race-crew.jpg" alt="Seven guests ready for Deathrace with the helmet menu open."></a>
+<figcaption>Choose the map and game mode in Edit. Use the helmet beside Game Settings to invite guests. <a href="gear-entry.jpg">You can also use the lobby gear.</a></figcaption></figure>
+</div>
 <h2>Where were you when the lights went out?</h2><section aria-label="Gameplay screenshots">
 <figure><a class="zoom" href="room.jpg"><img loading="lazy" width="1152" height="720" src="room.jpg" alt="Local lobby with AI guests"></a><figcaption><h3>Bring your friends</h3><p>Three of you tonight? Add seven AI guests for a ten-player game. Save a seat for anyone running late.</p></figcaption></figure>
 <figure><a class="zoom" href="play.jpg"><img loading="lazy" width="1152" height="720" src="play.jpg" alt="Guests moving through Cafeteria"></a><figcaption><h3>Watch your back</h3><p>Guests do tasks, fix sabotages and report bodies. Keep an eye on who takes the long way back.</p></figcaption></figure>
@@ -228,11 +247,12 @@ radial-gradient(circle at 88% 6%,#fff 0 1px,transparent 2px)}
 <output id="count" for="people bots" aria-live="polite" aria-atomic="true"><span id="people-total">1 human</span> · <span id="bot-total">3 AI guests</span> · <span id="free-total">11 seats free</span></output>
 <label for="people">People including you <input type="range" id="people" min="1" max="15" value="1"></label>
 <label for="bots">AI guests <input type="range" id="bots" min="0" max="14" value="3"></label>
+<p><a href="#maps" id="plan-match">Standard • The Skeld</a> · <a href="#maps">Change game</a></p>
 <p id="suggest">Leave space for friends or use Max in the lobby to fill every free seat.</p>
 <a href="#play" id="plan-game">Set up this 4-player game →</a>
 <details class="share-lineup" id="share-lineup" hidden>
 <summary>Share this lineup</summary>
-<p>Send this plan to a friend. It shares only the seat counts. You’ll still need to host the game in Among Us.</p>
+<p>Share the map, mode and seat counts with friends. You still host the game in Among Us.</p>
 <div><input type="text" id="lineup-url" readonly aria-label="Link to this lineup" spellcheck="false"><button type="button" id="copy-lineup">Copy link</button></div>
 <span role="status" id="copy-status"></span></details>
 </div>
@@ -261,9 +281,9 @@ radial-gradient(circle at 88% 6%,#fff 0 1px,transparent 2px)}
 <p>New to mods? The <a href="https://github.com/TierneyJunior/AmongUs-AI#install">beginner’s guide</a> starts from a normal game installation. If you’re upgrading, <a href="https://github.com/TierneyJunior/AmongUs-AI/blob/main/SUPPORT.md#remove">move the old mod aside first</a>.</p>
 <ol>
 <li>Use a backed-up copy of licensed Among Us PC 7784 with <a href="https://github.com/Gurge44/EndlessHostRoles/releases/tag/v8.1.2">Endless Host Roles 8.1.2</a>. <a href="crew-ticket.jpg">Check both version numbers</a> on the main menu, then close the game.</li>
-<li>Right-click the <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip">Windows ZIP</a> and choose <b>Extract All</b>. Copy both <b>BepInEx</b> and <b>EHR-AI</b> beside <b>Among Us.exe</b>. Stop if Windows asks to replace files.</li>
+<li>Right-click the <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.1.0/EHR-AI-1.1.0-Windows-x64.zip">Windows ZIP</a> and choose <b>Extract All</b>. Copy both <b>BepInEx</b> and <b>EHR-AI</b> beside <b>Among Us.exe</b>. Stop if Windows asks to replace files.</li>
 <li>Launch the game. For a reminder, press the yellow <b>EHR AI</b> ticket on the left, then <b>How to play</b>. Press the minus button or <b>Play</b> to put the paper away.</li>
-<li>Host <b>Local → Classic → The Skeld</b> in Standard mode. Enable one Impostor. Tell your friends about the bots.</li>
+<li>Host <b>Local → Classic</b>. <span id="match-how">Choose The Skeld and Standard. Enable one Impostor.</span> <a href="#maps">Change game</a> · Tell your friends about the bots.</li>
 <li id="add-step"><span id="capacity-tip"></span>Open <b>Edit → red helmet → Start built-in AI</b>. Choose <b id="add-how">3 → Add &amp; run</b>. <span id="start-how">When all 4 players are in, close Edit and press Start.</span></li>
 <li id="no-ai" hidden>This lineup has no AI guests. You can skip the mod and play with friends, or <a href="#preview">make room for a guest</a>.</li>
 </ol>
@@ -298,12 +318,13 @@ radial-gradient(circle at 88% 6%,#fff 0 1px,transparent 2px)}
 <tr><th scope="row">1</th><td style="--share:57.1%">8</td><td style="--share:100.0%">14</td><td style="--share:0.0%">0</td></tr>
 </tbody><tfoot><tr><th scope="row">Total</th><td>8</td><td>14</td><td>0</td></tr></tfoot></table>
 <p>Qwen wrote the messages. The Qwen column counts votes it chose. Other votes include the local decisions a guest can use when time runs out. Results depend on your PC and game settings.</p>
-<a href="https://github.com/TierneyJunior/AmongUs-AI/blob/v1.0.0/RELEASE.md">Read the full test results →</a>
+<a href="https://github.com/TierneyJunior/AmongUs-AI/blob/v1.1.0/RELEASE.md">Read the full test results →</a>
 </div></details>
 <div class="try">
 <figure><a href="full-house.jpg"><img loading="lazy" width="1154" height="752" src="full-house.jpg" alt="A full lobby on The Skeld after the match. An AI guest says Game was epic, dude."></a>
 <figcaption>All 14 AI guests came back for a rematch in an earlier 1.0 test. Cyan had something to say.</figcaption></figure>
-<div><h2>Got your alibi?</h2><a class="cta" aria-describedby="requirements" href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.0.0/EHR-AI-1.0.0-Windows-x64.zip"><span aria-hidden="true">↓</span>Download for Windows</a><p>Windows x64 · About 2 GB · <a href="#play">First game guide ↑</a></p></div></div>
+<div><h2>Got your alibi?</h2><a class="cta" aria-describedby="requirements" href="https://github.com/TierneyJunior/AmongUs-AI/releases/download/v1.1.0/EHR-AI-1.1.0-Windows-x64.zip"><span aria-hidden="true">↓</span>Download for Windows</a><p>Windows x64 · About 2 GB · <a href="#play">First game guide ↑</a></p></div></div>
+<script src="modes.js"></script>
 <script src="planner.js"></script>
 </main><footer>Created by <a href="https://github.com/TierneyJunior">TierneyJunior</a> · <a href="https://github.com/TierneyJunior/AmongUs-AI/releases/latest">Latest release</a> · Private Local games only · <a href="https://github.com/TierneyJunior/AmongUs-AI/issues">Report a problem</a>
 <p>This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.</p></footer></body></html>

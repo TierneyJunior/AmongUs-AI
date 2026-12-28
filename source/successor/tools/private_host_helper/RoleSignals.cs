@@ -101,7 +101,7 @@ public sealed partial class PrivateHostPlugin
                     if (Word.IsMatch(s) && s != other.DefaultOutfit.PlayerName &&
                         (s.Contains('_') || s != E.Utils.GetRoleName(E.CustomRoles.Crewmate))) clue = s;
                 }
-            if (powers.Role is "BountyHunter" or "HeadHunter" or "Postman" or "Bargainer" or "Rogue" or
+            if (powers.Role is "DoomTagPlayer" or "BountyHunter" or "HeadHunter" or "Postman" or "Bargainer" or "Rogue" or
                 "SoulHunter" or "Quarry" or "EvilTracker" or "Innocent" or "QuizMaster")
             {
                 string name = other.DefaultOutfit.PlayerName;
@@ -312,6 +312,8 @@ public sealed partial class PrivateHostPlugin
             bool blocked = Access.Blocked(p);
             var panel = ObserveInstrument(room, registration, p, powers, nearby, blocked, done);
             bool petButton = Access.PetSkill(state.MainRole) ||
+                powers.Pet && field?.Mode == "Snowdown" && powers.Role == "SnowdownPlayer" ||
+                powers.Pet && field?.Mode == "BedWars" && powers.Role == "BedWarsPlayer" ||
                 powers.Pet && powers.Role is "Wizard" or "Empress" or "Chemist" && (OwnHooks(state) & 2) != 0;
             return new RoleSignals(OwnHooks(state), Access.PetAttack(p), petButton,
                 Access.VoteSelector(state.MainRole), blocked, text.Contains('♤'), done, total, lastCues,

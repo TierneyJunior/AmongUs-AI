@@ -23,6 +23,7 @@ internal sealed class ReplayDatagrams : IClientDatagramTransport
     private int closed;
     public int ApplicationSends { get; private set; }
     public int ReadySends { get; private set; }
+    public int BoardingSends { get; private set; }
     public int HelloSends { get; private set; }
     public int SceneSends { get; private set; }
     public int JoinSends { get; private set; }
@@ -102,11 +103,18 @@ internal sealed class ReplayDatagrams : IClientDatagramTransport
                 OfferBody(ReplayWire.PrivateFrame(ReplayWire.Start()));
                 OfferBody(ReplayWire.PrivateFrame(ReplayWire.Ship(false)));
             }
+            else if (scenario == "private-match" && command.SequenceEqual(ReplayWire.ExpectedBoarding()))
+                ++BoardingSends;
             else if (scenario == "private-match" && command.SequenceEqual(ReplayWire.ExpectedLobbyChat()))
                 ++LobbyChatSends;
             else if (command.SequenceEqual(PeerCodec.Ready(game, self)))
             {
                 ++ReadySends;
+                if (scenario == "private-match")
+                {
+                    OfferBody(ReplayWire.PrivateObject(80, 254));
+                    OfferBody(ReplayWire.PrivateObject(83, player));
+                }
                 OfferBody(ReplayWire.PrivateReset(self));
                 OfferBody(ReplayWire.PrivateFrame(ReplayWire.AfterReady(player)));
             }
@@ -256,12 +264,25 @@ internal static class ReplayWire
         w.Write(LanAdmissionProfile.GameCode); Packed(w,self);
         w.Write(Frame(2,p => { Packed(p,400); p.Write((byte)13); Text(p, new string('x', 1154)); }));
     });
+    // Two server-owned scene props. The second displays this guest's
+    // player number and must not replace its real control or transform.
+    internal static byte[] PrivateObject(int first, int display) => PrivateFrame(Data(Frame(4, w =>
+    {
+        Packed(w, 4); Packed(w, -2); w.Write((byte)0); Packed(w, 3);
+        Packed(w, first); w.Write(Frame(1, p => { p.Write((byte)0); p.Write((byte)display); }));
+        Packed(w, first + 1); w.Write(Frame(1, _ => {}));
+        Packed(w, first + 2); w.Write(Frame(1, p => p.Write(new byte[6])));
+    })));
     internal static byte[] PrivateReset(int self) => Frame(6,w =>
     {
         w.Write(LanAdmissionProfile.GameCode); Packed(w,self);
         w.Write(Frame(2,p => { Packed(p,300); p.Write((byte)12); Packed(p,300); p.Write(4); }));
     });
     internal const string VoiceFixture = "Test lobby message 31.";
+    internal static byte[] ExpectedBoarding() => PrivateFrame(Data(Frame(2, w =>
+    {
+        Packed(w, 800); w.Write((byte)35); w.Write((byte)143); Packed(w, 300); w.Write((byte)0);
+    })));
     internal static byte[] ExpectedLobbyChat() => Frame(5, w =>
     {
         w.Write(LanAdmissionProfile.GameCode);

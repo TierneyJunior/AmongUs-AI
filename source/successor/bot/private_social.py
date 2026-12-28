@@ -11,7 +11,8 @@ from meeting_ai import choice_has_observed_support
 from social_reasoning import public_meeting
 from private_language import LanguageDesk
 from private_memory import ALARM_TOPIC, COLORS, HANDLE, SHORT, PersonalMemory, room_text
-from private_destinations import JUNCTIONS, PASSAGES, nearby_passage
+import private_maps as maps
+from private_destinations import JUNCTIONS, nearby_passage
 from private_deliberation import Deliberation
 from private_voice import ROLE_TEXT
 
@@ -62,10 +63,31 @@ _OTHER_PLACE = re.compile(
     r"said|told|saying|claim(?:ed|ing)?|heard|saw|watching|says)\b", re.I)
 
 
-def location(text):
+def map_vocabulary(field):
+    """One round's public room names, independent of other notebooks."""
+    if not field or field.get('skeld'):
+        return PLACES, PLACE, frozenset(ROOMS[1:])
+    names = [maps.label(p) for p in field.get('places', ()) if 64 <= p['id'] < 104]
+    names = [s for s in names if re.fullmatch(r'[A-Za-z][A-Za-z0-9 ]{0,47}', s)]
+    # A shared label can't identify which panel or end of a hall they meant.
+    counts = Counter(s.lower() for s in names)
+    singles = {s.lower(): s for s in names if counts[s.lower()] == 1}
+    specific = frozenset(s for s in singles.values() if s not in ('Hallway', 'Outside'))
+    for short, full in {**SHORT, 'comms': 'Communications', 'comm': 'Communications',
+                        'med bay': 'MedBay', 'specimen': 'Specimen Room'}.items():
+        if full in specific and short not in counts:
+            singles[short] = full
+    # Don't reinterpret "upper" on a two-deck ship as Upper Engine.
+    singles.setdefault('hallway', 'the hall')
+    singles.setdefault('the hall', 'the hall')
+    pattern = re.compile(r'\b(?:' + '|'.join(map(re.escape, sorted(singles, key=len, reverse=True))) + r')\b', re.I)
+    return singles, pattern, specific
+
+
+def location(text, places=PLACES, pattern=PLACE):
     """A quoted room or a later sighting is not the speaker's own alibi."""
     text = room_text(text)
-    first = PLACE.search(text)
+    first = pattern.search(text)
     if not first:
         return '', False
     for sentence in re.split(r'[.!?]', text):
@@ -82,13 +104,13 @@ def location(text):
         # "I was at Admin, heading for Storage" supports only the first
         # part. "I'm heading for Storage" is not an alibi at all.
         tail = _OTHER_PLACE.split(tail, maxsplit=1)[0]
-        rooms = PLACE.findall(tail)
+        rooms = pattern.findall(tail)
         if not rooms:
             continue
         if re.search(r'\b(?:towards?|to|then|ended up|and was|and went)\b', tail) and len(rooms) > 1:
-            return PLACES[rooms[-1].lower()], True
-        return PLACES[rooms[0].lower()], True
-    return PLACES[first[0].lower()], False
+            return places[rooms[-1].lower()], True
+        return places[rooms[0].lower()], True
+    return places[first[0].lower()], False
 
 
 @dataclass(frozen=True)
@@ -131,6 +153,23 @@ def room_name(area):
     return ALIASES.get(area, area if area in ROOMS else 'the hall')
 
 
+def sighting_room(v, marker, fallback):
+    """Use the visible spot across a doorway, independent of my side of it."""
+    place = marker.get('place')
+    field = v.get('field')
+    if type(place) is not int or place < 0 or not field:
+        return fallback
+    if place == 0:
+        if field.get('skeld'):
+            return nearby_passage(marker.get('x'), marker.get('y'))
+        return maps.current_room(dict(field=field, area='Hallway', y=marker['y'])) or fallback
+    if 64 <= place < 104:
+        point = next((p for p in field['places'] if p['id'] == place), None)
+        if point:
+            return room_name(point['name']) if field.get('skeld') else maps.label(point)
+    return fallback
+
+
 def tokens(text):
     return set(re.findall(r'[a-z0-9]+', text.lower()))
 
@@ -140,6 +179,8 @@ class Notebook:
     def __init__(self, key):
         self.key = key
         self.memory = PersonalMemory()
+        self.field = None
+        self.places, self.pattern, self.specific = map_vocabulary(None)
         self.rooms = deque(maxlen=14)
         self.seen: dict[int, Seen] = {}
         self.claims = deque(maxlen=48)
@@ -275,13 +316,16 @@ class Notebook:
         self.last_tick = tick
         alarms = {a['system'] for a in v.get('alarms', ())}
         for system in sorted(alarms - self.active_alarms):
-            self.last_alarm = {3: 'reactor', 7: 'electrical', 8: 'lifesupp', 14: 'comms'}.get(system, '')
+            self.last_alarm = {3: 'reactor', 21: 'seismic', 7: 'electrical', 8: 'lifesupp', 14: 'comms', 57: 'mushroom mixup', 58: 'avert crash'}.get(system, '')
             self.alarm_count += 1
         self.active_alarms = alarms
-        room = room_name(v['area'])
-        if v['area'] == 'Hallway':
+        if self.field is None and v.get('field'):
+            self.field = v['field']
+            self.places, self.pattern, self.specific = map_vocabulary(self.field)
+        room = maps.current_room(v) or room_name(v['area'])
+        if v['area'] == 'Hallway' and not maps.dynamic(v):
             room = nearby_passage(v.get('x'), v.get('y'))
-        self.memory.observe(v, room, color)
+        self.memory.observe(v, room, color, sighting_room)
         # A visit is independent of accepting an invitation. Keep at most
         # one, only after entering that room. Remember a visible suit,
         # never an identity inferred from the meeting roster.
@@ -300,17 +344,18 @@ class Notebook:
                 continue
             if actor in self.proximity and color(other['color']) != self.proximity[actor][0]:
                 self._forget_proximity(actor)
-            self.seen[actor] = Seen(actor, other['color'], self.room, tick,
+            self.seen[actor] = Seen(actor, other['color'], sighting_room(v, other, room), tick,
                                     other['distance'], other['x'], other['y'])
         for body in v['bodies']:
             pos = body['color'], round(body['x'], 1), round(body['y'], 1)
             if pos in self.bodies:
                 continue
-            self.bodies[pos] = (tick, self.room)
-            self.report = (tick, self.room, color(body['color']))
+            scene = sighting_room(v, body, room)
+            self.bodies[pos] = (tick, scene)
+            self.report = (tick, scene, color(body['color']))
             shade = color(body['color']) or 'unidentified'
             self.last_pair = self.pair_before(prior_frame, body, v['nearby'])
-            self.memory.events.append((tick, f'{shade} body by {self.room}'))
+            self.memory.events.append((tick, f'{shade} body by {scene}'))
             victim = next((s for s in self.seen.values() if s.color == body['color'] and tick-s.tick < 2500), None)
             nearby = []
             for obs in self.seen.values():
@@ -337,7 +382,7 @@ class Notebook:
                 else:
                     self.earlier_at_scene.pop(obs.player, None)
                 self.guesses[obs.player] += score
-                self.associations[obs.player] = self.room
+                self.associations[obs.player] = scene
                 prior = self.proximity.get(obs.player, ('', 0.))[1]
                 self.proximity[obs.player] = color(obs.color), prior + score
 
@@ -394,7 +439,7 @@ class Notebook:
         self.memory.public(color(source['color']), content)
         words = tokens(content)
         names = tuple(p['id'] for p in players if not p['disconnected'] and color(p['color']).lower() in words)
-        located, account = location(content)
+        located, account = location(content, self.places, self.pattern)
         low = content.lower()
         # Allow "Blue where were you" without punctuation. Embedded phrases
         # like "I cannot say who did it" do not ask the reporter a question.
@@ -407,7 +452,7 @@ class Notebook:
             # person statement alongside a follow-up in the same bubble.
             statements = [sentence for sentence in re.findall(r'[^.!?]+(?:[.!]|$)', content)
                           if not QUESTION.search(sentence.lower().strip())]
-            asserted, account = location(' '.join(statements))
+            asserted, account = location(' '.join(statements), self.places, self.pattern)
             if account:
                 located = asserted
         # In a longer explanation, the person explicitly accused may be
@@ -426,7 +471,7 @@ class Notebook:
                       shade if distinct else '')
         seen = self.seen.get(speaker)
         if (claim.account and seen and color(seen.color) == color(source['color']) and
-                seen.room not in PASSAGES and located not in PASSAGES and 0 <= self.last_tick - seen.tick < 2200
+                seen.room in self.specific and located in self.specific and 0 <= self.last_tick - seen.tick < 2200
                 and not words.intersection(ROUTE_WORDS) and speaker not in self.compared):
             # One sighting cannot turn repeated chat into independent evidence.
             # A weak social signal must never erase a stronger personal clue.
@@ -442,13 +487,16 @@ class Notebook:
         if self.invitation and self.invitation[0] == shade and (
                 not distinct or RETRACT.search(low) or NEGATIVE.search(low) and MEET_UP.search(low)):
             self.invitation = None
-        if (distinct and shade in COLORS and located in ROOMS[1:] and MEET_UP.search(low)
+        if (distinct and shade in COLORS and located in self.specific and MEET_UP.search(low)
                 and not NEGATIVE.search(low) and not RETRACT.search(low)
                 and not re.search(r"\b(?:did|was|were|didnt|earlier|before|why|yesterday|said|told)\b", low)
-                and len({PLACES[r.lower()] for r in PLACE.findall(room_text(low))}) == 1):
+                and len(self.mentioned_rooms(low)) == 1):
             self.invitation = shade, located
         self.claims.append(claim)
         return claim
+
+    def mentioned_rooms(self, text):
+        return {self.places[r.lower()] for r in self.pattern.findall(room_text(text))}
 
     def walk_remarks(self):
         """Recall my own confirmed posts together, including a short follow-up.
@@ -551,13 +599,13 @@ class DebateMind:
             if (not name or not claim.account or claim.question or who not in alive or
                     visible.get(who) != name or self.names.get(who) != name or
                     interested is not None and name not in interested or
-                    list(visible.values()).count(name) != 1 or claim.room not in ROOMS[1:]):
+                    list(visible.values()).count(name) != 1 or claim.room not in self.book.specific):
                 continue
             # Don't compare sightings, quotations, timed accounts or travel
             # stories. Even a bare change could reflect two parts of a trip.
             match = re.fullmatch(r"(?:i was|i am|i'm|im)\s+(?:in|at|near)\s+(?:the )?"
                                  r"([a-z0-9 ]+?)[.!]?", claim.text.strip(), re.I)
-            if not match or PLACES.get(match[1].lower()) != claim.room:
+            if not match or self.book.places.get(match[1].lower()) != claim.room:
                 continue
             last = latest.setdefault(who, claim.room)
             if last != claim.room:
@@ -569,7 +617,7 @@ class DebateMind:
         seen = set()
         reported = {}
         for c in self.current_claims:
-            if c.account and c.room not in PASSAGES and not tokens(c.text).intersection(ROUTE_WORDS):
+            if c.account and c.room in self.book.specific and not tokens(c.text).intersection(ROUTE_WORDS):
                 accounts[c.speaker] = c.room
             if c.speaker == self.reporter and not v['meeting']['emergency']:
                 # "I saw Lime over Banana's body in Cafeteria. Lime, why
@@ -581,8 +629,8 @@ class DebateMind:
                     dead = {color(p['color']).lower() for p in rows if p['dead']}
                     target = [p['id'] for p in rows if not p['dead'] and not p['disconnected']
                               and color(p['color']).lower() == match[1].lower()]
-                    place = PLACES.get(match[3].lower().strip())
-                    if (len(target) == 1 and place and dead and (not match[2] or match[2].lower() in dead)
+                    place = self.book.places.get(match[3].lower().strip())
+                    if (len(target) == 1 and place in self.book.specific and dead and (not match[2] or match[2].lower() in dead)
                             and target[0] != c.speaker):
                         reported.setdefault(target[0], place)
             if len(c.names) != 1 or not c.question:
@@ -593,8 +641,9 @@ class DebateMind:
             match = CONFLICT.fullmatch(c.text)
             if not match or match[1].casefold() != self.names.get(subject, '').casefold():
                 continue
-            old, new = (PLACES.get(match[n].lower()) for n in (2, 3))
-            if not old or not new or old in PASSAGES or new in PASSAGES or new == old or accounts.get(subject) != new:
+            old, new = (self.book.places.get(match[n].lower()) for n in (2, 3))
+            if (old not in self.book.specific or new not in self.book.specific or
+                    new == old or accounts.get(subject) != new):
                 continue
             sight = self.book.seen.get(subject)
             if sight and self.book.last_tick - sight.tick < 2200 and sight.room == new:

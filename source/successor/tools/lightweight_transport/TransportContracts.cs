@@ -58,9 +58,11 @@ internal sealed record TransportCleanupSnapshot(long Epoch, bool CloseRequested,
 internal static class TransportLimits
 {
     public const int MaxApplicationBytes = 1100; // Original conservative profile policy, not a universal MTU.
-    // Match the pinned Local ingress cap including the one- or three-byte
-    // Hazel header. This does not change sends, probes or the source limit.
+    // EHR Bed Wars regularly emits more than 700 individual updates per
+    // second. Buffer a short burst at the original datagram size. Both
+    // receiver stages stay bounded at 512, and overload still ends play.
     public const int MaxPrivateDatagramBytes = 1206;
+    public const int MatchQueueCapacity = 512;
     public static int PrivateHeaderBytes(DeliveryKind kind) =>
         kind == DeliveryKind.Reliable ? 3 : 1;
     public const int MaxInboundMessages = 8;

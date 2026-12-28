@@ -23,6 +23,7 @@ public sealed partial class PrivateHostPlugin
     {
         if (map == null || panel == null) return;
         if (watchRoom && pulseCount < MaxPulses) hostFrames.Add(Time.unscaledDeltaTime);
+        PlaceModeLabel(watchRoom && lastLocal.Phase == RoomPhase.Playing);
         try { panel.UpdateMenus(lastLocal, Environment.TickCount64); }
         catch (Exception ex)
         {

@@ -119,7 +119,7 @@ def check_runtime(base):
     from private_ingame import fields, selection, recap, STATUS, RECAP
     from shared_model_scheduler import ActorMemory, Scope
     from private_decisions import Choice, Question
-    from private_destinations import _route_prompt, Intro, Trip, DestinationDesk, Option, Proposal, resolve
+    from private_destinations import _route_prompt, Intro, Trip, Context, DestinationDesk, Option, Proposal, resolve
     from private_lobby import suit
     import game_session
     import private_studio
@@ -243,11 +243,15 @@ def check_runtime(base):
                      'your tasks':['Swipe card at Admin','Upload at Navigation','Fix wiring at Electrical'],
                      'in sight':['Blue','White'],'observations':['White heading to Storage'],
                      'recent':['Cafeteria','Weapons'],'device':'Security cameras'}
+            rooms = (('Office','15'),('Greenhouse','22'),('Admin','56'),('Comms','3'),('Locker Room','9'))
+            quiz = Trip(Context('offline', SEATS[5], 'one', 1, 1, 5, 1, (), 0, ship='MIRA HQ',
+                                quiz=('What is eight times seven?', rooms)), (), (0.,0.), (), 0., 1)
             jobs = [('lobby',voice_prompt(context,lobby=True,embedded=True),'reply'),
                     ('intro',Intro('offline',SEATS[1],'one',1,1).prompt(embedded=True),'goal'),
                     ('move',_route_prompt(route,embedded=True),'goal'),
                     ('meeting',voice_prompt(meeting,embedded=True),'reply'),
-                    ('ballot',ballot.prompt(embedded=True),'vote_against')]
+                    ('ballot',ballot.prompt(embedded=True),'vote_against'),
+                    ('quiz',quiz.prompt(embedded=True),'quiz_letter')]
             require(desk.routes.embedded and desk.decisions.embedded and desk.lobby.embedded,
                     'Built-in prompt mode')
             for i,(kind,prompt,field) in enumerate(jobs):
@@ -266,6 +270,10 @@ def check_runtime(base):
                         kind+' inference '+str(getattr(result,'status','timeout')))
                 data = json.loads(result.data)
                 require(field in data and type(data[field]) is str,kind+' structured result')
+                if kind=='quiz':
+                    quiz.receive(data,True)
+                    require(quiz.proposal.destination in dict(rooms), 'Quiz answer reaches a room')
+                    evidence['quiz_correct']=quiz.proposal.destination=='Admin'
                 if kind=='ballot':
                     require(0<=ballot.selection(data)<len(labels),'Ballot labels')
                 if kind=='meeting':
@@ -282,7 +290,7 @@ def check_runtime(base):
         engine.close()
     require(drained and process.poll() is not None,'Owned model shutdown')
     rejects(engine.check)
-    print('Passed 5 real CPU inference requests and shutdown',json.dumps(evidence),flush=True)
+    print('Passed 6 real CPU inference requests and shutdown',json.dumps(evidence),flush=True)
 
 
 if __name__=='__main__':

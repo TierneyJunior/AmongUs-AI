@@ -9,7 +9,7 @@ namespace EHR.HeadlessRuntime;
 internal static partial class IndependentRuntimeHost
 {
     private const int MaxFrame = 65535;
-    private const int PersonalViewVersion = 2;
+    private const int PersonalViewVersion = 3;
     private static readonly JsonSerializerOptions Json = new() { MaxDepth = 8 };
 
     internal static async Task<int> RunAsync()

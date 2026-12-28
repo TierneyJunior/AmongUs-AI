@@ -93,5 +93,5 @@ internal sealed partial class PrivateMatchClient
     }
 
     private static bool ClearEnd(MotionSample m, float x, float y) =>
-        x is > -23 and < 19 && y is > -19 and < 7 && Inside(m, x, y);
+        DeckGrid.InWorld(x, y) && Inside(m, x, y);
 }

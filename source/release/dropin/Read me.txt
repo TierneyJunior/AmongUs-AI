@@ -1,10 +1,11 @@
-CREW WANTED!     EHR AI 1.0.0 by TierneyJunior     Windows x64
+CREW WANTED!     EHR AI 1.1.0 by TierneyJunior     Windows x64
 Fill the ship. Trust no one.
 
 Short a few players? Bring friends or play solo with up to 14 AI guests.
 The AI runs on your PC. You can add guests right from the lobby.
 
-Private Local Classic games on The Skeld only.
+Host a private Local Classic game. Pick a map and an EHR mode in Edit.
+The new maps and side games are experimental.
 First mod? Follow the illustrated guide at
 https://github.com/TierneyJunior/AmongUs-AI#install
 
@@ -21,6 +22,26 @@ Your first game
   4. Tell everyone that AI guests will join. Choose Edit > red helmet >
      Start built-in AI. Pick 3 and press Add & run. Wait for the guests
      to appear, go Back, close Edit and press Start in the lobby.
+
+Trying other maps and modes
+  Start with the regular map selector or the Game Modes page in Edit.
+  Tap the red helmet by the GAME SETTINGS heading on any Edit page.
+  You can also open the gear in the lobby, then General > EHR-AI.
+  If EHR has a message waiting, read it first and try again.
+  Use the player count and team settings required by your chosen mode.
+  Games with no meetings play without discussion or voting.
+
+  Submerged and LevelImposter are optional. Install a version compatible
+  with your game and EHR separately. Check the map works without AI first.
+  Everyone playing needs the mods required by that map. This ZIP does not
+  install maps or change their rules. Guests use the public room layout
+  and their own task panels. New tasks, lifts, special travel and custom
+  game rules may need map-specific support. Try one guest first.
+  EHR hides Natural Disasters on Submerged. On LevelImposter it hides
+  Bed Wars, Capture the Flag, Deathrace and Quiz. Pick an available mode.
+  On Submerged, pick Upper Deck for Deathrace or Quiz. Choose Lower
+  Deck for Capture the Flag or Bed Wars. Either deck works in Standard.
+  Treat these optional integrations as experimental.
 
 From the main menu, press the yellow EHR AI ticket to open Crew Wanted!
 How to play shows the steps. Tap the helmet for a surprise. Press the
@@ -54,7 +75,7 @@ Replay files contain guest paths, plans, roles and chat. Keep them private.
 Meetings and rematches
 During a session, use Edit or the AI entry in General. Pause to change
 models. In a busy room, allow at least 60 seconds for discussion and voting.
-If you're the only human, you can turn on Quiet vote before the match.
+In Standard, if you're the only human, turn on Quiet vote before the match.
 If a guest still needs to vote when the normal timer ends, chat closes
 and a separate ballot opens for up to 75 seconds. Earlier votes count.
 Choose Play Again to return to the lobby, then open the helmet and Last round.
@@ -65,8 +86,11 @@ crew from the same menu.
 The two-hour session limit ends the AI guests only.
 
 Trouble?
-  - No helmet? Check that you are hosting a Local Classic game on The Skeld
-    with the game and EHR versions above, and that both folders were merged.
+  - No helmet? Host Local > Classic, then open Edit. Try the lobby
+    gear > General > EHR-AI. If both are missing, check the main menu
+    for the yellow EHR AI ticket. If it is missing, check that both
+    EHR-AI and BepInEx\plugins\EHRAI.PrivateHost.dll are in the game
+    copy you launched. A second folder around them prevents loading.
   - Different files? Quit. Move only the two items below aside and extract
     the full Windows archive together. Never overwrite the EHR plugin.
   - Low resources? The built-in model needs 3.5 GiB of free memory when you

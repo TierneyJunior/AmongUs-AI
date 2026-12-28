@@ -11,10 +11,12 @@ from private_destinations import Approach, Context, Option, MeetingTrip, Proposa
 from private_destinations import PLACES as LABELS, clean_plan, place_of, resolve
 from private_council import Council
 from private_memory import ALARMS
+import private_maps as maps
+from private_modes import ModePilot
 from private_voice import mission, post_counters
 from private_roles import Tactics, Clause, gap
 from private_passives import PassiveChoices, viable_neighbour
-from private_social import DebateMind, Notebook, Decision, ROOMS, color
+from private_social import DebateMind, Notebook, Decision, ROOMS, color, sighting_room
 
 ROUTES = {'to_task', 'to_alarm', 'follow', 'to_button', 'to_body', 'to_vent', 'roam', 'to_cams'}
 MEETING = {'judge', 'meeting_select', 'ability_vote', 'revenge', 'messenger', 'medium_answer'}
@@ -28,7 +30,29 @@ DEVICES = (6, 11)
 TASK_NAMES = {0:'scan', 1:'shields', 2:'fuel engines', 3:'chart course', 4:'start reactor',
               5:'card swipe', 6:'asteroids', 7:'upload data', 8:'inspect sample',
               9:'trash', 10:'trash', 11:'align engine', 12:'wires', 13:'calibrate distributor',
-              14:'divert power', 15:'unlock manifolds', 18:'O2 filter', 21:'steering', 60:'clean vent'}
+              14:'divert power', 15:'unlock manifolds', 18:'O2 filter', 21:'steering',
+              22:'assemble artifact', 23:'sort samples', 24:'measure weather', 25:'enter ID code',
+              26:'buy beverage', 27:'process data', 28:'run diagnostics', 29:'water plants',
+              30:'monitor oxygen', 31:'store artifacts', 32:'fill canisters', 33:'fix weather node',
+              34:'insert keys', 36:'scan boarding pass', 37:'open waterways', 38:'replace water jug',
+              39:'repair drill', 40:'align telescope', 41:'record temperature', 42:'reboot wifi',
+              43:'polish ruby', 44:'reset breakers', 45:'decontaminate', 46:'make burger',
+              47:'unlock safe', 48:'sort records', 49:'put away pistols', 50:'fix shower',
+              51:'clean toilet', 52:'dress mannequin', 53:'pick up towels', 54:'rewind tapes',
+              55:'start fans', 56:'develop photos', 57:'get sword', 58:'put away rifles',
+              60:'clean vent', 62:'build sandcastle', 63:'catch fish', 64:'collect shells',
+              65:'lift weights', 66:'roast marshmallow', 67:'test frisbee', 68:'collect samples',
+              69:'collect vegetables', 70:'hoist supplies', 71:'mine ores', 72:'polish gem',
+              73:'replace parts', 74:'help critter', 75:'crank generator', 76:'fix antenna',
+              77:'tune radio', 79:'extract fuel', 80:'monitor mushroom', 81:'play videogame'}
+# These extensions are meaningful only on an identified Submerged ship.
+SUB_TASKS = {128:'plug leaks', 129:'spot whale shark', 130:'microwave lunch', 131:'reshelve books',
+             132:'record nav beacon data', 133:'mop puddles', 134:'oxygenate sea plants',
+             135:'clear urchins', 136:'shoot depth charges', 137:'diagnose elevators',
+             139:'purchase breakfast', 140:'reconnect piping', 141:'clean glass',
+             142:'identify specimen', 143:'start submersible', 144:'track manta ray',
+             145:'dispense water', 146:'steady heartbeat', 147:'feed pet fish', 148:'sort scuba gear',
+             149:'cycle reactor', 150:'reset breakers', 151:'locate volcanic activity'}
 # First public junction outside each Skeld room, including the south
 # corridor as the nearest way out of the usual cafeteria spawn.
 EXITS = {1: 17, 2: 17, 3: 16, 4: 16, 5: 18, 6: 17, 7: 23, 8: 18,
@@ -111,21 +135,24 @@ class Player(Tactics, PassiveChoices):
         self.last_meeting = self.last_call = 0
         self.sabotaged = 0
         self.next_camera = 0
-        self.last_disruption = 0
+        self.previous_disruption = self.last_disruption = 0
         self.previous_target = self.last_target = -1
         self.last_position = None
         self.confirmed_kills = 0
         self.first_possible = True
         self.remembered_allies = set()
         self.last_sabotage = self.last_stopped = self.last_known = 0
+        self.pilot = ModePilot()
         self.book = Notebook(key)
         self.debate = DebateMind(self.book, self.language, self.rng)
         self.journeys = deque(maxlen=6)
+        self.floor_visits = deque(maxlen=28)
         self.metrics.clear()
         self.walk_sample = self.arrival_heading = None
         self._role_reset()
 
     def _role_reset(self):
+        self._keypad_watch = None
         self.language.cancel(self.slot)
         self.trip = self.reflection = None
         self.debate.next_plan = None
@@ -162,6 +189,7 @@ class Player(Tactics, PassiveChoices):
         self.mode_changed = True
 
     def _phase(self):
+        self._keypad_watch = None
         self.walk_sample = self.arrival_heading = None
         self.monitor_until = 0
         self.last_trip_result = ''
@@ -188,6 +216,7 @@ class Player(Tactics, PassiveChoices):
         self.prepared = None
         self.benefit = False
         self.retry = Counter()
+        self.roam_retry = 0
         self.outage_since = {}
         self.examinations = set()
         self.report_delay = self.rng.randint(180, 800)
@@ -255,19 +284,42 @@ class Player(Tactics, PassiveChoices):
         if s['reachable']:
             return index, item, s
 
+    def _assignment_name(self, item):
+        code = item.get('type') if item else None
+        if type(code) is not int:
+            return ''
+        if item.get('submerged'):
+            field = self.v.get('field') or {}
+            return (SUB_TASKS.get(code, '') if field.get('provider') == 'Submerged' and
+                    field.get('map') == item.get('map') == 6 else '')
+        return TASK_NAMES.get(code, '')
+
+    def _panel_option(self, d, index, item, station):
+        field = maps.dynamic(self.v)
+        place, site = station['room'], ''
+        if field:
+            point = maps.at_station(field, station)
+            # Unlabelled custom stations remain usable by proximity. Never
+            # infer they are a named room on a different ship.
+            place, site = (point['id'], maps.label(point)) if point else (0, '')
+        return Option('to_task', d.target, d.number, index, place, station['x'], station['y'],
+                      console=station.get('id', -1), label=self._assignment_name(item), site=site)
+
     def _bound_panel(self, d):
         panel = self._task_panel(d)
         if panel:
             index, item, s = panel
             if 'x' in s and 'y' in s and 'id' in s:
-                return Option('to_task', d.target, d.number, index, s['room'], s['x'], s['y'],
-                              console=s['id'], label=TASK_NAMES.get(item.get('type'), ''))
+                return self._panel_option(d, index, item, s)
 
     def _workplace(self, d):
         # A console may be usable from the corridor. Pin its room while
         # the selected stage still exists, before a receipt advances it.
         if d.kind == 'task':
             panel = self._task_panel(d)
+            if panel and (field := maps.dynamic(self.v)):
+                point = maps.at_station(field, panel[2])
+                return maps.label(point) if point else ''
             room = panel[2]['room'] if panel else None
             return ROOMS[room] if type(room) is int and 0 < room < len(ROOMS) else ''
         if d.kind == 'repair':
@@ -278,6 +330,9 @@ class Player(Tactics, PassiveChoices):
         if not item or not 0 <= index < len(item['stops']):
             return ''
         station = item['stops'][index]
+        if field := maps.dynamic(self.v):
+            point = maps.at_station(field, station)
+            return maps.label(point) if point and station['reachable'] else ''
         room = station['room']
         if station['reachable'] and type(room) is int and 0 < room < len(ROOMS):
             return ROOMS[room]
@@ -303,7 +358,7 @@ class Player(Tactics, PassiveChoices):
                 # view must not overwrite the reporter's own account.
                 body = next((b for b in self.v['bodies'] if b['index'] == d.target), None)
                 if body is not None:
-                    reported = self.now, self.book.room, color(body['color'])
+                    reported = self.now, sighting_room(self.v, body, self.book.room), color(body['color'])
                     self.book.report = reported
             if d.kind == 'watch_cams':
                 self.monitor_until = 0
@@ -311,8 +366,8 @@ class Player(Tactics, PassiveChoices):
             workplace = self._workplace(d)
             work = ''
             if workplace and d.kind == 'task':
-                panel = next((t.get('type') for t in self.v['tasks'] if t['id'] == d.target and not t['done']), None)
-                work = TASK_NAMES.get(panel, '') if type(panel) is int else ''
+                panel = next((t for t in self.v['tasks'] if t['id'] == d.target and not t['done']), None)
+                work = self._assignment_name(panel)
             elif workplace and d.kind == 'repair' and type(d.target) is int and d.target in ALARMS:
                 # Capture the console before the alarm clears. The receipt still
                 # has to confirm my own action before it enters my memory.
@@ -457,7 +512,13 @@ class Player(Tactics, PassiveChoices):
                     self.confirmed_kills += 1
                     self.book.last_kill = tick
                     self.book.no_report_until = tick + 13000
-            if not request or kind in ('move', 'replan'):
+            if request and request.life == self.life and kind in ('roam', 'move', 'transit'):
+                self.pilot.route_feedback(tick, outcome, detail)
+            if kind == 'transit' and outcome == 'confirmed':
+                self.last_position = None
+            # These are intermediate steps in a single journey. Their
+            # receipts never complete the player's actual objective.
+            if not request or kind in ('move', 'replan', 'door', 'transit'):
                 continue
             d = request.decision
             if request.life == self.life:
@@ -477,7 +538,20 @@ class Player(Tactics, PassiveChoices):
                         self.failures[d] += 1
                     self.retry[d] = tick + (22000 if path and outcome == 'blocked' else
                                            9000 if self.failures[d] >= 3 else 650)
-                    if (d.kind in ('to_alarm', 'repair') and d.target in (3, 8) and outcome == 'cancelled'
+                    field = ((self.v or {}).get('field') or {}) if d.kind == 'roam' else {}
+                    goals = (field.get('cue') or {}).get('goals', ())
+                    urgent_walk = d.kind == 'to_alarm' or any(q['place'] == d.target for q in goals)
+                    # An inaccessible patch can make every room fail. Avoid
+                    # cycling through the entire map while waiting for a door.
+                    if (outcome == 'blocked' and detail == 'no-floor-route' and
+                            d.kind == 'roam' and not goals and field.get('mode') == 'Standard'):
+                        self.roam_retry = tick + 1200
+                    if urgent_walk and outcome == 'blocked':
+                        # An elevator or corridor can clear during a timed
+                        # objective. Retry a blocked walk only after a pause.
+                        # Never replay an interaction or an uncertain command.
+                        self.retry[d] = tick + (1500, 3000, 6000, 9000)[min(self.failures[d], 4) - 1]
+                    if (d.kind in ('to_alarm', 'repair') and d.target in (3, 8, 21, 58) and outcome == 'cancelled'
                             and detail in ('objective', 'observation')):
                         # One O2 panel clearing can replace element zero in
                         # the guest's public list. Do not begin a task while
@@ -493,11 +567,20 @@ class Player(Tactics, PassiveChoices):
                     self.retry[d] = 2**62
                     self.metrics['unconfirmed'] += 1
                 if outcome == 'confirmed':
+                    if (self.role == 'SnowdownPlayer' and d.kind == kind == 'vanish' and
+                            detail == 'snowball-thrown' and request.life == self.life):
+                        self.pilot.snow_space_until = tick + self.rng.randint(650, 1430)
+                    if self.role == 'SnowdownPlayer' and d.kind == kind == 'pet':
+                        self.pilot.snow_capacity += int(detail == 'capacity-up')
+                        self.pilot.snow_speed += int(detail == 'pickup-faster')
                     if d.kind == kind == 'to_cams' and detail == 'arrival' and request.life == self.life:
                         self.monitor_until = tick + 2600
                     if d.kind == kind == 'sabotage' and detail == 'alarm-active':
                         self.sabotaged += 1
-                        self.last_disruption = d.target
+                        self.previous_disruption, self.last_disruption = self.last_disruption, d.target
+                    if (d.kind == kind == 'repair' and d.target in (14, 58) and
+                            detail == 'keypad-accepted'):
+                        self._keypad_watch = d.target, d.number, tick + 12000
                     if kind == 'investigation' and detail == 'trail-recorded':
                         self.trail_until = tick + 22000
                     if d.kind in ROUTES:
@@ -511,7 +594,8 @@ class Player(Tactics, PassiveChoices):
                 self.pending.pop(e['action'], None)
 
     def allowed(self, d):
-        if not d or self.retry[d] > self.now or d.kind in self.details['awaiting']:
+        if (not d or self.retry[d] > self.now or d.kind in self.details['awaiting'] or
+                d.kind == 'roam' and self.roam_retry > self.now):
             return False
         if self.role == 'Generator' and d.kind in self.prices and (
                 any(verb in self.prices for verb in self.details['awaiting']) or
@@ -649,6 +733,11 @@ class Player(Tactics, PassiveChoices):
             systems = (7, 14)
         elif not self.sabotaged:
             systems = (7, 14) if self.enemies else (14, 7)
+        elif (self.sabotaged == 1 and (self.v.get('field') or {}).get('provider') == 'Submerged'
+              and self.details['sabotages'] & (1 << 8) and not self.v['dead'] and not self.enemies):
+            # Draw separated players to the two dispensers after the first
+            # diversion. We will have to reach one as well.
+            systems = (8, 3, 7, 14)
         elif self.sabotaged == 1:
             systems = (14, 7, 3, 8) if self.last_disruption == 7 else (7, 14, 8, 3)
         else:
@@ -656,10 +745,67 @@ class Player(Tactics, PassiveChoices):
             # change the problem instead of repeating the same countdown.
             west = self.last_disruption == 8 or self.last_disruption != 3 and self.v['x'] >= 3
             systems = (3, 8, 7, 14) if west else (8, 3, 14, 7)
+        # Compare the actual systems after resolving this map's controls.
+        # For instance The Fungle has no oxygen countdown. Falling back to
+        # Reactor there should not loop forever after a successful repair.
+        ranked = []
         for system in systems:
+            if system == 3:
+                system = next((n for n in (58, 21, 3) if self.details['sabotages'] & (1 << n)), 3)
+            if system == 7 and self.details['sabotages'] & (1 << 57) and not self.details['sabotages'] & (1 << 7):
+                system = 57
             d = Decision('sabotage', system)
             if self.details['sabotages'] & (1 << system) and self.allowed(d):
-                return d
+                if urgent or special or self.sabotaged < 2 or 'dark_kill' in self.flags:
+                    return d
+                recency = 2 if system == self.last_disruption else int(system == self.previous_disruption)
+                ranked.append((recency, d))
+        if ranked:
+            return min(ranked, key=lambda pair: pair[0])[1]
+
+    def _watching_keypad(self):
+        # A confirmed half of a paired code can expire before the other
+        # console is reached. Hold this end for one window. Never retain
+        # digits or infer the other guest's position or intentions.
+        if self._keypad_watch is None:
+            return False
+        system, index, until = self._keypad_watch
+        if (self.now < until and not self.v['dead'] and not self.hostile and not self.v['in_vent']
+                and not (self.alarm & {3, 8, 21, 58} - {system})):
+            for alert in self.v['alarms']:
+                if (alert['system'] == system and alert.get('keypad') and
+                        0 <= index < len(alert['stops'])):
+                    stop = alert['stops'][index]
+                    if (stop['reachable'] and stop.get('id') in (0, 1) and
+                            stop['id'] == alert.get('solved_here')):
+                        return True
+        self._keypad_watch = None
+        return False
+
+    def mask_alarm(self):
+        # Submerged shows a personal arrow on the current deck. Every living
+        # player, including an impostor, must get their own mask.
+        field = self.v.get('field') or {}
+        if (self.v['dead'] or self.v['in_vent'] or field.get('map') != 6 or
+                field.get('provider') != 'Submerged'):
+            return
+        return next((a for a in self.v['alarms'] if a['system'] == 130 and
+                     a['state'] == 0 and a['remaining'] > 0), None)
+
+    def personal_mask(self, alert=None):
+        alert = alert or self.mask_alarm()
+        if not alert:
+            return
+        choices = []
+        for i, station in enumerate(alert['stops']):
+            if self.s['restricted'] and self.s['restricted'] == station['room']:
+                continue
+            if (self.v['y'] > -6.19) != (station['y'] > -6.19):
+                continue
+            d = Decision('repair' if station['reachable'] else 'to_alarm', 130, i)
+            if self.allowed(d):
+                choices.append((not station['reachable'], gap(self.v, station), i, d))
+        return min(choices)[-1] if choices else None
 
     def repair(self):
         if (self.v['dead'] or self.hostile and not (self.role == 'Rogue' and 'rogue-repair' in self.cues)
@@ -668,12 +814,17 @@ class Player(Tactics, PassiveChoices):
         ranked = []
         for alert in self.v['alarms']:
             system = alert['system']
+            if system == 130:
+                continue
             if system in (7, 14) and 'no_utilities' in self.flags:
                 continue
+            paired = bool(alert.get('keypad')) and system in (14, 58)
             for index, station in enumerate(alert['stops']):
+                if paired and (station.get('id') not in (0, 1) or alert.get('solved_here') == station['id']):
+                    continue
                 if self.s['restricted'] and self.s['restricted'] == station['room']:
                     continue
-                if (system == 3 and station.get('id') in (0, 1) and
+                if (system in (3, 21) and station.get('id') in (0, 1) and
                         station['id'] == self.details.get('busy_scanner', -1)):
                     # This guest recently saw somebody there while the
                     # public display showed one hand and still shows one.
@@ -686,12 +837,16 @@ class Player(Tactics, PassiveChoices):
                     # player's route, role or death.
                     player = self.v['player']
                     elapsed = self.now - self.outage_since.get(system, self.now)
-                    backup = self.objective.friendly and elapsed >= 8000 + 1200 * player
+                    # Rotating pairs need two people within one code window.
+                    # Let distant backups start sooner, using only this suit's
+                    # own clock. Single-panel outages keep their usual pacing.
+                    delay = 2400 + 525 * player if paired else 8000 + 1200 * player
+                    backup = self.objective.friendly and elapsed >= delay
                     if (player % 3 or self.objective.task_focus) and not backup:
                         continue
                 bias = (self.v['player'] + self.meetings) % 2
-                if system in (3, 8) and len(alert['stops']) == 2:
-                    if system == 3:
+                if (system in (3, 8, 21, 58) or paired) and len(alert['stops']) == 2:
+                    if system == 3 and self.v.get('field', {}).get('skeld', True):
                         # From the far side of the ship, straight-line distance
                         # understates the detour across Reactor. Favour the
                         # scanner on our approach from the upper or lower engine.
@@ -709,14 +864,19 @@ class Player(Tactics, PassiveChoices):
                         # Spread out while there is time. A visible player
                         # near a console is a hint, never proof of repair.
                         if index != bias:
-                            dist += 8 if system == 3 else 4.5
+                            dist += 8 if system in (3, 21) or paired else 4.5
+                        if paired and station['reachable']:
+                            dist -= 10
+                        elif paired and any(q.get('visible', True) and gap(q, station) < 1.35
+                                            for q in self.v['nearby']):
+                            dist += 7
                         if system == 8 and alert['remaining'] > 10 and not station['reachable']:
                             if any(q.get('visible', True) and gap(q, station) < 1.45 for q in self.v['nearby']):
                                 dist += 5.
                 kind = 'repair' if station['reachable'] else 'to_alarm'
                 d = Decision(kind, system, index)
                 if self.allowed(d) and (system != 7 or kind == 'to_alarm' or alert['state'] > 0):
-                    ranked.append((int(system not in (3, 8)), dist, index, d))
+                    ranked.append((int(system not in (3, 8, 21, 58)), dist, index, d))
         return min(ranked, key=lambda pair: pair[:3])[-1] if ranked else None
 
     def _task_turn(self, station, distance):
@@ -735,8 +895,19 @@ class Player(Tactics, PassiveChoices):
         for tick, room in reversed(self.book.rooms):
             if not 0 <= self.now - tick <= 26000:
                 break
-            if room != self.book.room and room in ROOMS[1:]:
+            field = maps.dynamic(self.v)
+            if room == self.book.room:
+                continue
+            if field:
+                prior = next((p for p in field['places'] if maps.label(p) == room), None)
+                if not prior:
+                    continue
+                px, py = prior['x'], prior['y']
+            elif room in ROOMS[1:]:
                 px, py = PLACES[ROOMS.index(room)]
+            else:
+                continue
+            if px != x or py != y:
                 ux, uy = x-px, y-py
                 cost += 2.2 * max(0., -(ux*dx+uy*dy) / max(3., hypot(ux,uy)))
                 break
@@ -765,7 +936,7 @@ class Player(Tactics, PassiveChoices):
             d = Decision('task' if s['reachable'] else 'to_task', k, t['stage'])
             if not self.allowed(d):
                 continue
-            distance = gap(self.v, s)
+            distance = maps.travel_distance(self.v, s)
             score = distance + self.station_bias(task, t, s)
             if d.kind == 'task':
                 score -= 15
@@ -789,11 +960,12 @@ class Player(Tactics, PassiveChoices):
             rank = score + ((k + self.v['player']) % 4) / 8
             choices.append((rank, k, d))
             if destinations is not None and d.kind == 'to_task':
-                destinations.append((rank, Option(d.kind, k, t['stage'], t['stop'], s['room'], s['x'], s['y'],
-                                                  console=s.get('id', -1), label=TASK_NAMES.get(task.get('type'),''))))
+                destinations.append((rank, self._panel_option(d, t['stop'], task, s)))
         return min(choices)[2] if choices else None
 
     def _room_pause(self, room):
+        if (self.v.get('field') or {}).get('mode', 'Standard') != 'Standard':
+            return self.rng.randint(30, 240)
         # Look around at the end of a walk, never between strides. Once
         # tasks are done, a short stop with other people in sight is more
         # useful than continually changing rooms. Reports and alarms still
@@ -811,6 +983,14 @@ class Player(Tactics, PassiveChoices):
         return self.rng.randint(180, 720)
 
     def _remember_arrival(self, d, tick):
+        field = maps.dynamic(self.v)
+        if field and field['mode'] == 'Standard' and field.get('provider') in ('Custom', 'LevelImposter'):
+            # The next connected floor can reuse Area IDs. Only remember
+            # an actual arrival, including its location, for this seat.
+            for p in field['places']:
+                if p['id'] == d.target:
+                    self.floor_visits.append((d.target, p['x'], p['y']))
+                    break
         # The final approach can differ from a straight line to the destination.
         # Keep only the last short stride, and only after confirmed arrival.
         self.arrival_heading = None
@@ -858,6 +1038,30 @@ class Player(Tactics, PassiveChoices):
         heading = (self._carry_heading() if preview_from is None and not flee and
                    preferred is None and direction == -1 else None)
         goals = []
+        if field := maps.dynamic(self.v):
+            avoid = self.v['nearby'] if flee else ()
+            # Sparse layouts may have dozens of unlabeled floor samples.
+            # Let a routine walk explore beyond the last six stops while
+            # preserving every destination, bearing and urgent escape.
+            repeat = Counter()
+            if (self.floor_visits and not flee and preferred is None and direction == -1 and
+                    any(p['name'].startswith('Area') for p in field['places'])):
+                for age, place in enumerate(reversed(self.floor_visits), 1):
+                    repeat[place] += 8 * (1 - age / 29)
+            for score, point in maps.ordered_places(field, (x, y), self.journeys, self.task_bias,
+                    preferred=preferred, direction=direction, avoid=avoid, restricted=self.s['restricted'],
+                    heading=heading):
+                key = point['id']
+                if repeat:
+                    score += repeat[key, point['x'], point['y']]
+                d = Decision('roam', key)
+                if not self.allowed(d):
+                    continue
+                goals.append((score, key, d))
+                if destinations is not None and not flee and preferred is None:
+                    destinations.append((score, Option('roam', key, 0, 0, key, point['x'], point['y'],
+                                                        direction, site=maps.label(point))))
+            return min(goals)[2] if goals else None
         for number, (tx, ty) in PLACES.items():
             point = Decision('roam', number)
             if (number == self.s['restricted'] or self.s['restricted'] == 2 and number == 15 or
@@ -935,13 +1139,19 @@ class Player(Tactics, PassiveChoices):
             self._end_trip('revised')
         if not plan:
             return
-        self.trip = MeetingTrip(place_of(plan), self.meetings, (self.key, self.role_key), plan)
+        self.trip = MeetingTrip(0 if maps.dynamic(self.v) else place_of(plan), self.meetings, (self.key, self.role_key), plan)
         self.language.decisions.stats['plans_made'] += 1
 
     def _approach(self):
         run, owner, generation, number, _ = self.key
         return Approach(run, self.slot, owner, generation, number, self.life, self.meetings,
-                        self.trip.place, self.trip.purpose, mission(self.p))
+                        self.trip.place, self.trip.purpose, mission(self.p), **self._chart())
+
+    def _chart(self):
+        field = maps.dynamic(self.v)
+        if field:
+            return dict(ship=maps.ship(field), layout=tuple(maps.label(p) for p in field['places']))
+        return {}
 
     def _consider_return(self):
         # The ballot is closed. With no explicit plan, a silent voter or a
@@ -970,7 +1180,7 @@ class Player(Tactics, PassiveChoices):
             prior = self.book.in_progress or self.book.interrupted_walk
             notes = tuple(x for x in (vote, suggestion, 'Before voting I was ' + prior if prior else '') if x)
             self.reflection = Approach(run, self.slot, owner, generation, number, self.life,
-                                       self.meetings, 0, '', mission(self.p), own, notes)
+                                       self.meetings, 0, '', mission(self.p), own, notes, **self._chart())
         desk.prepare_approach(self.reflection, first=fresh)
 
     def _trip_route(self, duties, origin, *, preview=False):
@@ -1084,7 +1294,16 @@ class Player(Tactics, PassiveChoices):
         """All current legal bindings, independent of the fallback's ranking."""
         options = [o for _, o in duties if o.valid()]
         if not self.v['dead']:
-            for i, (x, y) in PLACES.items():
+            field = maps.dynamic(self.v)
+            if field:
+                for point in field['places']:
+                    i, x, y = point['id'], point['x'], point['y']
+                    if (self.s['restricted'] and point['room'] == self.s['restricted'] or
+                            hypot(x-origin[0], y-origin[1]) < point['radius'] + .25 or
+                            not self.allowed(Decision('roam', i))):
+                        continue
+                    options.append(Option('roam', i, 0, 0, i, x, y, site=maps.label(point)))
+            for i, (x, y) in (() if field else PLACES.items()):
                 if (i != self.s['restricted'] and not (self.s['restricted'] == 2 and i == 15) and
                         hypot(x-origin[0], y-origin[1]) >= 1.5 and self.allowed(Decision('roam', i))):
                     options.append(Option('roam', i, 0, 0, i, x, y))
@@ -1219,11 +1438,17 @@ class Player(Tactics, PassiveChoices):
             # identify a target for the movement resolver.
             vote = memory.ballot_memory(self.debate.confirmed_vote)
             suggestion = self.book.meetup_note()
+        field = maps.dynamic(self.v)
+        chart = maps.map_points(field) if field else ()
         context = Context(run, self.slot, owner, generation, number, player, self.life, self.role_key,
                           self.s['restricted'], mission(self.p, self.v['dead']),
                           trip.place if trip else 0, lead, trip.purpose if trip else self.private_goal,
-                          self.meetings, bool(trip and trip.approached), own_words=claim)
-        recent = tuple(ROOMS.index(room) for _, room in self.book.rooms if room in ROOMS)
+                          self.meetings, bool(trip and trip.approached), own_words=claim,
+                          ship=maps.ship(field) if field else '', chart=chart)
+        if field:
+            recent = tuple(i for _, room in self.book.rooms for i, _, name in chart if name == room)[-6:]
+        else:
+            recent = tuple(ROOMS.index(room) for _, room in self.book.rooms if room in ROOMS)
         observations = memory.travel(self.now) if self.language.worker and not self.v['dead'] else ()
         if suggestion:
             observations = (suggestion, *observations)
@@ -1232,11 +1457,17 @@ class Player(Tactics, PassiveChoices):
         if self.last_trip_result:
             observations = (*observations, self.last_trip_result)
         desk = self.language.routes
-        distance = hypot(origin[0]-self.v['x'], origin[1]-self.v['y']) if preview else 0.
+        distance = maps.travel_distance(self.v, dict(x=origin[0], y=origin[1])) if preview else 0.
         inbound = 0
         if preview and underway and desk.embedded and (self.current or {}).get('kind') == 'roam':
             room = self.current['target']
-            if room in PLACES and origin == PLACES[room] and underway == LABELS[room]:
+            if field:
+                here = [p for p in field['places'] if maps.label(p).casefold() == underway.casefold()]
+                bound = (len(here) == 1 and here[0]['id'] == room and
+                         origin == (here[0]['x'], here[0]['y']) and maps.label(here[0]) == underway)
+            else:
+                bound = room in PLACES and origin == PLACES[room] and underway == LABELS[room]
+            if bound:
                 actions = [i for i, r in self.pending.items() if r.life == self.life and
                            r.decision.kind == 'roam' and r.decision.target == room]
                 if len(actions) == 1:
@@ -1278,6 +1509,9 @@ class Player(Tactics, PassiveChoices):
         if current.get('state') not in ('route', 'moving'):
             return ''
         kind, target = current.get('kind'), current.get('target')
+        if kind == 'roam' and (field := maps.dynamic(self.v)):
+            point = next((p for p in field['places'] if p['id'] == target), None)
+            return 'heading toward ' + maps.label(point) if point else ''
         if kind == 'roam' and type(target) is int and 0 < target < len(LABELS):
             return 'heading toward ' + LABELS[target]
         if kind == 'to_cams':
@@ -1305,8 +1539,12 @@ class Player(Tactics, PassiveChoices):
         if not stage or not item or not 0 <= stage['stop'] < len(item['stops']):
             return
         stop = item['stops'][stage['stop']]
-        label = TASK_NAMES.get(item.get('type'), 'task')
-        if stop['room'] in PLACES:
+        label = self._assignment_name(item) or 'task'
+        if field := maps.dynamic(self.v):
+            point = maps.at_station(field, stop)
+            if point:
+                label += ' at ' + maps.label(point)
+        elif stop['room'] in PLACES:
             label += ' at ' + LABELS[stop['room']]
         return label, (stop['x'], stop['y']), stage['submitted']
 
@@ -1318,7 +1556,7 @@ class Player(Tactics, PassiveChoices):
             desk.cancel(self.slot)
             return
         if self.urgent or self.v['dead']:
-            desk.stops.pop(self.slot, None)
+            desk.drop_stop(self.slot, 'priority')
             job = desk.jobs.get(self.slot)
             if job and job.waypoint:
                 desk.cancel(self.slot)
@@ -1349,7 +1587,12 @@ class Player(Tactics, PassiveChoices):
                 underway, origin, _ = visit
             choices = [(rank, x) for rank, x in choices if x.target != task]
         elif current.get('kind') == 'roam':
-            origin = PLACES.get(current['target'], origin)
+            if field := maps.dynamic(self.v):
+                point = next((p for p in field['places'] if p['id'] == current['target']), None)
+                if point:
+                    origin, underway = (point['x'], point['y']), maps.label(point)
+            else:
+                origin = PLACES.get(current['target'], origin)
             if current['target'] in PLACES:
                 underway = LABELS[current['target']]
         elif current.get('kind') in ('to_cams','watch_cams'):
@@ -1446,9 +1689,21 @@ class Player(Tactics, PassiveChoices):
                 return self.pick(self.roam(exit_to, flee=True), 13)
             if 'freeze' in self.flags and walk.get('speed', 1) < .1:
                 return
+        if self.v['alarms'] and (oxygen := self.mask_alarm()):
+            # The countdown keeps running while a blocked route cools down.
+            # A task started here can occupy the entire remaining window.
+            # Wait for a permitted route or a fresh station measurement.
+            if self.current and self.current['state'] == 'interacting':
+                if self.current['kind'] == 'task':
+                    return self.pick(Decision('cancel'), 13)
+                return
+            mask = self.personal_mask(oxygen)
+            if not mask and self.current and self.current['kind'] not in ('to_alarm', 'repair'):
+                return self.pick(Decision('cancel'), 13)
+            return self.pick(mask, 12)
         if self.current and self.current['state'] == 'interacting':
             if self.current['kind'] == 'task' and (self.v['bodies'] and not self.hostile and self.p['report'] or
-                    self.alarm & {3, 8} and self.objective.friendly) and not self.deadline_due:
+                    self.alarm & {3, 8, 21, 58} and self.objective.friendly) and not self.deadline_due:
                 return self.pick(Decision('cancel'), 12)
             return
         if self.details['awaiting'] and set(self.details['awaiting']) & {'vent', 'exit_vent', 'vent_move',
@@ -1476,7 +1731,7 @@ class Player(Tactics, PassiveChoices):
                 not self.alarm and not self.v['bodies'] and
                 any(q['id'] == self.observing and q['distance'] > 1.1 for q in self.near)):
             return self.pick(Decision('follow', self.observing), 6)
-        if self.deadline_due and not self.alarm & {3, 8}:
+        if self.deadline_due and not self.alarm & {3, 8, 21, 58}:
             urgent = self.duty()
             if urgent:
                 return self.pick(urgent, 11)
@@ -1502,9 +1757,9 @@ class Player(Tactics, PassiveChoices):
             body = self.find_body()
             if body:
                 return self.pick(body, 11)
-        if self.elapsed < 550:
+        if self.elapsed < 550 or self._watching_keypad():
             return
-        if self.alarm & {3, 8} and self.objective.friendly and self.role not in ('Operative', 'SecurityGuard',
+        if self.alarm & {3, 8, 21, 58} and self.objective.friendly and self.role not in ('Operative', 'SecurityGuard',
                 'Mechanic') and not (self.role == 'Adventurer' and self.item == 'wrench'):
             repair = self.repair()
             if repair:
@@ -1577,6 +1832,8 @@ class Player(Tactics, PassiveChoices):
                 if d:
                     return self.pick(d, 6)
         if self.current or self.now < self.wait_until:
+            return
+        if not self.urgent and self._routine() and self.language.routes.awaiting_task(self.slot):
             return
         if self.monitor_until:
             if (self.now > self.monitor_until or not self._routine() or self.v['dead'] or self.urgent or
@@ -1652,6 +1909,8 @@ class Player(Tactics, PassiveChoices):
         idea = None
         if key != self.key:
             idea = self.language.routes.take_opening(frame)
+            if maps.dynamic(v):
+                idea = None
             self._fresh(frame, key)
         self._consume(frame['events'])
         if v['revision'] < self.revision or v['revision'] == self.revision and not frame['speech']:
@@ -1671,6 +1930,11 @@ class Player(Tactics, PassiveChoices):
             self.language.cancel(self.slot)
             return
         self.s = self.details['signals']
+        if self.current and self.current['kind'] in ROUTES and self.current['state'] == 'interacting':
+            self.last_position = None
+            return
+        if (v.get('field') or {}).get('mode', 'Standard') != 'Standard':
+            return self.pilot.step(self, frame)
         obj = compose(self.p, v['dead'])
         self.warning = obj.risk if obj else 'unknown-role'
         if self.warning:
@@ -1735,6 +1999,8 @@ class Player(Tactics, PassiveChoices):
             if count > counts[kind]:
                 self.language.decisions.stats[kind + '_readings'] += count-counts[kind]
         self.observe_role()
+        if self._keypad_watch and self._keypad_watch[0] not in self.alarm:
+            self._keypad_watch = None
         self.outage_since = {system: self.outage_since.get(system, self.now)
                              for system in self.alarm if system in (7, 14)}
         self.observe_effects()

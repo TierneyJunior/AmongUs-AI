@@ -61,7 +61,7 @@ public sealed partial class PrivateHostPlugin
 
         private void BeginLocal(string mode)
         {
-            if (!Current() || phase != RoomPhase.Lobby || lastLocal.Session <= 0) return;
+            if (!Current() || phase != RoomPhase.Lobby || lastLocal.Session <= 0 || MapClients.Blocker.Length > 0) return;
             int state = Volatile.Read(ref launch);
             if (state is not (Idle or Finished or Attention) ||
                 Interlocked.CompareExchange(ref launch, Starting, state) != state) return;
@@ -202,7 +202,7 @@ public sealed partial class PrivateHostPlugin
                 13 => "Free 1.5 GB of memory and 768 MB of disk space.",
                 14 => "Free 3.5 GB of memory or try Silent bots.",
                 15 => "Choose Built-in AI. Everything it needs is included.",
-                16 => "Host Local Classic on The Skeld and try again.",
+                16 => "Host a Local Classic room and try again.",
                 17 => "Use PC 7784 with EHR 8.1.2.",
                 _ => "Quit this game before trying another session."
             };

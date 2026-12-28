@@ -24,7 +24,7 @@ internal sealed class PrivateRoster : IDisposable
         try
         {
             map = new SessionMap(run, pid, false);
-            var room = map.ReadRoom();
+            var room = map.ReadOpeningRoom();
             if (!room.Valid(Environment.TickCount64, pid) || room.Phase != RoomPhase.Lobby)
                 throw new InvalidOperationException("No fresh lobby.");
             host = room.Host;

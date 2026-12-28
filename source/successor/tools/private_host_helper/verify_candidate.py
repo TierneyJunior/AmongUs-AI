@@ -53,6 +53,7 @@ def verify(build, archive):
     python = [sys.executable, '-I', '-S', '-B']
     jobs = [
         ('players', python + [HERE / 'check_private_players.py'], 20),
+        ('maps', python + [HERE / 'check_maps.py'], 20),
         ('speech', python + [HERE / 'check_private_language.py'], 20),
         ('destinations', python + [HERE / 'check_destinations.py'], 20),
         ('inventory', python + [HERE.parent / 'classic_assignment.py', archive], 30),

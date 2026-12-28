@@ -47,7 +47,7 @@ def inspect_build(build):
         data['helper'] = receipt['plugin'].upper()
     else:
         helper = build / HELPER
-    if (data.get('privateMatch') != 5 or data.get('target') != TARGET or
+    if (data.get('privateMatch') != 6 or data.get('target') != TARGET or
             data.get('status') != 'compiled-only' or digest(helper) != data['helper']):
         raise ValueError('Profile mismatch')
     dll = build / RUNTIME

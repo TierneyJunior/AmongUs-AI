@@ -7,6 +7,7 @@ from private_language import Audience, PACING
 from private_memory import COLORS, alarm_name, called_color, called_name, subjects
 from private_voice import mission, plain, rooms
 from private_destinations import PASSAGES
+import private_maps as maps
 
 
 STATED = re.compile(r"\b(?:i(?:'m| am)? (?:voting|voted|vote|lean(?:ing)?|(?:would |will )?(?:vote|skip))|my vote)\b", re.I)
@@ -84,12 +85,13 @@ class Deliberation:
         if chat := context.get('public chat'):
             latest = chat[-1].partition(': ')[-1]
             named = set(plain(latest).split()).intersection(shade.lower() for shade in COLORS)
-            places = rooms(latest)
+            lookup = getattr(getattr(mind, 'book', None), 'mentioned_rooms', rooms)
+            places = lookup(latest)
             if named or places:
                 relevance = 0.
                 for observation in (*context.get('I saw', ()), *context.get('my cameras', ())):
                     person = not named.isdisjoint(plain(observation).split())
-                    place = bool(places.intersection(rooms(observation)))
+                    place = bool(places.intersection(lookup(observation)))
                     relevance = max(relevance, 3. * person + 1.75 * place)
                 weight += relevance / (1 + .65*mind.spoken)
         if context.get('alibi checks') or context.get('I saw near a body (not proof)'):
@@ -139,6 +141,8 @@ class Deliberation:
         focus = [names[i] for c in prompts
                  for i in (*self.subjects_of(c, names, me), c.speaker) if names.get(i) and i != me]
         context = b.memory.context(b.last_tick, focus, *subjects(prompts))
+        if field := getattr(b, 'field', None):
+            context['ship'] = maps.ship(field)
         if not voting and (visit := b.meetup_recall(prompts)):
             context['earlier invitation'] = visit
         # A question about company can bring back a sighting that was

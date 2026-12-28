@@ -9,7 +9,11 @@ function render() {
   slider.disabled = humans === 15
   const guests = Math.min(15-humans, slider.valueAsNumber)
   slider.value = guests
-  byId('lineup-url').value = 'https://tierneyjunior.github.io/AmongUs-AI/?crew=' + humans + '-' + guests + '#preview'
+  const pick = byId('match-pick').dataset
+  const unavailable = pick.unavailable === 'true'
+  byId('share-lineup').hidden = unavailable
+  byId('lineup-url').value = unavailable ? '' :
+    'https://tierneyjunior.github.io/AmongUs-AI/?crew=' + humans + '-' + guests + (pick.game || '') + '#preview'
   byId('copy-status').textContent = ''
   const free = 15 - humans - guests
   for (const [id, people, bots] of lineups) {
@@ -23,9 +27,10 @@ function render() {
   const total = humans + guests
   const crew = humans === 1 ? 'You' : 'You + ' + qty(humans - 1, 'friend')
   byId('plan-total').textContent = crew + (guests ? ' + ' + qty(guests, 'AI guest') : ' · No AI guests')
-  byId('plan-game').textContent = !guests ? 'Playing without bots? →' : total < 4 ?
+  byId('plan-game').href = unavailable ? '#maps' : '#play'
+  byId('plan-game').textContent = unavailable ? 'Choose an available map and mode →' : !guests ? 'Playing without bots? →' : total < 4 ?
     'See how to get started →' : 'Set up this ' + total + '-player game →'
-  byId('add-step').hidden = !guests
+  byId('add-step').hidden = !guests || unavailable
   byId('no-ai').hidden = !!guests
   byId('capacity-tip').textContent = total > 10 ? 'Use a 15-seat lobby. ' : ''
   byId('add-how').textContent = guests ? guests + ' → Add & run' : ''
@@ -52,7 +57,8 @@ for (const [id, people, bots] of lineups) {
   byId(id).addEventListener('click', () => setLineup(people, bots))
 }
 
-// Share counts only. Never forward the current URL, other parameters or a room code.
+// Never forward the current URL, other parameters or a room code.
+for (const id of ['ship-select', 'mode-select']) byId(id).addEventListener('change', render)
 const counts = new URLSearchParams(location.search).getAll('crew')
 const valid = counts.length === 1 && /^([1-9]|1[0-5])-(0|[1-9]|1[0-4])$/.exec(counts[0])
 if (valid && Number(valid[1]) + Number(valid[2]) <= 15) {
@@ -61,7 +67,6 @@ if (valid && Number(valid[1]) + Number(valid[2]) <= 15) {
   render()
 }
 
-byId('share-lineup').hidden = false
 const link = byId('lineup-url')
 link.addEventListener('click', () => link.select())
 byId('copy-lineup').addEventListener('click', async () => {

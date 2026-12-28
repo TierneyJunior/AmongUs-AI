@@ -42,8 +42,19 @@ internal sealed partial class PrivateMatchClient
         internal bool Reserved, Scanning, Held;
         internal long? RecheckSince;
         internal int Mask = -1;
-        internal long Until => Type == 16 && Held ? Created + 32000 : Game?.Deadline ?? Created + 15000;
+        internal bool Keypad => Type == 20 && command.Kind == "repair" && command.Target is 14 or 58;
+        internal long Activated, Submitted;
+        internal long Until => Type == 16 && Held
+            ? Created + HandBudget(Request.Grant.Snapshot.Alarms.FirstOrDefault(a => a.System == Request.Target)?.Remaining ?? 0)
+            : Game?.Deadline ?? Created + 15000;
     }
+
+    // A Polus stabilizer can need both hands for much longer than the
+    // default Skeld alarm. Use the displayed clock once. A stuck or
+    // increasing countdown must not extend this action indefinitely.
+    internal static int HandBudget(float remaining) => float.IsFinite(remaining) && remaining > 0
+        ? Math.Clamp((int)(Math.Min(remaining, 180) * 1000) + 2000, 32000, 180000)
+        : 32000;
 
     private Progress OwnProgress(Duty d) => board.For(d);
 
@@ -118,16 +129,28 @@ internal sealed partial class PrivateMatchClient
         var visible = cmd.Grant.Snapshot.Tasks.FirstOrDefault(x => x.Id == cmd.Target && !x.Done);
         var t = v.Tasks.FirstOrDefault(x => x.Id == cmd.Target && !x.Done);
         if (visible == null || !board.Assigned(visible, cmd.Grant.Snapshot.Tick) ||
-            t == null || t.Index != visible.Index || !board.Assigned(t, v.Tick) ||
+            t == null || t.Map != visible.Map || t.Index != visible.Index || t.Type != visible.Type || !board.Assigned(t, v.Tick) ||
+            t.Submerged != visible.Submerged || t.Submerged && t.Type == 129 && (visible.Use != 0 || t.Use != 0) ||
             t.Steps != visible.Steps || !t.Sequence.SequenceEqual(visible.Sequence)) return null;
         var stage = OwnProgress(t);
         return stage.Stage != cmd.Number || stage.Submitted ? null : t;
     }
 
+    internal static Place TaskDestination(Station stop, bool dead)
+    {
+        var device = Place.At(stop);
+        // Prefer the surveyed side. Walking guests still need a route and
+        // all guests must pass the live use check at their actual feet.
+        if (stop.Landing is { } point && DeckGrid.InWorld(point.X, point.Y) &&
+            device.Near(point.X, point.Y))
+            return new(point.X, point.Y, dead ? .115f : .23f);
+        return device;
+    }
+
     partial void TaskGoal(Input command, MatchView view, ref Place? place)
     {
         if (OwnTask(command, view) is { } task && CurrentStop(task) is { } stop)
-            place = Place.At(stop);
+            place = TaskDestination(stop, view.Dead);
     }
     partial void CheckTaskDistance(Input command, MatchView view, ref bool ok) =>
         ok = OwnTask(command, view) is { } task && CurrentStop(task)?.Reachable == true;
@@ -142,7 +165,7 @@ internal sealed partial class PrivateMatchClient
     internal static int OccupiedScanner(MatchView v)
     {
         if (v.Dead || v.InVent || v.Meeting != null || v.Uses?.ReactorHand >= 0) return -1;
-        var alarm = v.Alarms.FirstOrDefault(a => a.System == 3);
+        var alarm = v.Alarms.FirstOrDefault(a => a.System is 3 or 21);
         if (alarm is not { State: 1, Stops.Length: 2 }) return -1;
         int seen = -1;
         foreach (var s in alarm.Stops)
@@ -163,14 +186,14 @@ internal sealed partial class PrivateMatchClient
         uint Ship, long Tick, int Side)
     {
         internal bool InUse(Crisis alarm, Station station) =>
-            alarm is { System: 3, State: 1, Stops.Length: 2 } && station.Id == Side;
+            alarm is { System: 3 or 21, State: 1, Stops.Length: 2 } && station.Id == Side;
 
         internal static ReactorClue? Observe(ReactorClue? previous, MatchView v, long now)
         {
             if (!v.Ready || v.Dead || v.InVent || v.Meeting != null ||
                 v.Phase != (int)RoomPhase.Playing || v.Uses is not { ReactorHand: < 0 } ||
                 now - v.Tick is < 0 or > 180 ||
-                v.Alarms.FirstOrDefault(a => a.System == 3) is not { State: 1, Stops.Length: 2 } alarm ||
+                v.Alarms.FirstOrDefault(a => a.System is 3 or 21) is not { State: 1, Stops.Length: 2 } alarm ||
                 !alarm.Stops.Any(s => s.Id == 0) || !alarm.Stops.Any(s => s.Id == 1)) return null;
             if (previous is { } p && p.Actor == v.Actor && p.Host == v.Host &&
                 p.Round == v.Round && p.Life == v.Life && p.Ship == v.Ship &&
@@ -187,7 +210,7 @@ internal sealed partial class PrivateMatchClient
         before.Life == v.Life && before.Powers?.Basis == v.Powers?.Basis &&
         before.Powers?.Role == v.Powers?.Role && v.Revision > before.Revision &&
         v.Uses?.ReactorHand == console.Id && v.Walk is { } w && Stopped(w) &&
-        v.Alarms.Any(a => a.System == 3 && a.Stops.Any(s => Same(s, console)));
+        v.Alarms.Any(a => a.System is 3 or 21 && a.Stops.Any(s => Same(s, console)));
 
     // Completing the *last* panel can cause a local, proximity-based attack.
     // Hold the panel if the nearest actor is no longer the one we observed.
@@ -218,21 +241,26 @@ internal sealed partial class PrivateMatchClient
             if (task == null || now < OwnProgress(task).ReadyAt || now - lastSubmit < 1200 ||
                 CurrentStop(task) is not { Reachable: true } device || task.Use == 2 ||
                 !cmd.Grant.Snapshot.Tasks.Any(t => t.Id == task.Id && t.Stops.Any(x => Same(x, device)))) return false;
-            int destination = task.Type == 14 ? task.Sequence[0] : device.Id;
+            int destination = task.Type == 14 && task.Sequence.Length == 1 ? task.Sequence[0] : device.Id;
             panel = new(cmd, device, task.Type, cmd.Number, destination, now);
         }
         else
         {
-            if (v.Dead || cmd.Target is not (3 or 7 or 8 or 14) || cmd.Number < 0) return false;
+            if (v.Dead || cmd.Target is not (3 or 7 or 8 or 14 or 21 or 58 or Crisis.Oxygen) || cmd.Number < 0) return false;
             var alarm = v.Alarms.FirstOrDefault(a => a.System == cmd.Target);
             var old = cmd.Grant.Snapshot.Alarms.FirstOrDefault(a => a.System == cmd.Target);
             if (alarm?.Stops.ElementAtOrDefault(cmd.Number) is not { Reachable: true } station ||
                 !Same(old?.Stops.ElementAtOrDefault(cmd.Number), station) ||
-                cmd.Target is 3 or 8 && station.Id is not (0 or 1) ||
+                cmd.Target is 3 or 8 or 21 && station.Id is not (0 or 1) ||
+                cmd.Target == Crisis.Oxygen && (old?.State != Crisis.NeedsMask || alarm.State != Crisis.NeedsMask ||
+                    !alarm.ValidMask(v.Field) || !old.ValidMask(cmd.Grant.Snapshot.Field)) ||
+                old?.Keypad != alarm.Keypad || cmd.Target == 58 && !alarm.Keypad ||
+                alarm.Keypad && (cmd.Target is not (14 or 58) || station.Id is not (0 or 1) ||
+                    alarm.SolvedHere == station.Id || alarm.OwnPanel >= 0) ||
                 reactorClue?.InUse(alarm, station) == true ||
                 cmd.Target == 7 && alarm.State < 1 ||
                 v.Powers!.Role == "Fool" && cmd.Target is 7 or 14) return false;
-            panel = new(cmd, station, cmd.Target switch { 3 => 16, 7 => 17, 8 => 20, _ => 19 }, 0, station.Id, now);
+            panel = new(cmd, station, alarm.Keypad ? 20 : cmd.Target switch { 3 or 21 => 16, 7 => 17, 8 => 20, _ => 19 }, 0, station.Id, now);
         }
         EndJourney("cancelled", "interaction");
         ResultFor(cmd.Id, cmd.Kind, "opened");
@@ -272,8 +300,11 @@ internal sealed partial class PrivateMatchClient
             return ReleaseScan(u, v.Actor.Player, work.Scanning);
         if (work.Type == 60 && work.Reserved && own?.Use == 1)
             return peer.VentAction(work.Console.Id, u.VentSid, 1);
-        if (work.Type == 16 && work.Held && v.Alarms.Any(x => x.System == 3) &&
-            u.ReactorHand == work.Console.Id) return peer.SystemUse(3, 32 | work.Console.Id);
+        if (work.Keypad && work.Reserved && v.Ship == work.Request.Grant.Snapshot.Ship &&
+            v.Alarms.Any(x => x.System == work.Request.Target && x.Keypad && x.OwnPanel == work.Console.Id))
+            return peer.SystemUse(work.Request.Target, 32 | work.Console.Id);
+        if (work.Type == 16 && work.Held && v.Alarms.Any(x => x.System == work.Request.Target) &&
+            u.ReactorHand == work.Console.Id) return peer.SystemUse(work.Request.Target, 32 | work.Console.Id);
         return null;
     }
 
@@ -285,7 +316,7 @@ internal sealed partial class PrivateMatchClient
             if (current?.Done == true)
             {
                 board.Confirm(current);
-                ResultFor(item.Request.Id, "task", "confirmed", "own-completion");
+                ResultFor(item.Request.Id, "task", "confirmed", current.Submerged ? "submerged" : "own-completion");
                 completions.Remove(id);
             }
             else if (now > item.Deadline)
@@ -353,7 +384,8 @@ internal sealed partial class PrivateMatchClient
                 return new(peer.Scanner(true, unchecked((byte)(v.Uses.ScanCounter + 1))));
             }
         }
-        work.Game ??= new SkeldMinigame(work.Type, work.Stage, work.Destination, now, hand, taskPace);
+        work.Game ??= new SkeldMinigame(work.Type, work.Stage, work.Destination, now, hand, taskPace,
+            pieces: task.Submerged ? task.Steps : 0);
         var state = work.Game.Tick(now);
         if (state == SkeldMinigame.Stage.Invalid) { ResetPanel("panel-timeout"); return null; }
         if (state != SkeldMinigame.Stage.Solved || work.Game.Inputs <= 0 || now - v.Tick > 200 ||
@@ -368,7 +400,14 @@ internal sealed partial class PrivateMatchClient
         ++progress.Stage;
         if (progress.Stage < total)
         {
-            progress.ReadyAt = now + (work.Type == 8 ? 60000 : 500);
+            // The lunch timer, like the sample timer, runs on the owning client.
+            // EHR side games use the Classic game manager.
+            progress.ReadyAt = now + (work.Type switch
+            {
+                8 or 42 or 56 => 60000, 28 => 90000,
+                130 when task.Submerged => hand.Next(100, 150) * 1000,
+                _ => 500
+            });
             ResultFor(cmd.Id, "task", "local-stage", progress.Stage.ToString());
             return null;
         }
@@ -383,11 +422,88 @@ internal sealed partial class PrivateMatchClient
         return new(end == null ? finished : [.. end, .. finished]);
     }
 
+    // Both paired systems require opening the local panel before entering
+    // a rotating code. A stale success, another guest, or standing near the
+    // other keypad must never qualify as our own active interaction.
+    internal static bool OwnKeypad(Crisis current, Station local) =>
+        current is { Keypad: true, System: 14 or 58, Display: >= 0 and <= 99999 } &&
+        local.Id is 0 or 1 && current.OwnPanel == local.Id && current.SolvedHere != local.Id &&
+        current.Stops.Any(s => Same(s, local));
+
+    private Send? StepKeypad(Panel work, MatchView v, Crisis alarm, long now)
+    {
+        var cmd = work.Request;
+        int id = work.Console.Id;
+        if (v.Ship != cmd.Grant.Snapshot.Ship || id is not (0 or 1) || !alarm.Keypad ||
+            alarm.System != cmd.Target)
+        { ResetPanel("changed-panel"); return null; }
+        if (alarm.SolvedHere == id)
+        {
+            panel = null;
+            if (work.Reserved) closePanel = work;
+            ResultFor(cmd.Id, "repair", work.Held ? "confirmed" : "cancelled",
+                work.Held ? "keypad-accepted" : "already-clear");
+            nextPanel = now + 600;
+            return null;
+        }
+        if (now - v.Tick is < 0 or > 180 || map.ReadMatch(slot)?.Revision != v.Revision) return null;
+        if (!work.Reserved)
+        {
+            if (alarm.OwnPanel >= 0) { ResetPanel("panel-in-use"); return null; }
+            work.Reserved = true;
+            work.Activated = now;
+            ResultFor(cmd.Id, "repair", "sent", "open-keypad");
+            return new(peer.SystemUse(cmd.Target, 64 | id));
+        }
+        if (work.Held)
+        {
+            if (now - work.Submitted > 1700) ResetPanel("code-expired");
+            return null;
+        }
+        if (!OwnKeypad(alarm, work.Console))
+        {
+            if (now - work.Activated > 1700) ResetPanel("no-keypad");
+            return null;
+        }
+        if (work.Game == null || alarm.Display != work.Mask)
+        {
+            work.Mask = alarm.Display;
+            work.Game = new SkeldMinigame(20, 0, id, now, hand, display: work.Mask);
+        }
+        if (work.Game.Tick(now) != SkeldMinigame.Stage.Solved) return null;
+        work.Held = true;
+        work.Submitted = now;
+        ResultFor(cmd.Id, "repair", "sent", "keypad");
+        return new(peer.SystemUse(cmd.Target, 16 | id));
+    }
+
     private Send? StepRepair(Panel work, MatchView v, long now)
     {
         Input cmd = work.Request;
         var alarm = v.Alarms.FirstOrDefault(a => a.System == cmd.Target);
-        bool gone = alarm == null || work.Type == 20 && !alarm.Stops.Any(s => s.Id == work.Console.Id);
+        if (cmd.Target == Crisis.Oxygen)
+        {
+            // Only the marker on this suit confirms pickup. The alarm can
+            // keep sounding for others after the personal arrow disappears.
+            if (alarm is { State: Crisis.WearingMask } && work.Held)
+            {
+                panel = null;
+                ResultFor(cmd.Id, "repair", "confirmed", "wearing-mask");
+                return null;
+            }
+            if (v.Dead || alarm is not { State: Crisis.NeedsMask } || !alarm.ValidMask(v.Field) ||
+                !Same(alarm.Stops.ElementAtOrDefault(cmd.Number), work.Console) ||
+                v.Walk == null || !Stopped(v.Walk))
+            { ResetPanel("mask-unavailable"); return null; }
+            if (work.Held || now - work.Created < 610) return null;
+            if (work.Mask < 0) { work.Mask = 1; work.Activated = now; return null; } // Slide open.
+            if (now - work.Activated < 730 || now - v.Tick is < 0 or > 180 ||
+                map.ReadMatch(slot)?.Revision != v.Revision) return null;
+            work.Held = true;
+            ResultFor(cmd.Id, "repair", "sent", "take-mask");
+            return new(peer.SystemUse(Crisis.Oxygen, 64));
+        }
+        bool gone = alarm == null || !work.Keypad && work.Type == 20 && !alarm.Stops.Any(s => s.Id == work.Console.Id);
         if (gone)
         {
             panel = null;
@@ -397,6 +513,8 @@ internal sealed partial class PrivateMatchClient
         }
         if (v.Dead || !alarm!.Stops.Any(s => Same(s, work.Console)) || v.Walk == null || !Stopped(v.Walk))
         { ResetPanel("lost-console"); return null; }
+        if (work.Keypad) return StepKeypad(work, v, alarm, now);
+        if (alarm.Keypad) { ResetPanel("changed-panel"); return null; }
         if (work.Type == 17)
         {
             int mask = alarm.State;

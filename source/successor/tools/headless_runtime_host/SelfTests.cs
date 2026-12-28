@@ -12,12 +12,12 @@ internal static partial class SelfTests
     private static int assertions;
     private static void Check(bool condition,string name)
     { if(!condition)throw new InvalidOperationException(name);assertions++; }
-    private static async Task Until(Func<bool> predicate, Func<string>? describe = null)
+    private static async Task Until(Func<bool> predicate, Func<string>? describe = null, int timeoutMs = 8000)
     {
-        var timeout=DateTime.UtcNow+TimeSpan.FromSeconds(8);
+        long started = Environment.TickCount64;
         while(!predicate())
         {
-            if(DateTime.UtcNow>=timeout)
+            if (Environment.TickCount64 - started >= timeoutMs)
                 throw new TimeoutException(describe == null ? "Source chain deadline." : "Source chain deadline. " + describe());
             await Task.Delay(5);
         }

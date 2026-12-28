@@ -59,6 +59,71 @@ public sealed partial class PrivateHostPlugin
             return free;
         }
 
+        private ContactFilter2D WalkFilter(Collider2D shape)
+        {
+            if (layer != shape.gameObject.layer)
+            {
+                layer = shape.gameObject.layer;
+                physical = 0;
+                for (int i = 0; i < 32; ++i)
+                    if (!Physics2D.GetIgnoreLayerCollision(layer, i)) physical |= 1 << i;
+            }
+            int scenery = (Constants.ShipAndObjectsMask | Constants.ShipAndAllObjectsMask) &
+                ~(Constants.PlayersOnlyMask | Constants.LivingPlayersOnlyMask);
+            var filter = new ContactFilter2D();
+            filter.SetLayerMask(physical | scenery);
+            filter.useTriggers = false;
+            return filter;
+        }
+
+        private static int panelDiagnostics;
+
+        // The usable edge of a recessed download can be narrower than one
+        // grid step. Only issue an endpoint for a fresh, unobstructed sweep
+        // of this player's real collider. Recheck contact at the endpoint.
+        private bool PanelSweep(PlayerControl p, Vector2 delta)
+        {
+            var shape = p.Collider.TryCast<CircleCollider2D>();
+            if (!shape || !shape.enabled || !shape.gameObject.activeInHierarchy ||
+                Constants.ShipAndObjectsMask == 0 || Constants.ShipAndAllObjectsMask == 0 ||
+                !(delta.magnitude is >= .005f and <= .2f)) return false;
+            var scale = shape.transform.lossyScale;
+            float radius = shape.radius * Math.Max(Math.Abs(scale.x), Math.Abs(scale.y));
+            Vector2 origin = shape.transform.TransformPoint(shape.offset);
+            if (!(radius > 0 && radius < 1 && Vector2.Distance(origin, p.NetTransform.body.position) < 1))
+                return false;
+            var filter = WalkFilter(shape);
+            // The endpoint is already on the wire grid. Intermediate
+            // samples round by at most sqrt(2) * 50 / 65535 = .00108.
+            float buffer = radius + .00125f;
+            // Bound local diagnostics. No actor, role, task or position
+            // leaves the process when a narrow approach is rejected.
+            bool Blocked(string test, Collider2D other)
+            {
+                if (panelDiagnostics < 2 && other)
+                {
+                    ++panelDiagnostics;
+                    var end = origin + delta;
+                    float gap = Vector2.Distance(end, other.ClosestPoint(end)) - buffer;
+                    events?.LogInfo($"Local panel contact {test} margin={gap:F5} radius={radius:F5}");
+                }
+                return false;
+            }
+            hits ??= new Il2CppStructArray<RaycastHit2D>(16);
+            int count = Physics2D.CircleCast(origin, buffer, delta.normalized, filter, hits, delta.magnitude);
+            if (count < 0 || count >= hits.Length) return false;
+            for (int i = 0; i < count; ++i)
+                if (!hits[i].collider || hits[i].collider.Pointer != shape.Pointer)
+                    return Blocked("sweep", hits[i].collider);
+            turns ??= new Il2CppReferenceArray<Collider2D>(16);
+            count = Physics2D.OverlapCircle(origin + delta, buffer, filter, turns);
+            if (count < 0 || count >= turns.Length) return false;
+            for (int i = 0; i < count; ++i)
+                if (!turns[i] || turns[i].Pointer != shape.Pointer)
+                    return Blocked("endpoint", turns[i]);
+            return true;
+        }
+
         private int ClearPath(PlayerControl p, out int lengths, out int separating, RoomLimit avoid,
             bool turning, out float free, out int approach)
         {
@@ -72,18 +137,7 @@ public sealed partial class PrivateHostPlugin
             Vector2 origin = shape.transform.TransformPoint(shape.offset);
             if (!(radius > 0 && radius < 1 && Vector2.Distance(origin, p.NetTransform.body.position) < 1))
                 return 0;
-            if (layer != shape.gameObject.layer)
-            {
-                layer = shape.gameObject.layer;
-                physical = 0;
-                for (int i = 0; i < 32; ++i)
-                    if (!Physics2D.GetIgnoreLayerCollision(layer, i)) physical |= 1 << i;
-            }
-            int scenery = (Constants.ShipAndObjectsMask | Constants.ShipAndAllObjectsMask) &
-                ~(Constants.PlayersOnlyMask | Constants.LivingPlayersOnlyMask);
-            var filter = new ContactFilter2D();
-            filter.SetLayerMask(physical | scenery);
-            filter.useTriggers = false;
+            var filter = WalkFilter(shape);
             if (turning) free = TurnSpace(shape, origin, radius, filter, p.NetTransform.body.position, avoid);
             hits ??= new Il2CppStructArray<RaycastHit2D>(16);
             int mask = 0;
@@ -113,6 +167,7 @@ public sealed partial class PrivateHostPlugin
                 if (n >= 3) mask |= 1 << i;
                 lengths |= n << (4 * i);
             }
+            CheckOpenDoors(origin, p, turning, ref mask, ref lengths, ref separating, ref approach, ref free);
             return mask;
         }
 

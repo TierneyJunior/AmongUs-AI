@@ -122,7 +122,7 @@ public sealed partial class PrivateHostPlugin
             try
             {
                 var ship = ShipStatus.Instance;
-                if (!ship || Host.NormalOptions.MapId != 0 ||
+                if (!ship || field?.Skeld != true || Host.NormalOptions.MapId != 0 ||
                     !ship.Systems.TryGetValue(SystemTypes.Security, out var raw) ||
                     raw?.TryCast<SecurityCameraSystemType>() is not { } system || system.PlayersUsing == null) return null;
                 watching = system.PlayersUsing.Contains(p.PlayerId);

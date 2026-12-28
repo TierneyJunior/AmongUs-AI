@@ -176,13 +176,14 @@ async def main(dll):
                                   (), 14, True, True, request_timeout=12, shutdown_timeout=5,
                                   private_host_pid=pid)
     await negative_stop(cfg)
-    with mmap.mmap(-1, 256 * 29 + 32768 * 14, tagname=fr'Local\EhrAiRoom5-{pid}-{run.hex}') as mm:
+    # Header, two lanes per guest, personal views and optional map modules.
+    with mmap.mmap(-1, 256 * 29 + 65536 * 14 + 2048, tagname=fr'Local\EhrAiRoom6-{pid}-{run.hex}') as mm:
         state = [5, 5, 1, 0]
         def write():
             seq = struct.unpack_from('<q', mm)[0]
             struct.pack_into('<q', mm, 0, seq + 1)
             seats, occupied, phase, age = state
-            struct.pack_into('<qiiiiiiI4xqii', mm, 8, tick() - age, pid, 5, 11, seats, occupied, phase, 0, 0,
+            struct.pack_into('<qiiiiiiI4xqii', mm, 8, tick() - age, pid, 6, 11, seats, occupied, phase, 0, 0,
                              occupied, 11)
             struct.pack_into('<q', mm, 120, 1)
             struct.pack_into('<q', mm, 0, seq + 2)
@@ -359,17 +360,31 @@ def views(path):
     run = str(uuid4())
     session = SimpleNamespace(config=SimpleNamespace(run_id=run), _match_owners={})
     base = {'type', 'version', 'request_id'}
-    def consume(raw):
+    def consume(raw, **settings):
         frame = dict(version=2, type='match_view', request_id=1, slot='guest-001', label='EHRAI01',
                      run_id=run, generation=1, owner='a'*32, round=1, phase='playing', status='active',
-                     occupied=3, capacity=15, owned=True, ready_requested=True, paused=False, closed=False,
-                     lost_host=False, fault='', permission='b'*32, events=[], speech=[], lobby_voice=None)
+                     room=dict(occupied=3, capacity=15, map=0, mode=1), owned=True, ready_requested=True,
+                     paused=False, closed=False, lost_host=False, fault='', permission='b'*32, events=[], speech=[], lobby_voice=None)
+        frame['room'].update(settings)
         wire = json.dumps(frame, separators=(',', ':')).encode()[:-1] + b',"view":' + raw + b'}'
         assert len(wire) <= MAX_FRAME
         return IndependentRuntimeSession._personal_view(session, _decode(wire), base)['view']
 
     samples = [line[10:] for line in path.read_bytes().splitlines() if line.startswith(b'TEST-VIEW ')]
     idle, here, active = map(consume, samples)
+    decks = [line[9:] for line in path.read_bytes().splitlines() if line.startswith(b'TEST-MAP ')]
+    assert len(decks) == 1
+    deck = consume(decks[0])
+    for change in [dict(map=-1), dict(map=256), dict(mode=True), dict(mode=19), dict(roles=[])]:
+        try:
+            consume(decks[0], **change)
+        except IndependentRuntimeError:
+            continue
+        raise AssertionError('accepted unknown or malformed public settings')
+    assert deck['field']['provider'] == 'LevelImposter' and deck['field']['mode'] == 'Quiz'
+    assert deck['field']['cue']['goals'][1]['answer'] == 'five' and deck['tasks'][0]['map'] == 2
+    assert 'floor' not in deck['walk'] and 'grid' not in deck['walk']
+    print('PASS map, quiz and station view round trip without private navigation buffers')
     assert idle['camera'] is None and idle['monitors'] is None
     assert here['camera']['reachable'] and here['monitors'] is None
     assert active['camera']['room'] == 11 and len(active['monitors']) == 4

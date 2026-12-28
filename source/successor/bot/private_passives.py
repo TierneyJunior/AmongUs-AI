@@ -115,7 +115,7 @@ class PassiveChoices:
         return weight
 
     def intervene(self):
-        if self.v['dead'] or self.hostile or self.alarm & {3, 8} or self.v['bodies']:
+        if self.v['dead'] or self.hostile or self.alarm & {3, 8, 21, 58} or self.v['bodies']:
             return
         role = self.role
         if (self.s['direction'] >= 0 and self.now < self.follow_until and self.last_bearing >= 0 and

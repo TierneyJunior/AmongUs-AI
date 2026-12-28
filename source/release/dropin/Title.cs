@@ -297,7 +297,7 @@ public sealed partial class PrivateHostPlugin
             Note(front,"EHR AI",522,177,133,4.65f,68,true,true)
                 .transform.localRotation = Quaternion.Euler(0,0,8f);
             Note(front,"<b>Up to 14 AI guests</b>",151,468,558,3.04f);
-            Note(front,"Play > Local > Classic on The Skeld",151,529,561,2.03f);
+            Note(front,"Play > Local > Classic",151,529,561,2.03f);
             Sketch(front,Piece(700,800,500,400),900,346,453,362,.03f);
             badge = Part(front,"Helmet",Across(870),Down(293),-.03f).transform;
             AddOrbital(badge,0,0,1.47f);
@@ -316,14 +316,14 @@ public sealed partial class PrivateHostPlugin
             var pass = instructions.transform;
             Note(pass,"Your first crew",151,177,568,5.85f,100,true);
             Sketch(pass,Piece(800,1510,224,90),321,232,354,44,-.02f);
-            Note(pass,"EHR AI   /   1.0",685,180,309,2.12f,68,false,true);
+            Note(pass,"EHR AI   /   1.1",685,180,309,2.12f,68,false,true);
             void Step(int n, string line)
             {
                 float y = 278+83*(n-1);
                 Note(pass,"<b><color=#A12623>" + n + ".</color></b>",145,y,64,3.14f);
                 Note(pass,line,210,y,869,2.65f);
             }
-            Step(1, "Play > Local > Classic on The Skeld");
+            Step(1, "Play > Local > Classic");
             Step(2, "Edit > red helmet > Start built-in AI");
             Step(3, "Pick 3, then Add & run. Wait for guests.");
             Note(pass,"<color=#933226><b>Tell everyone before adding AI players.</b></color>",

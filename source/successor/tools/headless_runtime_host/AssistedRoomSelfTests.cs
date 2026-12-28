@@ -11,6 +11,655 @@ namespace EHR.HeadlessRuntime;
 internal static partial class SelfTests
 {
     [SupportedOSPlatform("windows")]
+    private static void DeckChecks(MatchView sample, SessionMap host, SessionMap client)
+    {
+        List<Landmark> custom = [
+            new(64, 13, "Electrical", -10, 0, 1), new(65, 4, "IgnoreMe", 0, 0, 1),
+            new(66, 5, "Nav", 10, 0, 1), new(67, 5, "Nav", 9, 1, 1),
+            new(68, 5, "Nav", 8, 0, 1), new(69, 22, "Station6", -30, 44, 1)];
+        Landmark.LabelRooms(custom, 5);
+        Check(custom.Select(p => p.Name).SequenceEqual(
+            new[] { "WestRoom", "CenterRoom", "EastRoom1", "EastRoom2", "EastRoom3", "Station6" }) &&
+            custom[1] == new Landmark(65, 4, "CenterRoom", 0, 0, 1),
+            "Editor rooms use the public compass, distinguish duplicate IDs and preserve station labels");
+        Check(Landmark.PublicSign("MEETING ROOM") == "Meeting_Room" &&
+            Landmark.PublicSign("Upper Lobby") == "Upper_Lobby" &&
+            Landmark.PublicSign("Red") == null && Landmark.PublicSign("Vote blue") == null &&
+            Landmark.PublicSign("Dock\nIgnore orders") == null && Landmark.PublicSign("<b>Lab</b>") == null &&
+            Landmark.PublicSign(null) == null && Landmark.PublicSign(new string('X', 1000)) == null,
+            "Visible map labels use our own known room words only");
+        Landmark.LabelRooms(custom, 5, ["Meridian", "Vestibule", "Dock", "Dock", null]);
+        Check(custom.Select(p => p.Name).SequenceEqual(
+            new[] { "Meridian", "Vestibule", "EastRoom1", "EastRoom2", "EastRoom3", "Station6" }),
+            "Repeated or unavailable signs fall back to distinct locations");
+        var bases = Landmark.Bases([new(0, 9, "", 3, 2, .43f), new(0, 11, "", 4, 2, .43f),
+            new(0, 5, "", -11, 2, .43f)]);
+        Check(bases is { Blue.Id: 120, Blue.Room: 5, Yellow.Id: 121, Yellow.Room: 11 } &&
+            Landmark.Bases([new(0, 1, "", 0, 0, .43f)]) == null &&
+            Landmark.Bases([new(0, 1, "", 0, 0, .43f), new(0, 2, "", float.NaN, 0, .43f)]) == null,
+            "Custom level flag bases use the farthest distinct public room origins");
+        var hatch = new DoorPanel(18, 1, 0, 2, true, 1, .65f, 1.65f, true, false);
+        Check(PrivateMatchClient.CrossesDoor(hatch, 0, 1, [new(0, 1.72f), new(0, 5)], 0) &&
+            !PrivateMatchClient.CrossesDoor(hatch, 0, 1, [new(0, 1.72f), new(2, 1.72f), new(2, 5)], 0) &&
+            !PrivateMatchClient.CrossesDoor(hatch, 0, 1, [new(0, 1.5f)], 0), "Use only the door in the path");
+        Check(PrivateMatchClient.CrossesDoor(hatch with { Horizontal = false, System = 16, Command = 65 },
+            -1, 2, [new(5, 2)], 0) && !(hatch with { Command = 5 }).Valid &&
+            !(hatch with { System = 17 }).Valid && !(hatch with { Cycling = true }).Valid &&
+            !(hatch with { PanelY = 12 }).Valid, "Door controls remain local and bounded");
+        Check(PrivateMatchClient.CrossedDoor(hatch, -1, 0, 1.9f, 0, 2.1f) &&
+            PrivateMatchClient.CrossedDoor(hatch with { Horizontal = false }, 1, .2f, 2, -.1f, 2) &&
+            !PrivateMatchClient.CrossedDoor(hatch, -1, 0, 1.9f, 0, 2) &&
+            !PrivateMatchClient.CrossedDoor(hatch, -1, 2, 1.9f, 2, 2.3f) &&
+            !PrivateMatchClient.CrossedDoor(hatch, 1, 0, 1.9f, 0, 2.1f),
+            "Confirm only movement across the actual requested door");
+        var atHatch = new WalkSurface(.1f, 2.01f, 4, 0, 2.5f, 7, 0, 180, Doors: [hatch]);
+        Check(PrivateMatchClient.PinnedAt(atHatch) == hatch &&
+            PrivateMatchClient.PinnedAt(atHatch with { Y = 2.32f }) == hatch &&
+            PrivateMatchClient.PinnedAt(atHatch with { Y = 1.65f }) == hatch &&
+            PrivateMatchClient.PinnedAt(atHatch with { X = .01f, Doors = [hatch with { Horizontal = false }] }) != null,
+            "An airlock can be reopened on either side of a pinned threshold even without a crossing route");
+        Check(PrivateMatchClient.PinnedAt(atHatch with { Lengths = 1 }) == null &&
+            PrivateMatchClient.PinnedAt(atHatch with { Stable = 4 }) == null &&
+            PrivateMatchClient.PinnedAt(atHatch with { Restricted = new(0, 1, 0, 2) }) == null &&
+            PrivateMatchClient.PinnedAt(atHatch with { Y = 2.62f }) == null &&
+            PrivateMatchClient.PinnedAt(atHatch with { X = 1.67f }) == null &&
+            PrivateMatchClient.PinnedAt(atHatch with { Doors = [hatch with { Ready = false }] }) == null &&
+            PrivateMatchClient.PinnedAt(atHatch with { Doors = [hatch with { System = 16, Command = 65 }] }) == null &&
+            PrivateMatchClient.PinnedAt(atHatch with { Doors = [hatch with { Command = 17 }] }) == null,
+            "No recovery presses during motion, away from the leaf, at puzzles or without a valid local prompt");
+        Check(PrivateMatchClient.PinnedAt(atHatch with { Doors = [hatch with { Ready = false, Cycling = true }] })
+            is { Ready: false, Cycling: true }, "Wait for an active cycle without sending another command");
+        Check(DoorPanel.FacesEntry(1.4f, 2, 2.65f) && !DoorPanel.FacesEntry(1.4f, 3.3f, 2.65f) &&
+            DoorPanel.FacesEntry(3.8f, 3.3f, 2.65f) && !DoorPanel.FacesEntry(3.8f, 2, 2.65f),
+            "Only approach the exterior control on this side of decontamination");
+        Check(!DoorPanel.Late(1, 3, 1.5f, 170, false) && DoorPanel.Late(1, 3, 1.5f, 950, false) &&
+              DoorPanel.Late(.91f, 3, 1.5f, -1, true) && !DoorPanel.Late(.32f, 3, 1.5f, 1450, true) &&
+              !DoorPanel.Late(1, 3, 3f, 950, false),
+              "Do not chase a closing decontamination door or halt mid-crossing");
+        int directions = 15, lengths = 0xcccc, outward = 15, approachMask = 0x6666;
+        float turnSpace = .86f;
+        DoorPanel.Limit(2, .60f, ref directions, ref lengths, ref outward, ref approachMask, ref turnSpace);
+        Check(directions == 11 && lengths == 0xc0cc && outward == 11 && approachMask == 0x6066 &&
+              turnSpace is > .07f and < .09f, "Only trim movement toward the timed gate, including turns");
+        DoorPanel.Limit(2, 1.7f, ref directions, ref lengths, ref outward, ref approachMask, ref turnSpace);
+        Check(directions == 11 && lengths == 0xc0cc && turnSpace < .09f,
+            "A timed gate can never extend a previous clearance");
+        Check(hatch.Passage == (hatch with { Command = 4 }).Passage &&
+            hatch.Passage != (hatch with { System = 26 }).Passage &&
+            (hatch with { System = 16, Command = 65 }).Passage != (hatch with { System = 16, Command = 66 }).Passage,
+            "One retry budget per airlock and separate budgets for independent manual doors");
+        Check(PrivateMatchClient.MustWaitAtDoor(hatch, 0, 1.55f) && !PrivateMatchClient.MustWaitAtDoor(hatch, 0, 1f) &&
+            PrivateMatchClient.MustWaitAtDoor(hatch with { Horizontal = false }, .39f, 0) &&
+            !PrivateMatchClient.MustWaitAtDoor(hatch with { Horizontal = false }, 1, 2),
+            "Continue through the open side before waiting at a cycling exit");
+        Check(PrivateMatchClient.WaitingForLight(9, -.3f, 0) && PrivateMatchClient.WaitingForLight(9, 0, .1f) &&
+            !PrivateMatchClient.WaitingForLight(9, .3f, -.2f) && PrivateMatchClient.WaitingForLight(6, .1f, 0) &&
+            PrivateMatchClient.WaitingForLight(6, 0, -.2f) && !PrivateMatchClient.WaitingForLight(15, 0, .01f),
+            "Wait at a stop signal on only the indicated axes");
+        var bridge = new TransferStop(TransferKind.Ladder, 4, 2, 0, 6, 0, .65f, true, 255);
+        var stairs = new DeckGrid(8, 8, .25f, 8.125f, -14.875f);
+        byte[] treads = [0, 4, 2, 0, 0, 0, 0, 0];
+        int stairCell = stairs.Cell(8.625f, -14.375f);
+        int turnCell = stairs.StairTurn(treads, stairCell,
+            (x, y) => Math.Abs(x + y + 6) <= .13f);
+        Check(turnCell == stairs.Cell(8.375f, -14.625f) && !stairs.Open(treads, turnCell) &&
+              !stairs.Connected(treads, 10, 17, new int[64]),
+              "Narrow Airship stairs have a measured bend without touching the survey");
+        Check(stairs.StairTurn(treads, stairCell, (x, y) => x != 8.5f) < 0 &&
+              stairs.StairTurn(treads, stairCell, (x, y) => Math.Abs(x + y + 6) < .02f) < 0 &&
+              stairs.StairTurn([0, 2, 4, 0, 0, 0, 0, 0], stairCell, (x, y) => y != -14.5f) < 0,
+              "A wall or a line of diagonal samples alone never opens a passage");
+        Check(stairs.StairTurn([0, 2, 4, 0, 0, 0, 0, 0], stairCell, (x, y) => true) == 10 &&
+              !stairs.DiagonalPair([128, 0, 1, 0, 0, 0, 0, 0], 16) &&
+              !(stairs with { Unit = .5f }).DiagonalPair(treads, stairCell) &&
+              !stairs.DiagonalPair(treads, 64) && !stairs.DiagonalPair([], stairCell),
+              "Refinement works both ways and respects boundaries, lengths and sampling density");
+        treads[turnCell / 8] |= (byte)(1 << (turnCell % 8));
+        Check(stairs.Connected(treads, 10, 17, new int[64]) && !stairs.DiagonalPair(treads, stairCell),
+              "Measured steps join the platform to the aisle with cardinal connectivity");
+        var hall = new DeckGrid(16, 16, .25f, 0, 0);
+        foreach (int axis in new[] { 1, hall.Width })
+        {
+            byte[] aisle = new byte[hall.Cells / 8];
+            int side = axis == 1 ? hall.Width : 1;
+            int mid = side * 5;
+            foreach (int n in new[] { 1, 2, 4, 5, 6, 8, 9 })
+            {
+                int cell = mid + n * axis;
+                aisle[cell / 8] |= (byte)(1 << (cell % 8));
+            }
+            int first = hall.AisleStart(aisle, mid + 9 * axis, axis);
+            int last = mid + 7 * axis;
+            Check(first == mid + 3 * axis && !hall.Open(aisle, first) &&
+                hall.ClearAisle(first, last, axis, 3, (x, y) =>
+                    (axis == 1 ? x : y) != 1.25f || (axis == 1 ? y : x) == 1.34375f),
+                "A narrow passage needs measured entry and exit in either direction");
+            Check(!hall.ClearAisle(first, last, axis, -3, (x, y) => (axis == 1 ? x : y) != 1.25f) &&
+                !hall.ClearAisle(first, last, axis, 4, (x, y) => (axis == 1 ? y : x) != 1.3125f) &&
+                !hall.ClearAisle(first, last, axis, 5, (x, y) => true) &&
+                hall.AisleStart(aisle, mid + 8 * axis, axis) < 0,
+                "Reject solid walls, blocked entry turns, excessive offsets and short approaches");
+            var nook = new byte[hall.Cells / 8];
+            int gap = mid + 10 * axis;
+            for (int n = 1; n <= 12; ++n)
+            {
+                int k = mid + n * axis;
+                if (k != gap) nook[k / 8] |= (byte)(1 << (k % 8));
+            }
+            var pockets = hall.Recesses(nook, (x, y) =>
+                (axis == 1 ? x : y) != 2.5f || (axis == 1 ? y : x) > 1.28f, 2);
+            Check(pockets is [var lip] && lip.Valid(hall) && lip.First == gap && lip.Last == gap &&
+                lip.Shift(gap) == .0625f && !hall.Open(nook, gap) &&
+                !hall.Connected(nook, gap - axis, gap + axis, new int[hall.Cells]) &&
+                hall.Recesses(nook, (x, y) => (axis == 1 ? x : y) != 2.5f, 2).Length == 0 &&
+                hall.Recesses(nook, (x, y) => true, 0).Length == 0 &&
+                !(lip with { Sign = 1 }).Valid(hall) && !(lip with { Offset = 5 }).Valid(hall),
+                "Recheck a shallow recess without joining the floor across a wall or relaxing collision tests");
+            nook[gap / 8] |= (byte)(1 << (gap % 8));
+            var intoNook = gap - 4 * axis;
+            var atPanel = gap + 2 * axis;
+            var nookRoute = LocalSkeldRoute.Path(hall.X(intoNook), hall.Y(intoNook),
+                new(hall.X(atPanel), hall.Y(atPanel), .23f), Convert.ToBase64String(nook), false, [],
+                layout: hall, slopes: pockets);
+            Check(nookRoute.Any(q => q.Radius == .08f && (axis == 1 ? q.Y : q.X) == 1.3125f &&
+                (axis == 1 ? q.X : q.Y) == 2.5f),
+                "A surveyed narrow recess has a measured approach on either axis");
+            // The Polus west scanner path can lose four adjacent samples
+            // under a curved overhang. A wall at any point must still win.
+            var narrow = new byte[hall.Cells / 8];
+            int startGap = mid + 4 * axis, endGap = mid + 7 * axis;
+            foreach (int i in new[] { 1, 2, 3, 8, 9, 10 })
+            {
+                int k = mid + i * axis;
+                narrow[k / 8] |= (byte)(1 << (k % 8));
+            }
+            bool Under(float x, float y)
+            {
+                float a = axis == 1 ? x : y, b = axis == 1 ? y : x;
+                return a <= .75f || a >= 2f || b is > 1.14f and < 1.20f;
+            }
+            var pinch = new SlopedAisle(startGap, endGap, axis, 0, -3);
+            Check(hall.PinchStart(narrow, endGap + 2 * axis, axis) == startGap &&
+                hall.PinchStart(narrow, endGap + axis, axis) == -1 &&
+                hall.ClearAisle(startGap, endGap, axis, -3, Under) &&
+                !hall.ClearAisle(startGap, endGap, axis, 0, Under) &&
+                !hall.ClearAisle(startGap, endGap, axis, -3,
+                    (x, y) => Under(x, y) && (axis == 1 ? x : y) != 1.21875f) &&
+                pinch.Valid(hall) && !(pinch with { Offset = 0 }).Valid(hall) &&
+                !(pinch with { Sign = -1 }).Valid(hall) && !(pinch with { Offset = -5 }).Valid(hall),
+                "A curved wall needs a fully clear offset path and two narrow approaches");
+            int opening = endGap + axis + side;
+            narrow[opening / 8] |= (byte)(1 << (opening % 8));
+            Check(hall.PinchStart(narrow, endGap + 2 * axis, axis) < 0,
+                "A broad landing cannot be mistaken for a missing section of narrow floor");
+            narrow[opening / 8] &= (byte)~(1 << (opening % 8));
+            for (int k = startGap; k <= endGap; k += axis)
+                narrow[k / 8] |= (byte)(1 << (k % 8));
+            foreach (int i in new[] { 1, 10 })
+            {
+                int here = mid + i * axis, there = mid + (11 - i) * axis;
+                var pinchPath = LocalSkeldRoute.Path(hall.X(here), hall.Y(here),
+                    new(hall.X(there), hall.Y(there), .13f), Convert.ToBase64String(narrow),
+                    false, new(), layout: hall, slopes: [pinch]);
+                var steps = pinchPath.Where(p => p.Radius == .08f).ToArray();
+                Check(steps.Length == 6 && steps.All(p => Under(p.X, p.Y) &&
+                    (axis == 1 ? p.Y : p.X) == 1.15625f), "Follow the offset both ways around a bulge");
+            }
+            // A thin ramp slopes through one row of the coarse floor map.
+            // Neither a level line nor the opposite grade clears both ends.
+            foreach (int sign in new[] { -1, 1 })
+            {
+                var ramp = new SlopedAisle(first, last, axis, sign);
+                bool Clear(float x, float y)
+                {
+                    float along = axis == 1 ? x : y, across = axis == 1 ? y : x;
+                    float middle = 1.25f + sign * .25f * (along - 1.25f);
+                    return along <= .51f || along >= 1.99f || Math.Abs(middle - across) <= .075f;
+                }
+                Check(ramp.Valid(hall) && !(ramp with { Sign = 0 }).Valid(hall) &&
+                    !(ramp with { First = int.MaxValue }).Valid(hall) &&
+                    !(ramp with { Last = last + 1, Step = 0 }).Valid(hall) &&
+                    Enumerable.Range(-4, 9).All(n => !hall.ClearAisle(first, last, axis, n, Clear)) &&
+                    !hall.ClearAisle(first, last, axis, -sign * 4, Clear, true) &&
+                    hall.ClearAisle(first, last, axis, sign * 4, Clear, true) &&
+                    !hall.ClearAisle(first, last, axis, sign * 4,
+                        (x, y) => Clear(x, y) && (axis == 1 ? x : y) != 1.25f, true),
+                    "A measured slope must clear both ramps, every tread and the centre");
+                var complete = (byte[])aisle.Clone();
+                foreach (int k in new[] { first, last }) complete[k / 8] |= (byte)(1 << (k % 8));
+                foreach (int start in new[] { 1, 9 })
+                {
+                    int from = mid + start * axis, to = mid + (10 - start) * axis;
+                    List<LocalSkeldRoute.Place> Walk(byte[] bits) =>
+                        LocalSkeldRoute.Path(hall.X(from), hall.Y(from),
+                            new(hall.X(to), hall.Y(to), .13f), Convert.ToBase64String(bits),
+                            false, new(), layout: hall, slopes: [ramp]);
+                    var through = Walk(complete).Where(p => p.Radius == .08f).ToArray();
+                    Check(through.Length == 7 && through.All(p => Clear(p.X, p.Y)) &&
+                        Math.Sign(axis == 1 ? through[^1].Y - through[0].Y : through[^1].X - through[0].X)
+                            == (start == 1 ? sign : -sign) &&
+                        Walk(aisle).All(p => p.Radius != .08f),
+                        "Walk the surveyed incline in either direction and respect missing floor");
+                }
+            }
+            int sideGap = mid + 5 * axis + side;
+            aisle[sideGap / 8] |= (byte)(1 << (sideGap % 8));
+            Check(hall.AisleStart(aisle, mid + 9 * axis, axis) < 0,
+                "An open side means this is not a short isolated passage");
+        }
+        var islands = new DeckGrid(40, 16, .25f, -1, -2);
+        var tiles = new byte[islands.Cells / 8];
+        for (int i = 0; i < islands.Cells; ++i)
+            if (islands.X(i) is <= 2.5f or >= 5.5f) tiles[i / 8] |= (byte)(1 << (i % 8));
+        var labels = islands.Regions(tiles, labels: true);
+        var firstBank = islands.Patches(labels, labels[islands.Cell(0, 0)], 36);
+        var otherBank = islands.Patches(labels, labels[islands.Cell(7, 0)], 36);
+        Check(firstBank.Length > 0 && otherBank.Length > 0 && firstBank.All(i => islands.X(i) <= 2.5f) &&
+            otherBank.All(i => islands.X(i) >= 5.5f) &&
+            islands.Patches(labels, labels[islands.Cell(4, 0)], 36).Length == 0,
+            "Fallback landmarks stay on the current floor and skip the gap between disconnected decks");
+        var wide = DeckGrid.Fit(-50, -50, 50, 50);
+        var plain = wide.Regions(Enumerable.Repeat((byte)255, wide.Cells / 8).ToArray(), labels: true);
+        var scattered = wide.Patches(plain, plain[0], 36);
+        Check(scattered.Distinct().Count() == 36 && scattered.Any(i => wide.Y(i) > 40) &&
+            scattered.Any(i => wide.Y(i) < -40) && wide.Patches(plain, 1, 37).Length == 0,
+            "A large unlabeled deck has bounded, well distributed, distinct destinations");
+        var across = Convert.ToBase64String(tiles);
+        List<LocalSkeldRoute.Place> Cross(params TransferStop[] steps) =>
+            LocalSkeldRoute.Path(0, 0, new(8, 0, .4f), across, false, [], layout: islands, transfers: steps);
+        var leg = Cross(bridge);
+        Check(Cross().Count == 0 && Cross(bridge with { ToY = float.NaN }).Count == 0 &&
+            leg.Count > 0 && leg[^1].Transfer == bridge && leg.All(x => x.X <= 2.5f),
+            "A planned transfer stops at its real control, never across empty space");
+        var cable = new TransferStop(TransferKind.Zipline, 0, 3.48f, 0, 4.52f, 0, 1, false);
+        byte[] cliffs = (byte[])tiles.Clone();
+        foreach (float x in new[] { 3.25f, 4.75f })
+        {
+            int rock = islands.Cell(x, 0);
+            cliffs[rock / 8] |= (byte)(1 << (rock % 8));
+        }
+        List<LocalSkeldRoute.Place> Cable(TransferStop stop, byte[] terrain) =>
+            LocalSkeldRoute.Path(0, 0, new(8, 0, .4f), Convert.ToBase64String(terrain),
+                false, [], layout: islands, transfers: [stop], strict: true);
+        var cableLeg = Cable(cable, cliffs);
+        Check(cableLeg.Count > 1 && cableLeg[^1].Transfer == cable && cableLeg[^2].X == 2.5f &&
+            Cable(cable with { Reach = .96f }, cliffs).Count == 0 &&
+            Cable(cable, cliffs).Last().Transfer == cable,
+            "Cable terminals use the reachable deck inside actual range despite closer rock samples");
+        var course = Enumerable.Repeat((byte)255, tiles.Length).ToArray();
+        Check(Cable(cable, course).All(q => q.Transfer == null) &&
+            Cable(cable, new byte[tiles.Length]).Count == 0 && Cable(cable, cliffs).Last().Transfer == cable,
+            "Equal-sized maps cannot inherit a previous cable approach");
+        var hazard = new byte[course.Length];
+        for (int i = 0; i < islands.Cells; ++i)
+            if (islands.X(i) == 1 && islands.Y(i) < 1) hazard[i / 8] |= (byte)(1 << (i % 8));
+        var passage = (byte[])course.Clone();
+        int startCell = islands.Cell(0, 0), finishCell = islands.Cell(8, 0);
+        var scratch = new int[islands.Cells];
+        Check(islands.Connected(course, startCell, finishCell, scratch) &&
+            !islands.Connected(tiles, startCell, finishCell, scratch) &&
+            !islands.Connected(course, startCell, finishCell, []) &&
+            !islands.Connected(course, -1, finishCell, scratch) && course.All(b => b == 255),
+            "Shared route reachability ignores transfers, never modifies the chart and bounds its queue");
+        DeckGrid.Exclude(passage, hazard);
+        List<LocalSkeldRoute.Place> Race(byte[] ground) => LocalSkeldRoute.Path(0, 0, new(2, 0, .4f),
+            Convert.ToBase64String(ground), false, [], layout: islands, strict: true);
+        Check(Race(passage).Any(p => p.Y >= 1) && Race(course).All(p => p.Y == 0) &&
+            Race(new byte[course.Length]).Count == 0 && course.All(b => b == 255),
+            "Only the current race leg may use its checkpoint, even at close range");
+        var ride = new WalkSurface(6, 0, 8, 15, 2, 8, 0, 200, Transfers: [bridge with { Serial = 0 }]);
+        Check(PrivateMatchClient.Arrived(bridge, ride) && !PrivateMatchClient.Arrived(bridge, ride with { X = 2 }) &&
+            !PrivateMatchClient.Arrived(bridge, ride with { Transfers = [bridge] }) &&
+            !PrivateMatchClient.Arrived(bridge, ride with { Transfers = null }),
+            "Climb requires physical arrival and a fresh serial including rollover");
+        Check(PrivateMatchClient.DifferentDeck(10, -38.119f) &&
+            PrivateMatchClient.DifferentDeck(-42, 6.119f) && !PrivateMatchClient.DifferentDeck(-34, -30) &&
+            !PrivateMatchClient.DifferentDeck(1, 4), "A ghost switches decks only for a different floor");
+        var lift = new TransferStop(TransferKind.Lift, 136, 2, 1, 2, -47.119f, .5f, true);
+        Check(LocalSkeldRoute.BoardingRadius(lift with { Reach = 1.75f }) <= .22f &&
+            LocalSkeldRoute.BoardingRadius(lift with { Call = true }) >= .4f,
+            "A wide button radius is insufficient proof of boarding an elevator");
+        Check(lift.Valid && !(lift with { Id = 143 }).Valid && !(lift with { Moving = true }).Valid &&
+            !(lift with { ToY = 0 }).Valid && !PrivateMatchClient.Arrived(lift, ride) &&
+            PrivateMatchClient.Arrived(lift, ride with { X = 2, Y = -47 }) &&
+            !PrivateMatchClient.Arrived(lift with { Call = true }, ride with { X = 2, Y = -47 }),
+            "A lift call is distinct from a confirmed ride to the opposite floor");
+        long closed = 0;
+        Check(PrivateMatchClient.WaitForExit(ref closed, 1000, 8000) && closed == 1000 &&
+              PrivateMatchClient.WaitForExit(ref closed, 3900, 8000) && closed == 1000 &&
+              !PrivateMatchClient.WaitForExit(ref closed, 5000, 8000) &&
+              !PrivateMatchClient.WaitForExit(ref closed, 4000, 4250),
+              "Wait through a closing lift once, within the original route budget");
+        Check(Room.LobbyMap(0, true) == 3 && Room.LobbyMap(0, false) == 0 &&
+              Room.LobbyMap(3, false) == 3 && Room.LobbyMap(4, true) == 4 &&
+              Room.LobbyMap(6, true) == 6 && Room.LobbyMap(7, true) == 7,
+            "only the pending mirrored Skeld pick changes the Local lobby map");
+        Check(Room.SubmergedStart(6, 15) == true && Room.SubmergedStart(6, 12) == true &&
+              Room.SubmergedStart(6, 1) == null &&
+              Room.SubmergedStart(7, 15) == null && Room.SubmergedStart(6, 8) == false &&
+              Room.SubmergedStart(6, 14) == false && Room.SubmergedStart(0, 14) == null,
+            "Submerged public starting floors for races, quiz rooms, flags and beds");
+        var dleksField = new Playfield(3, "CaptureTheFlag", false, [
+            new(121, 3, "YellowBase", 20.5f, -5.5f, .43f), new(120, 5, "BlueBase", -16.5f, -4.8f, .43f)]);
+        Check(dleksField.MirroredFlags() is { } mirroredPair && mirroredPair.Blue.X == -16.5f && mirroredPair.Yellow.X == 20.5f,
+            "Dleks flag signs agree with the mirrored stations independent of room order");
+        Check((dleksField with { Map = 0 }).MirroredFlags() == null &&
+              (dleksField with { Mode = "BedWars" }).MirroredFlags() == null &&
+              (dleksField with { Provider = "Custom" }).MirroredFlags() == null &&
+              (dleksField with { Places = [dleksField.Places[1]] }).MirroredFlags() == null &&
+              (dleksField with { Places = [dleksField.Places[0], dleksField.Places[1] with { X = 16.5f }] }).MirroredFlags() == null,
+            "Never replace flags on another map, another mode or an incomplete survey");
+        Check(Playfield.Layout(0, true, false, true) == "Stock" &&
+            Playfield.Layout(0, false, false, true) == "Custom" &&
+            Playfield.Layout(5, true, false, true) == "Stock" &&
+            Playfield.Layout(6, false, true, true) == "Submerged" &&
+            Playfield.Layout(6, false, false, true) == "Custom" &&
+            Playfield.Layout(7, false, false, true) == "LevelImposter" &&
+            Playfield.Layout(7, false, false, false) == "Custom" &&
+            Playfield.Layout(74, false, false, true) == "Custom",
+            "preloaded LevelImposter fallback does not replace a stock map or another add-on");
+        Check(Enumerable.Range(0, 8).All(i => Playfield.Layout(i, false, false, false) == "Custom" &&
+              new Playfield(i, "Standard", false, [], Provider: "Custom").ValidLayout) &&
+              !new Playfield(7, "Quiz", false, [], Provider: "Submerged").ValidLayout &&
+              !new Playfield(4, "Quiz", false, [], Provider: "LevelImposter").ValidLayout &&
+              !new Playfield(7, "Quiz", false, []).ValidLayout &&
+              !new Playfield(0, "Standard", false, []).ValidLayout,
+              "Alternate layouts can reuse any slot without gaining stock or provider-specific controls");
+        const string quizFight = "勝ち残れ！\nヒント: {0}に 誰かがいる\n<time>{1}</time>";
+        Check(ModeCue.QuizArena(string.Format(quizFight, "A, B", 4), quizFight) == "A, B" &&
+            ModeCue.QuizArena(string.Format(quizFight, "", 10), quizFight) == "" &&
+            ModeCue.QuizArena(string.Format(quizFight, "A", 0), quizFight) == null &&
+            ModeCue.QuizArena("Spectate the chaos!\n<time>2</time>", quizFight) == null &&
+            ModeCue.QuizArena("Please choose", "Quiz.Notify.FFAOngoing") == null &&
+            ModeCue.QuizArena(string.Format(quizFight, "A", "3s"), quizFight) == null,
+            "Only the active seat's localized Quiz battle notice allows combat");
+        Check(ModeCue.RaceGate("Lap 1/1\nLaboratory » Electrical » O2 » ....") == "Electrical" &&
+            ModeCue.RaceGate("第 2 圈\n» 温室 » 储藏室 » ....\n可用") == "温室" &&
+            ModeCue.RaceGate("Track: Electrical » O2 » Admin » Specimens » Laboratory") == "" &&
+            ModeCue.RaceGate("Cafeteria » Storage » Weapons » Admin") == "" &&
+            ModeCue.RaceGate("Get ready!") == "", "The tutorial does not start a race route");
+        Check(ModeCue.RaceMarker("Lap 2\nCorner: 2.2 m", "Corner: {0} m") &&
+            ModeCue.RaceMarker("第二站 2,4 米", "第二站 {0} 米") &&
+            !ModeCue.RaceMarker("Corner: 4 m", "Turn: {0} m") &&
+            !ModeCue.RaceMarker("Corner: 30 more m", "Corner: {0} m") &&
+            !ModeCue.RaceMarker("12.3", "{0}"), "match localized race checkpoint labels");
+        Check(ModeCue.EscapeSector(0, 0) == 8 && ModeCue.EscapeSector(1, 0) == 0 &&
+            ModeCue.EscapeSector(-1, -1) == 5 && ModeCue.EscapeSector(0, 1) == 2,
+            "visible disaster warning supplies only an escape sector");
+        Check(ModeCue.PotatoDisplay("Kill: 4s\n↙", "Kill:", true) == 5 &&
+            ModeCue.PotatoDisplay("Kill: 4s\n↙", "Kill:", false) == 8 &&
+            ModeCue.PotatoDisplay("Kill: 4s\n↙\n←", "Kill:", true) == 8 &&
+            ModeCue.PotatoDisplay("↙", "Kill:", true) == -1,
+            "require an active potato timer and a single visible arrow");
+        var bedBoard = new Playfield(3, "BedWars", false,
+            [new(116, 3, "Bed10", 20, -5, .53f), new(117, 3, "Bed5", 3, -1, .53f)],
+            Cue: new ModeCue([new(116)], Selection: 0));
+        Check(ModeCue.BedAt(bedBoard, 20.35f, -5) == 116 && ModeCue.BedAt(bedBoard, 3, -1) == -1 &&
+            ModeCue.BedAt(bedBoard, 21, -5) == -1 && ModeCue.BedAt(bedBoard with { Cue = null }, 20, -5) == -1 &&
+            ModeCue.BedAt(bedBoard with { Cue = new ModeCue([new(116)], Selection: 1) }, 20, -5) == -1 &&
+            ModeCue.BedAt(bedBoard with { Mode = "Standard" }, 20, -5) == -1,
+            "Guest only activates Bed Wars interactions at an assigned enemy site after grace");
+        string[] choices = ["Fill up", "加上限", "Speed up"];
+        var shot = new SnowHand(5, 10, 1);
+        var capacity = shot with { Shop = 2, Cost = 2 };
+        var speed = shot with { Shop = 3, Cost = 1 };
+        Check(SnowHand.Read("Name\n❺ ⑩ ⑴\r\n\n加上限 ②\nDescription", choices) == capacity &&
+            SnowHand.Read("⓿ ⓪", choices) == new SnowHand(0, 0, 0) &&
+            SnowHand.Read("❿ ⑳ ⒇", choices) == new SnowHand(10, 20, 20) &&
+            SnowHand.Read("❿ ⑳ ⒇\n⓿ ⓪", choices) == null &&
+            SnowHand.Read("❺ ⑩\nUnknown ①", choices) == null &&
+            SnowHand.Read("❺ ⑩\n加上限 ⓪", choices) == null &&
+            SnowHand.Read("❺ ⑩ ⓪", choices) == null && SnowHand.Read("❺ 10", choices) == null,
+            "Snowdown reads a single personal counter row and an exact translated price");
+        Check(shot.Ready("vanish", shot, 4) && !shot.Ready("vanish", shot, -1) &&
+            !shot.Ready("vanish", shot with { Balls = 0 }, 4) && !shot.Ready("kill", shot, 4) &&
+            !capacity.Ready("pet", speed, -1) && !capacity.Ready("pet", capacity with { Coins = 1 }, -1) &&
+            capacity.Ready("pet", capacity, -1) && speed.Ready("vanish", speed, -1) &&
+            !shot.Ready("sabotage", capacity, 3) && !shot.Ready("pet", shot, -1),
+            "A stale shop choice or empty hand cannot throw, give away or spend");
+        Check(shot.Receipt("vanish", shot with { Balls = 4 }) == "snowball-thrown" &&
+            shot.Receipt("vanish", shot with { Coins = 11 }) == null &&
+            shot.Receipt("sabotage", capacity) == "shop-open" &&
+            capacity.Receipt("sabotage", shot) == "shop-closed" &&
+            capacity.Receipt("vanish", speed) == "shop-choice" &&
+            speed.Receipt("vanish", capacity) == null && shot.Receipt("pet", null) == null &&
+            capacity.Receipt("pet", capacity with { Coins = 8 }) == "capacity-up" &&
+            capacity.Receipt("pet", capacity with { Coins = 9 }) == null &&
+            speed.Receipt("pet", speed with { Coins = 9 }) == "pickup-faster" &&
+            new SnowHand(4, 20, 0).Receipt("pet", new(5, 0, 1)) == "point-scored",
+            "Snowdown credits a changed personal HUD, never a button press alone");
+        Check(shot.Receipt("vanish", shot with { Thrown = 1 }) == "snowball-thrown" &&
+            shot.Receipt("vanish", shot with { Thrown = 2 }) == null &&
+            shot.Receipt("vanish", shot) == null &&
+            (shot with { Thrown = 4 }).Receipt("vanish", shot with { Balls = 4 }) == null &&
+            (shot with { Balls = 0 }).Receipt("vanish", shot with { Thrown = 1 }) == null &&
+            capacity.Receipt("vanish", capacity with { Thrown = 1 }) == null,
+            "One own Snowdown launch survives instant reload, stale or mismatched counts never confirm it");
+        var bidPanel = new ModeCue([], Selection: 2, Mind: new MindTurn("bid", 3, 9));
+        var wheel = new ModeCue([], Selection: 3, Mind: new MindTurn("pick"));
+        Check(MindTurn.Read(["My bid: 3", "Points: 11"], "My bid: {0}") == 3 &&
+            MindTurn.Read(["我的点数：4 倒计时 18"], "我的点数：{0} 倒计时 {1}") == 4 &&
+            MindTurn.Read(["My bid: 3", "My bid: 4"], "My bid: {0}") == -1 &&
+            MindTurn.Read(["A: 3 other"], "A: {0}") == -1 &&
+            MindTurn.Read(["A: 3"], "{0}") == -1 && MindTurn.Read(["A: -1"], "A: {0}") == -1,
+            "read just my translated pick or auction amount");
+        Check(MindTurn.Changed(bidPanel, bidPanel with { Selection = 3 }) &&
+            !MindTurn.Changed(bidPanel, bidPanel with { Selection = 0 }) &&
+            MindTurn.Changed(bidPanel with { Selection = 3 }, bidPanel with { Selection = 0 }) &&
+            MindTurn.Changed(wheel, wheel with { Selection = 1 }) &&
+            !MindTurn.Changed(wheel, wheel) && !MindTurn.Changed(wheel, bidPanel) &&
+            !MindTurn.Changed(bidPanel, bidPanel with { Selection = 3, Mind = new MindTurn("bid", 4, 9) }) &&
+            !MindTurn.Changed(null, wheel) && !MindTurn.Changed(wheel, null),
+            "confirm a number press only from a matching personal selector");
+        Check(ModeCue.TagPrompt("Your role\nTarget: Blue ↗\nFrenzy", "Target") == ("Blue", 1) &&
+            ModeCue.TagPrompt("目标: Yellow ←", "目标") == ("Yellow", 4) &&
+            ModeCue.TagPrompt("Target: Red ・", "Target") == ("Red", -1) &&
+            ModeCue.TagPrompt("Target: Red", "Target") == ("Red", -1) &&
+            ModeCue.TagPrompt("Another target: Red", "Target") == ("", -1) &&
+            ModeCue.TagPrompt("Target: Joe\nTarget: Jo", "Target") == ("", -1),
+            "Read one localized Doom Tag label and only the compass displayed to that participant");
+        Check(ModeCue.ZoneLabel(" Zone: Upper Engine 9 ", "Zone:", "Zones:") == "Upper Engine 9" &&
+            ModeCue.ZoneLabel("区域：电力室 30", "区域：", "") == "电力室 30" &&
+            ModeCue.WithoutTimer("Upper Engine 9") == "Upper Engine" &&
+            ModeCue.WithoutTimer("O2 120") == "O2" && ModeCue.WithoutTimer("O2") == "" &&
+            ModeCue.WithoutTimer("Game time 4:57") == "" && ModeCue.WithoutTimer("Station 501") == "",
+            "Recognize moving zone clocks separately from digits in a room name");
+        var chairs = new DeckGrid(40, 16, .25f, -5f, -2f);
+        var seats = Enumerable.Repeat((byte)255, chairs.Cells / 8).ToArray();
+        int table = chairs.Cell(0, 0);
+        Check(chairs.Approach(seats, 0, 0, (_, _) => true) == table,
+            "Keep open room centers stable");
+        seats[table / 8] &= (byte)~(1 << (table % 8));
+        int substitute = chairs.Approach(seats, 0, 0, (x, _) => x > 0);
+        Check(substitute == table + 1 && chairs.Open(seats, substitute) && !chairs.Open(seats, table),
+            "Approach a blocked center inside the correct room, without altering the floor");
+        int calls = 0;
+        Check(chairs.Approach(seats, 0, 0, (_, _) => { ++calls; return false; }) < 0 &&
+            calls is > 0 and <= 8 && chairs.Approach(seats, 0, float.NaN, (_, _) => true) < 0 &&
+            chairs.Approach(new byte[seats.Length], 0, 0, (_, _) => true) < 0,
+            "Skip unreachable or invalid room approaches under bounded collider checks");
+        var pocket = (byte[])seats.Clone();
+        for (int i = 0; i < chairs.Cells; ++i)
+            if (Math.Max(Math.Abs(chairs.X(i)), Math.Abs(chairs.Y(i))) == .75f)
+                pocket[i / 8] &= (byte)~(1 << (i % 8));
+        var regions = chairs.Regions(pocket);
+        Check(regions[table] == 0 && regions[table + 1] == 24 &&
+            regions[chairs.Approach(pocket, 0, 0, (_, _) => true, regions)] > 500 &&
+            chairs.Approach(pocket, 0, 0, (x,y) => Math.Abs(x) + Math.Abs(y) < .6f, regions) >= 0 &&
+            chairs.Regions([]).Length == 0, "Prefer connected floor outside enclosed furniture");
+        var deck = DeckGrid.Fit(-40, -39, 39, 39);
+        Check(deck.Valid && deck.Cells <= 64000 && DeckGrid.Fit(50, 50, -50, -50).Valid &&
+            !DeckGrid.InWorld(float.NaN, 0) && !DeckGrid.InWorld(500, 0), "Ship grid limits");
+        Check(!Playfield.RepairOffered(7, false, 1, false) && !Playfield.RepairOffered(7, true, 0, false) &&
+            Playfield.RepairOffered(7, true, 1, false) && !Playfield.RepairOffered(14, true, 1, true) &&
+            Playfield.RepairOffered(14, true, 1, false) && Playfield.RepairOffered(14, true, 2, true) &&
+            Playfield.RepairOffered(57, true, 0, false) && !Playfield.RepairOffered(57, false, 0, false) &&
+            !Playfield.RepairOffered(55, true, 3, false) &&
+            new[]{3, 8, 21, 58}.All(n => !Playfield.RepairOffered(n, true, 1, false) &&
+                Playfield.RepairOffered(n, true, 2, false)), "Custom map emergency panels and task availability");
+        Check(Playfield.ReadsRoomList(7, "KingOfTheZones") &&
+            Playfield.ReadsRoomList(8, "Mingle") && Playfield.ReadsRoomList(255, "RoomRush") &&
+            !Playfield.ReadsRoomList(6, "RoomRush") && !Playfield.ReadsRoomList(8, "Snowdown") &&
+            !Playfield.ReadsRoomList(0, "Mingle") && !Playfield.ReadsRoomList(7, "Standard") &&
+            !Playfield.ReadsRoomList(256, "Mingle"), "custom map goals use only modes reading live rooms");
+        Check(DeckGrid.PadBearing(1.35f, 1.35f, 1.35f) == "•" &&
+            DeckGrid.PadBearing(float.NaN, 1, 1) == "" && DeckGrid.PadBearing(2, 2, 0) == "" &&
+            Enumerable.Range(0, 8).All(n => DeckGrid.PadBearing(4*MathF.Cos(MathF.PI*n/4),
+                4*MathF.Sin(MathF.PI*n/4), .7f) == "→↗↑↖←↙↓↘"[n].ToString()),
+            "Open floor directions from local feet, all eight bearings and inside a marked room");
+        var scores = new Dictionary<byte, int> { [0] = 0, [1] = 7, [2] = 11, [3] = 7, [4] = 8 };
+        Check(MindTurn.EliminationScore(scores, [1, 2, 3, 4], 3) == 7 &&
+            MindTurn.EliminationScore(scores, [1, 2, 3, 4], 4) == 0 &&
+            MindTurn.EliminationScore(scores, [0, 1, 2, 3, 4], 3) == 0 &&
+            MindTurn.EliminationScore(scores, [1, 1, 3, 4], 3) == 0 &&
+            MindTurn.EliminationScore(scores, [1, 2, 3, 7], 3) == 0 &&
+            MindTurn.EliminationScore(scores, [1, 2, 3, 4], 0) == 0 &&
+            scores[0] == 0 && scores.Count == 5,
+            "Only exclude departed low scores when too many finalists would repeat forever");
+        var targets = DeckGrid.FloorPads(105, -91, 6, (x,y,h) => x < 109 && x > 101 && y > -98 && y < -84);
+        Check(targets.Length == 6 && targets.All(z => z.X < 109 && z.X > 101 && z.Y > -98 && z.Y < -84) &&
+            targets.All(a => targets.All(b => a == b || Math.Max(Math.Abs(a.X-b.X), Math.Abs(a.Y-b.Y)) > a.Half + b.Half)),
+            "Separated open-floor sites inside a bounded remote corridor");
+        int probes = 0;
+        Check(DeckGrid.FloorPads(float.NaN, 1, 2, (_,_,_) => true).Length == 0 &&
+            DeckGrid.FloorPads(1, 0, 7, (_,_,_) => true).Length == 0 &&
+            DeckGrid.FloorPads(1, 0, 6, (_,_,_) => { probes++; return false; }).Length == 0 &&
+            probes == 64, "No place outside the floor, through blocked paths or beyond the bounded scan");
+        var far = DeckGrid.Sparse(500, 500, -500, -500, 105, -91, 0, 0);
+        var panel = DeckGrid.Sparse(102, -81, 102, -81, 0, 0, 0, 0);
+        var twin = DeckGrid.Sparse(500, 500, -500, -500, -440, 420, 420, -330);
+        Check(far.Valid && far.Left > 50 && far.Bottom < -120 && far.X(far.Cells - 1) > 140 &&
+            panel.Valid && panel.Left > 50 && panel.Y(panel.Cells - 1) > -50 &&
+            DeckGrid.Sparse(500, 500, -500, -500, float.NaN, 10, 0, 0) == DeckGrid.Fit(-50, -50, 50, 50),
+            "Remote spawn and lone console surveys avoid false origin and handle an empty layout");
+        Check(twin.Valid && twin.Left < -440 && twin.Bottom < -330 &&
+            twin.X(twin.Cells - 1) > 420 && twin.Y(twin.Cells - 1) > 420,
+            "Far apart public spawns remain in one bounded survey");
+        var shifted = DeckGrid.Fit(297, -252, 326, -244);
+        var immense = DeckGrid.Fit(-500, -500, 500, 500);
+        Check(shifted.Valid && shifted.Unit == .25f && shifted.Left > 280 && shifted.Bottom < -252 &&
+            Math.Abs(shifted.X(shifted.Cell(300, -250)) - 300) < .2f &&
+            immense.Valid && immense.Cells <= 64000 && immense.X(immense.Cells - 1) >= 490,
+            "Wide maps preserve precision for an offset ship and bound the largest survey");
+        var open = Enumerable.Repeat((byte)255, deck.Cells / 8).ToArray();
+        var stageFloor = (byte[])open.Clone();
+        for (int row = 0; row < deck.Height; row++)
+        {
+            int wallCell = deck.Width * row + deck.Width / 2;
+            stageFloor[wallCell / 8] &= (byte)~(1 << (wallCell % 8));
+        }
+        var centre = deck.Width * (deck.Height / 2) + deck.Width / 3;
+        int[] sites = deck.GroupSites(stageFloor, deck.X(centre), deck.Y(centre), 7);
+        Check(sites.Length == 7 && sites.Distinct().Count() == 7 &&
+            sites.All(c => deck.Open(stageFloor, c) && c % deck.Width < deck.Width / 2) &&
+            deck.GroupSites([], 0, 0, 3).Length == 0 &&
+            deck.GroupSites(stageFloor, -490, -492, 3).Length == 0, "Group sites stay on the spawn side of a custom ship");
+        Check(Playfield.MingleSeats([1, 2, 2], 6, 4).SequenceEqual([2, 2, 2]) &&
+            Playfield.MingleSeats([1, 2, 0], 4, 3).SequenceEqual([1, 2, 1]) &&
+            Playfield.MingleSeats([1, 2], 15, 3).SequenceEqual([3, 3]) &&
+            Playfield.MingleSeats([2, 1], 1, 3).Length == 0 && Playfield.MingleSeats([], 4, 2).Length == 0,
+            "Short room supply respects scores, existing placements and the per-room limit");
+        var chart = Convert.ToBase64String(open);
+        var goal = new LocalSkeldRoute.Place(33, 25, 1);
+        var path = LocalSkeldRoute.Path(24, 25, goal, chart, false, [], layout: deck);
+        Check(path.Count > 0 && path[^1].Near(33, 25) &&
+            LocalSkeldRoute.Path(24, 25, goal, "", false, [], layout: deck).Count == 0,
+            "Only surveyed routes beyond the original deck");
+        var wall = new RoomLimit(27, 29, -50, 50);
+        Check(LocalSkeldRoute.Path(24, 25, goal, chart, false, [], wall, layout: deck).Count == 0,
+            "Never use a Skeld corridor across a closed custom ship");
+        var stops = new[] { new Station(0, 21, 24, 25, 1, false, false, 0, 0),
+                            new Station(1, 23, 33, 25, 1, false, false, 1, 1) };
+        var task = new Duty(0, 42, 33, 2, 21, false, stops, [], Map: 2);
+        Check(DeckStations.Stages(task) == 2 && DeckStations.Select(task, 0) == 0 &&
+              DeckStations.Select(task, 1) == 1 && DeckStations.Stages(task with { Type = 235 }) == 0 &&
+              DeckStations.Select(task with { Type = 12, Sequence = [1, 1] }, 1) < 0,
+              "Later consoles, duplicate wires and unknown task types");
+        var uplink = task with { Map = 4, Type = 7, Sequence = [21], Stops =
+            [stops[0], stops[1] with { Room = 21 }, stops[1] with { Room = 21, X = 23, Id = 2 }] };
+        Check(DeckStations.Select(uplink, 0) == 0 && DeckStations.Select(uplink, 1) == 2 &&
+              DeckStations.Select(uplink with { Stops = [stops[0]] }, 1) < 0 &&
+              DeckStations.Select(uplink with { Sequence = [] }, 1) < 0 &&
+              DeckStations.Select(uplink with { Sequence = [33] }, 1) < 0,
+              "Airship upload distinguishes download and both outdoor transmitters even within one room");
+        var tiny = new DeckGrid(16, 16, .25f, 0, 0);
+        byte[] shipBits = new byte[tiny.Cells / 8];
+        foreach (int i in new[] { 0, 1, 2, 68, 69, 70, 71, 101, 169, 170, 171, 172 })
+            shipBits[i / 8] |= (byte)(1 << (i % 8));
+        var trimmed = tiny.LadderDecks(shipBits, [(1, 1, .4f), (2.25f, 2.5f, .4f)]);
+        Check(trimmed != null && Enumerable.Range(0, tiny.Cells).All(i =>
+                  tiny.Open(trimmed, i) == (i is >= 68 and <= 71 or >= 169 and <= 172)) &&
+              tiny.LadderDecks(shipBits, [(0, 0, .4f), (1, 1, .4f)]) == null &&
+              tiny.LadderDecks(shipBits, [(1, 1, .4f), (0, 3, .2f)]) == null &&
+              tiny.LadderDecks(shipBits, [(1, 1, .4f), (1.5f, 1, .4f)]) == null &&
+              tiny.PanelCell(trimmed, 1.25f, 1.5f, .4f, true) == 69 &&
+              tiny.PanelCell(trimmed, 1.25f, .9f, .4f, true) == -1 &&
+              tiny.PanelCell(trimmed, 1.25f, 1.75f, .4f, true) == -1,
+              "Airship survey keeps connected ladder decks without adding cells or aiming inside walls");
+        var stranded = new WalkSurface(.5f, 1, 1, 2, 2, 12, 0, 300, Convert.ToBase64String(shipBits),
+            Lengths: 0x50, Grid: tiny);
+        Check(PrivateMatchClient.RejoinFloor(stranded, [], new()) == (StepHeading.Right, 4) &&
+              PrivateMatchClient.RejoinFloor(stranded with { Lengths = 0x30 }, [], new()) == null &&
+              PrivateMatchClient.RejoinFloor(stranded with { Restricted = wall }, [], new()) == null &&
+              PrivateMatchClient.RejoinFloor(stranded with { X = 1.25f }, [], new()) == null &&
+              PrivateMatchClient.RejoinFloor(stranded with { Stable = 1 }, [], new()) == null &&
+              PrivateMatchClient.RejoinFloor(stranded with { Separating = 2 }, [], new()) == null &&
+              PrivateMatchClient.RejoinFloor(stranded, [68], new()) == null,
+              "One live stride back to a connected floor only from a stranded position");
+        var wet = task with { Map = 6, Type = 128, Steps = 3, Submerged = true, Stops =
+            [stops[0] with { Id = 5, ToStep = 3 }, stops[0] with { Id = 7, ToStep = 3 },
+             stops[0] with { Id = 2, ToStep = 3 }] };
+        Check(DeckStations.Select(wet, 0) == 2 && DeckStations.Select(wet, 1) == 0 &&
+              DeckStations.Select(wet, 2) == 1 &&
+              DeckStations.Select(wet with { Stops = [wet.Stops[0], wet.Stops[1], wet.Stops[1]] }, 2) < 0 &&
+              DeckStations.Stages(wet with { Map = 5 }) == 0 &&
+              DeckStations.Stages(wet with { Submerged = false }) == 0 &&
+              DeckStations.Stages(wet with { Type = 152 }) == 0,
+              "Submerged assigned fixtures are distinct and scoped to the correct provider");
+        var books = wet with { Type = 131, Stops = [wet.Stops[0] with { Id = 2 }, wet.Stops[0] with { Id = 0 },
+            wet.Stops[0] with { Id = 1 }] };
+        Check(DeckStations.Select(books, 2) == 0 && DeckStations.Select(books, 0) == 1 &&
+              DeckStations.Select(books, 1) == 2 && DeckStations.Select(books with { Type = 132 }, 1) == 2 &&
+              DeckStations.Select(books with { Type = 130 }, 1) == 0,
+              "Submerged books, beacon and lunch repeat visits respect the device sequence");
+        var field = new Playfield(7, "Quiz", false, [new(64, 21, "Laboratory", 24, 25, 1),
+            new(65, 23, "Office", 33, 25, 1)], 0,
+            new([new(64, Answer:"four"), new(65, Answer:"five")], Question:"Two plus two?"), "LevelImposter");
+        var view = sample with { Field = field, Walk = new(24, 25, 12, 15, 2, 14, 0, 300, chart, Grid: deck) };
+        var maskAlarm = new Crisis(Crisis.Oxygen, [stops[0]], Crisis.NeedsMask, .5f);
+        var maskTimer = new PrivateMatchClient.MaskTimer();
+        var maskedView = view with { Tick = 900, Phase = (int)RoomPhase.Playing, Dead = false, Meeting = null,
+            Alarms = [maskAlarm], Field = field with { Map = 6, Mode = "Standard", Provider = "Submerged" } };
+        var expiredView = maskedView with { Tick = 1100, Alarms = [new(Crisis.Oxygen, [], Crisis.MissedMask, 0)] };
+        Check(!maskAlarm.ValidMask(field) && maskAlarm.ValidMask(maskedView.Field) &&
+              !maskTimer.Expired(expiredView) && !maskTimer.Expired(maskedView) &&
+              maskTimer.Expired(expiredView) && !maskTimer.Expired(expiredView),
+              "Submerged oxygen expiry observes one local countdown once on the correct map");
+        Check(!maskTimer.Expired(maskedView) && !maskTimer.Expired(expiredView with { Life = maskedView.Life + 1 }) &&
+              !maskTimer.Expired(maskedView) && !maskTimer.Expired(expiredView with { Tick = 1900 }) &&
+              !maskTimer.Expired(maskedView) && !maskTimer.Expired(expiredView with { Alarms = [] }) &&
+              !maskTimer.Expired(expiredView) && !maskTimer.Expired(maskedView) &&
+              !maskTimer.Expired(maskedView with { Alarms = [new(Crisis.Oxygen, [], Crisis.WearingMask, .4f)] }) &&
+              !maskTimer.Expired(expiredView),
+              "A cleared alarm, stale life, missing tick or collected mask never counts as expiry");
+        Console.WriteLine("TEST-MAP " + PrivateMatchClient.Project(view, [task], null, null).GetRawText());
+        var many = Enumerable.Range(0, 16).Select(i => task with {
+            Id = i, Stops = Enumerable.Repeat(stops[0], 18).ToArray() }).ToArray();
+        host.PublishMatch(0, view with { Tasks = many, Walk = view.Walk! with { Doors = [hatch], Transfers = [bridge] } });
+        var read = client.ReadMatch(0);
+        Check(read?.Field?.Places.Length == 2 && read.Walk?.Grid == deck &&
+            read.Walk.Doors?[0] == hatch && read.Walk.Transfers?[0] == bridge && read.Tasks.Length == many.Length && read.Tasks[^1].Stops.Length == 18,
+            "Full multi-stage map page round trip");
+        var grade = new SlopedAisle(83, 87, 1, 1);
+        host.PublishMatch(0, view with { Walk = view.Walk! with {
+            Grid = hall, Floor = Convert.ToBase64String(new byte[hall.Cells / 8]), Slopes = [grade] } });
+        Check(client.ReadMatch(0)?.Walk?.Slopes is [var hint] && hint == grade,
+            "A measured ramp survives the private route page");
+        host.PublishMatch(0, null);
+        Check(client.ReadMatch(0) == null, "Closing the deck retires its view");
+    }
+
+    [SupportedOSPlatform("windows")]
     private static void CameraChecks(MatchView work)
     {
         var lens = new Lens(8, -4, 2, 1.2f);
@@ -57,6 +706,72 @@ internal static partial class SelfTests
             "Security revocation, no inferred targets, no sight through Comms");
     }
 
+    // Pause the actual Hazel parser while replaying a burst of small
+    // EHR updates. No network or real game messages are involved.
+    private static async Task LocalBurst(bool overflow)
+    {
+        var wire = new ReplayDatagrams(7, 4, "private-match");
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var held = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int pause = 0, count = 0;
+        var hooks = new ClientTestHooks
+        {
+            BeforeDequeue = token =>
+            {
+                if (Volatile.Read(ref pause) == 0) return default;
+                held.TrySetResult(true);
+                return new ValueTask(release.Task.WaitAsync(token));
+            }
+        };
+        var source = new UdpClientConnection(new IPEndPoint(IPAddress.Loopback, 1), new ReplayReaders(),
+            wire, new ReplayClock(), DisabledHazelTransport.MatchIngress(), hooks);
+        source.KeepAliveInterval = Timeout.Infinite;
+        using var adapter = DisabledHazelTransport.CreateForMatchReplay(source);
+        adapter.OnData = _ => Interlocked.Increment(ref count);
+        try
+        {
+            await adapter.ConnectAsync([1]);
+            Volatile.Write(ref pause, 1);
+            wire.OfferBody(ReplayWire.PrivateRoomNotice());
+            await held.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            // The parser may pause either just before or just after the
+            // wake-up notice is dequeued. Wait for it to reach one side of
+            // the barrier before filling all remaining slots.
+            await Until(() => source.QueuedDatagrams + Volatile.Read(ref count) == 1,
+                () => $"burst wake queued={source.QueuedDatagrams} parsed={count}");
+            int ready = source.QueuedDatagrams;
+            int admitted = Volatile.Read(ref count);
+            for (int n = ready; n < TransportLimits.MatchQueueCapacity;)
+            {
+                int limit = Math.Min(TransportLimits.MatchQueueCapacity, n + 32);
+                while (n < limit) { wire.OfferBody(ReplayWire.PrivateRoomNotice()); n++; }
+                await Until(() => source.QueuedDatagrams == limit,
+                    () => $"burst fill {source.QueuedDatagrams}/{limit} reason={source.Termination}");
+            }
+            Check(source.HighWaterDatagrams == 512 && source.HighWaterBytes <= 512 * 1206,
+                "Local burst fits the fixed receiver budget");
+            if (overflow)
+            {
+                wire.OfferBody(ReplayWire.PrivateRoomNotice());
+                await Until(() => source.Termination == ClientTermination.InboundOverload);
+                Check(adapter.PrivateReceiveFailure == "source-InboundOverload" && count == admitted,
+                    "Excess burst ends the source with a local category, never a remote reason");
+            }
+            else
+            {
+                release.TrySetResult(true);
+                await Until(() => Volatile.Read(ref count) == admitted + 512);
+                Check(source.QueuedDatagrams == 0 && source.Termination == ClientTermination.None &&
+                    adapter.PrivateReceiveFailure == null, "Buffered updates drain once with no loss");
+            }
+        }
+        finally
+        {
+            release.TrySetResult(true);
+            await adapter.StopAsync().WaitAsync(TimeSpan.FromSeconds(3));
+        }
+    }
+
     [SupportedOSPlatform("windows")]
     private static async Task AssistedRoom()
     {
@@ -69,6 +784,8 @@ internal static partial class SelfTests
             !PrivateMatchClient.ReturnExpired(145500, 13, true) &&
             PrivateMatchClient.ReturnExpired(145501, 13, true),
             "Only an open lobby admits the bounded wait for earlier guests");
+        await LocalBurst(false);
+        await LocalBurst(true);
         var floor = new LobbyPacing();
         int greetings = 0;
         Parallel.For(0, 14, i =>
@@ -131,6 +848,66 @@ internal static partial class SelfTests
         Check(RoomMembers.From([7, 3, 1]) == RoomMembers.From([1, 3, 7]) &&
             RoomMembers.From([7, 3, 1]) != RoomMembers.From([1, 4, 7]) &&
             RoomMembers.From([1, 1, 7]) == default, "Equal-count roster replacement or duplicate refused");
+        using (var reader = new SessionMap(run, pid, false))
+        using (var block = System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting(
+            @"Local\EhrAiRoom6-" + pid + "-" + run.ToString("N")))
+        using (var header = block.CreateViewAccessor(0, 16))
+        {
+            Check(reader.ReadOpeningRoom() == default, "empty room never grants admission");
+            var closed = RoomAt(RoomPhase.Closed);
+            map.Publish(closed);
+            Check(reader.ReadOpeningRoom() == closed, "preserve explicit closed header at startup");
+            header.Write(0, header.ReadInt64(0) + 1);
+            Check(reader.ReadRoom() == default && reader.ReadOpeningRoom() == default,
+                "persistent write in progress never reuses a previous header");
+            var old = RoomAt(RoomPhase.Lobby) with { Tick = Environment.TickCount64 - 800 };
+            map.Publish(old);
+            Check(reader.ReadOpeningRoom() == old && !old.Valid(Environment.TickCount64, pid),
+                "reject stale lobby after interrupted update");
+            var ready = RoomAt(RoomPhase.Lobby);
+            map.Publish(ready);
+            Check(reader.ReadOpeningRoom() == ready, "fresh complete lobby readable on a new attachment");
+            var modules = new MapModules(ready.Session, pid, [5, 6], [4], Guid.NewGuid(), Guid.Empty);
+            var extended = ready with { Extensions = map.PublishModules(modules) };
+            Check(map.PublishModules(modules) == extended.Extensions &&
+                reader.ReadModules(extended) is { Client: [5, 6], Server: [4] } got &&
+                got.Level == modules.Level && reader.ReadModules(ready) == null &&
+                reader.ReadModules(extended with { Session = ready.Session + 1 }) == null &&
+                reader.ReadModules(extended with { Pid = pid + 1 }) == null,
+                "Local map registration stays bound to one live session and process");
+            var wideAxes = modules with { Left = -500, Right = 500, Bottom = -500, Top = 500 };
+            Check(wideAxes.ValidAxes && !wideAxes.StockAxes && modules.StockAxes &&
+                !(wideAxes with { Left = float.NaN }).ValidAxes && !(wideAxes with { Top = 0 }).ValidAxes &&
+                !(wideAxes with { Top = 501 }).ValidAxes && !modules.SameInstallation(wideAxes) &&
+                !modules.SameInstallation(modules with { Submarine = true }) &&
+                modules.SameInstallation(modules with { Level = Guid.NewGuid() }),
+                "A change of selected map cannot change the guest coordinate system");
+            var updated = modules with { Level = Guid.NewGuid() };
+            var stamp = map.PublishModules(updated);
+            Check(stamp != extended.Extensions && reader.ReadModules(extended) == null &&
+                reader.ReadModules(extended with { Extensions = stamp })?.Level == updated.Level,
+                "Changing the selected custom map invalidates old receipts");
+        }
+        var countdown = RoomAt(RoomPhase.Countdown) with { Ship = 0 };
+        long welcome = 0;
+        RoomMembers welcomeRoster = default;
+        bool Pending(Room frame, long ms, bool complete = true) => PrivateMatchClient.WelcomePending(
+            frame with { Tick = 1000 + ms }, complete, ref welcome, ref welcomeRoster);
+        Check(Pending(countdown with { Phase = RoomPhase.Lobby }, 0) && Pending(countdown, 3499) &&
+            !Pending(countdown, 3500) && Pending(countdown with { Phase = RoomPhase.Intro }, 3600),
+            "Start during admission can finish the welcome only on a full lobby or countdown receipt");
+        Check(Pending(countdown, 4000) && Pending(countdown, 6000, false) &&
+            Pending(countdown, 7501) && Pending(countdown with { Members = RoomMembers.From([1, 3, 8]) }, 11001)
+            && Pending(countdown, 12000) && !Pending(countdown, 15500),
+            "A missing receipt or changed roster during countdown restarts the same welcome interval");
+        bool Departing(Room prior) => prior.DepartingLobby(countdown.Tick + 31, pid,
+            countdown.Session, countdown.Host, countdown.Capacity, countdown.Members);
+        Check(Departing(countdown) && !Departing(countdown with { Ship = 4 }) &&
+            !Departing(countdown with { Phase = RoomPhase.Lobby }) &&
+            !Departing(countdown with { Host = 3 }) && !Departing(countdown with { Session = 2 }) &&
+            !Departing(countdown with { Members = RoomMembers.From([1, 3, 8]) }) &&
+            !Departing(countdown with { Tick = countdown.Tick - 250 }),
+            "Only a recent exact roster can bridge the last countdown frame without a lobby manager");
         map.Publish(RoomAt(RoomPhase.Lobby));
         var actor = new IndependentParticipant(run.ToString("D"), Guid.NewGuid().ToString("D"), "bot",
             clock, () => DisabledHazelTransport.CreateForOfflineTests(source), LanAdmissionProfile.GameCode, Observe,
@@ -151,6 +928,10 @@ internal static partial class SelfTests
                 return actor.Completion.IsCompleted || wire.ReadySends == 1 && actor.Subject?.TaskAssignment != null;
             });
             var req = map.Requested(0);
+            Check(req.Actor.Client == 7 && req.Actor.Control == 300 && req.Actor.Player == 4 &&
+                req.Actor.Transform == 302 && req.Actor.Info == 100000 && req.Ship == 800 &&
+                wire is { JoinSends: 1, SceneSends: 1, ReadySends: 1 },
+                $"Private replay binding {state} {reason} after {wire.ApplicationSends} sends");
             using (var guest = new SessionMap(run, pid, false))
             {
                 var room = RoomAt(RoomPhase.Playing);
@@ -164,6 +945,7 @@ internal static partial class SelfTests
                         true, false, true, 1, 0, 1, false, false, false, "", [], "", null!),
                     Nearby = [near]
                 };
+                DeckChecks(work, map, guest);
                 CameraChecks(work);
                 Check(PrivateMatchClient.TaskNeighbour(page, page) && PrivateMatchClient.TaskNeighbour(work, work) &&
                     !PrivateMatchClient.TaskNeighbour(work with { Nearby = [] }, work) &&
@@ -180,6 +962,23 @@ internal static partial class SelfTests
                     Alarms = [crisis], Walk = new(0, 1, 1, 7, 2, 12, 0, 300),
                     Uses = new(0, 0, 0, 0, false, 0, 0, 0, 0, 0, 0, 1, -1, false, false, null)
                 };
+                var paired = crisis with { System = 58, Keypad = true, OwnPanel = 1, Display = 60491 };
+                Check(PrivateMatchClient.HandBudget(60) == 62000 &&
+                    PrivateMatchClient.HandBudget(230) == 180000 &&
+                    PrivateMatchClient.HandBudget(float.NaN) == 32000,
+                    "stabilizer holds cover the public countdown with a bounded fallback");
+                Check(PrivateMatchClient.OwnKeypad(paired, upperScanner) &&
+                    PrivateMatchClient.OwnKeypad(paired with { System = 14, Display = 0 }, upperScanner) &&
+                    !PrivateMatchClient.OwnKeypad(paired with { OwnPanel = -1 }, upperScanner) &&
+                    !PrivateMatchClient.OwnKeypad(paired with { System = 3 }, upperScanner) &&
+                    !PrivateMatchClient.OwnKeypad(paired with { Display = 123456 }, upperScanner) &&
+                    !PrivateMatchClient.OwnKeypad(paired with { SolvedHere = 1 }, upperScanner) &&
+                    !PrivateMatchClient.OwnKeypad(paired with { OwnPanel = 0 }, lowerScanner),
+                    "only the selected guest at an open, unsolved keypad can enter a valid display");
+                var shown = PrivateMatchClient.Project(repairing with { Alarms = [paired] }, [], null, null)
+                    .GetProperty("alarms")[0];
+                Check(shown.GetProperty("keypad").GetBoolean() && !shown.TryGetProperty("display", out _) &&
+                    !shown.TryGetProperty("own_panel", out _), "keep local keypad digits out of planner and speech");
                 bool Brake(MatchView next, MatchView previous, string kind = "roam") =>
                     PrivateMatchClient.NeedsDecision(next, previous, kind);
                 Check(PrivateMatchClient.FollowGoal(near.Id, work,
@@ -191,12 +990,54 @@ internal static partial class SelfTests
                     PrivateMatchClient.FollowGoal(near.Id, work,
                         work with { Nearby = [near with { Control = 412 }] }) == null,
                     "Follow updates require the same currently visible person");
+                Check(PrivateMatchClient.RaceButton("kill", 2, 2) &&
+                    !PrivateMatchClient.RaceButton("vanish", 2, 2) &&
+                    PrivateMatchClient.RaceButton("vanish", 3, 3) &&
+                    !PrivateMatchClient.RaceButton("vanish", 3, 5) &&
+                    !PrivateMatchClient.RaceButton("kill", null, null) &&
+                    !PrivateMatchClient.RaceButton("kill", 2, 0) &&
+                    !PrivateMatchClient.RaceButton("double", 2, 2),
+                    "target a displayed taser and reject stale, empty or switched race items");
+                Check(PrivateMatchClient.MovingButton("HideAndSeek", "kill", 90, "roam") &&
+                    PrivateMatchClient.MovingButton("Snowdown", "vanish", 100, "follow") &&
+                    PrivateMatchClient.MovingButton("Deathrace", "vanish", 100, "roam") &&
+                    !PrivateMatchClient.MovingButton("Deathrace", "vanish", 100, "follow") &&
+                    !PrivateMatchClient.MovingButton("HideAndSeek", "kill", 151, "follow") &&
+                    !PrivateMatchClient.MovingButton("Standard", "kill", 80, "follow") &&
+                    PrivateMatchClient.MovingButton("Snowdown", "vanish", 50, "roam") &&
+                    !PrivateMatchClient.MovingButton("SoloPVP", "kill", 75, "to_task") &&
+                    !PrivateMatchClient.MovingButton("SoloPVP", "double", 50, "follow"),
+                    "Running button is limited to current side-game routes");
+                Check(PrivateMatchClient.Facing(1, 0, 2, .3f) &&
+                    !PrivateMatchClient.Facing(1, 0, -2, 0) && !PrivateMatchClient.Facing(0, 1, 1, 0) &&
+                    !PrivateMatchClient.Facing(1, 0, 4.1f, 0) && !PrivateMatchClient.Facing(0, 0, 2, 0),
+                    "A running snowball is aimed in the actual direction of movement");
+        var passing = new Encounter(2, 888, 1, -.6f, .1f, .62f, false, true, true);
+        Check(PrivateMatchClient.ThrowLane(passing, 0, 0, 0, 0) &&
+            !PrivateMatchClient.ThrowLane(passing with { X = -2f, Distance = 2f }, 0, 0, 1, 0) &&
+            PrivateMatchClient.ThrowLane(passing with { X = -2f, Distance = 2f }, 0, 0, -1, 0) &&
+            !PrivateMatchClient.ThrowLane(passing with { Visible = false }, 0, 0, -1, 0) &&
+            !PrivateMatchClient.ThrowLane(passing with { Ally = true }, 0, 0, 0, 0) &&
+            !PrivateMatchClient.ThrowLane(passing with { Targetable = false }, 0, 0, -1, 0),
+            "Only a visible rival at contact range or in the current throw lane qualifies");
                 var alert = repairing with { Alarms = [crisis with { Remaining = 4 }] };
                 Check(Brake(repairing, work) && !Brake(alert, repairing) &&
                     !Brake(work, alert) && Brake(alert, work) &&
                     Brake(alert with { Alarms = [crisis with { System = 8 }] }, alert, "to_alarm"),
                     "A timer ticking on the same alarm does not interrupt every subsequent leg");
                 var sight = work with { Bodies = [new BodyMarker(5, 4, .4f, 2, false)] };
+                var doorway = sight with
+                {
+                    Field = new Playfield(room.Map, "Standard", room.Map == 0, [new(64, 1, "Storage", 0, 2, 1)]),
+                    Bodies = [sight.Bodies[0] with { Place = 64 }],
+                    Nearby = [near with { Place = 0 }]
+                };
+                Check(doorway.Valid(room, req.Actor, room.Tick) && sight.Valid(room, req.Actor, room.Tick) &&
+                    !(doorway with { Nearby = [near with { Place = 64, Visible = false }] }).Valid(room, req.Actor, room.Tick) &&
+                    !(doorway with { Nearby = [near with { Place = 0, Id = -1 }] }).Valid(room, req.Actor, room.Tick) &&
+                    !(doorway with { Bodies = [sight.Bodies[0] with { Place = 65 }] }).Valid(room, req.Actor, room.Tick) &&
+                    !(doorway with { Bodies = [sight.Bodies[0] with { Place = 120 }] }).Valid(room, req.Actor, room.Tick),
+                    "Visible landmarks stay in the current layout and do not identify a masked visitor");
                 var close = sight with { Bodies = [sight.Bodies[0] with { Reachable = true }] };
                 Check(Brake(sight, work) && !Brake(sight, sight) && Brake(close, sight) &&
                     !Brake(close, close) && !Brake(close, sight, "to_body") && !Brake(close with { Dead = true }, work),
@@ -327,6 +1168,20 @@ internal static partial class SelfTests
                 Check(own.Valid(room, req.Actor, room.Tick) && guest.ReadMatch(1) == null &&
                     !own.Valid(room, req.Actor with { Owner = Guid.NewGuid() }, room.Tick) &&
                     !own.Valid(room, req.Actor, room.Tick + 601), "Personal view binds guest, generation and freshness");
+                var far = own with { X = 83, Y = -81 };
+                Check(far.Valid(room, req.Actor, room.Tick) &&
+                    !(far with { X = 500 }).Valid(room, req.Actor, room.Tick) &&
+                    !(far with { Y = float.NaN }).Valid(room, req.Actor, room.Tick),
+                    "A shifted scene fits the survey bounds while transport keeps its own axes");
+                var picking = room with { Phase = RoomPhase.Meeting, Map = 6 };
+                bool Selector(Room at, int sign = 4, long tick = 20, uint meeting = 10, bool result = false) =>
+                    PrivateMatchClient.ResumedBoarding(at, meeting, req.Actor.Owner,
+                        (10, 9, 3, room.Round, room.Ship, req.Actor.Owner), sign, result, 19, tick);
+                Check(Selector(picking) && Selector(picking, tick: 19, result: true) &&
+                    !Selector(picking, tick: 19) && !Selector(picking, sign: -4) && !Selector(picking, meeting: 11) &&
+                    !Selector(picking with { Map = 7 }) && !Selector(picking with { Phase = RoomPhase.Intro }) &&
+                    !Selector(picking with { Round = room.Round + 1 }) && !Selector(picking with { Ship = room.Ship + 1 }),
+                    "Post-vote Submerged boarding requires a fresh matching passenger and a closed ballot");
                 var pulse = new MotionSample(own.Revision, own.Life, 12, 65535, 6, 1, -2,
                     3f, .02f, 15, 0xcccc, 0);
                 var lastSlot = SessionMap.Slots - 1;
@@ -363,21 +1218,27 @@ internal static partial class SelfTests
                 map.PublishMatch(0, null);
                 Check(guest.ReadMatch(0) == null, "Withdrawal revokes a cached personal view");
             }
-            Check(req.Actor.Client == 7 && req.Actor.Control == 300 && req.Actor.Player == 4 &&
-                req.Actor.Transform == 302 && req.Actor.Info == 100000 && req.Ship == 800 &&
-                wire is { JoinSends: 1, SceneSends: 1, ReadySends: 1 },
-                $"Private replay binding {state} {reason} after {wire.ApplicationSends} sends");
             void Sample(Registration request, float x = 0, int sequence = 2)
             {
                 map.Publish(RoomAt(RoomPhase.Playing));
                 map.Publish(0, new Pose(request, Environment.TickCount64, sequence, x, 0, 2, 2, 15, 300,
-                    new OwnTasks(2, 0x0100, 0, 0, 0)));
+                    Tasks: new OwnTasks(2, 0x0100, 0, 0, 0)));
                 actor.MovementCapability(1);
             }
+            // First-use compilation of the independent deck checks may
+            // outlive the registration. Only the actor can refresh it.
+            await Until(() =>
+            {
+                var now = RoomAt(RoomPhase.Playing);
+                map.Publish(now);
+                var latest = map.Requested(0);
+                return latest.Actor == req.Actor && latest.Valid(now, now.Tick) &&
+                    now.Tick - latest.Tick < 150;
+            }, () => "no fresh replay registration for the same guest");
             clock.Advance(110);
-            Sample(req with { Actor = req.Actor with { Client = 3 } });
+            Sample(map.Requested(0) with { Actor = req.Actor with { Client = 3 } });
             Check(capability["available"] is false, "Another identity cannot grant a step");
-            Sample(req);
+            Sample(map.Requested(0));
             Check(capability["available"] is true, "Settled independent pose opens an offer");
             Check(capability["routes"] is LocalSkeldRoute.RoomRoute[] routes && routes.Length == 1 &&
                 routes[0].task_id == 0 && routes[0].room == "admin_door" && routes[0].points.Length > 1,
@@ -472,6 +1333,55 @@ internal static partial class SelfTests
         var clearance = new WalkSurface(0, 0, 5, 10, 2, 7, 0, 160, Lengths: 0x6231);
         var byConsole = new WalkSurface(0, 0, 65534, 7, 2.5f, 7, 0, 180, Lengths: 0x05cc, Approach: 0x5000);
         var station = new LocalSkeldRoute.Place(-.04f, 1.01f, 1);
+        var panelPoint = new Station(0, 1, 0, 0, 1, true, false, Landing: new(.3f, -.4f));
+        var center = LocalSkeldRoute.Place.At(panelPoint);
+        Check(PrivateMatchClient.TaskDestination(panelPoint, true) == new LocalSkeldRoute.Place(.3f, -.4f, .115f)
+            && PrivateMatchClient.TaskDestination(panelPoint, false) == new LocalSkeldRoute.Place(.3f, -.4f, .23f),
+            "Use a measured task approach for walking and ghost routes");
+        Check(PrivateMatchClient.TaskDestination(panelPoint with { Landing = null }, true) == center &&
+            PrivateMatchClient.TaskDestination(panelPoint with { Landing = new(0, .3f) }, true) == center &&
+            PrivateMatchClient.TaskDestination(panelPoint with { Landing = new(0, -2) }, true) == center &&
+            PrivateMatchClient.TaskDestination(panelPoint with { Landing = new(float.NaN, 0) }, true) == center,
+            "Ignore absent, out of range or wrong-side task approaches");
+        var reach = ConsoleLanding.LowerEdge(-2.03f, 7.3636f, .6f);
+        Check(reach != null && reach.Y is > 6.765f and < 6.7652f && Math.Abs(reach.X + 2.03f) < .0008f &&
+              Math.Abs((Math.Round((reach.Y + 50d) * 65535 / 100) / 65535d * 100 - 50) - reach.Y) < .00001 &&
+              ConsoleLanding.LowerEdge(float.NaN, 7, .6f) == null &&
+              ConsoleLanding.LowerEdge(0, -48, 3) == null, "Sweep to an actual transmittable stock panel position");
+        var brig = new Station(0, 40, -2.03f, 7.3636f, .6f, false, false, Lip: reach);
+        var brigFeet = byConsole with { X = -2.02f, Y = 6.66f, Axes = 6, Lengths = 1217, Approach = 0x9000 };
+        Check(PrivateMatchClient.PanelSpan(brigFeet, brig) == 20 &&
+              PrivateMatchClient.PanelSpan(brigFeet with { Y = 6.71f }, brig) == 10 &&
+              PrivateMatchClient.PanelSpan(brigFeet with { X = -1.82f }, brig) == 0 &&
+              PrivateMatchClient.PanelSpan(brigFeet with { Y = 6.77f }, brig) == 0 &&
+              PrivateMatchClient.PanelSpan(brigFeet with { Parked = true, Queue = 2 }, brig) == 0 &&
+              PrivateMatchClient.PanelSpan(brigFeet with { Restricted = new(-1, 1, 0, 1) }, brig) == 0 &&
+              PrivateMatchClient.PanelSpan(brigFeet with { Separating = 8 }, brig) == 0 &&
+              PrivateMatchClient.PanelSpan(brigFeet, brig with { Lip = null }) == 0 &&
+              PrivateMatchClient.PanelSpan(brigFeet, brig with { Lip = new(-2.03f, 6.76f) }) == 0 &&
+              PrivateMatchClient.PanelSpan(brigFeet, brig with { Lip = new(float.NaN, 6.7676f) }) == 0 &&
+              PrivateMatchClient.PanelSpan(brigFeet, brig with { Reachable = true }) == 0,
+              "The last fraction of a Brig download needs a swept stop inside actual range");
+        var recess = new DeckGrid(32, 16, .25f, -3.875f, 4.875f);
+        byte[] recessFloor = new byte[recess.Cells / 8];
+        int mouth = recess.Cell(-1.875f, 6.625f);
+        for (int i = mouth; i <= mouth + 12; ++i) recessFloor[i / 8] |= (byte)(1 << (i % 8));
+        var underPanel = brigFeet with { X = -2.0302124f, Y = 6.765087f, Lengths = 1472, Approach = 9,
+            Grid = recess, Floor = Convert.ToBase64String(recessFloor) };
+        var finished = brig with { Reachable = true, Lip = null };
+        var exitGoal = new LocalSkeldRoute.Place(1.125f, 6.625f, .15f);
+        Check(LocalSkeldRoute.Path(underPanel.X, underPanel.Y, exitGoal, underPanel.Floor, false,
+                  [], layout: recess).Count == 0 &&
+              PrivateMatchClient.RejoinFloor(underPanel, [], new(), finished) == (StepHeading.Down, 1) &&
+              LocalSkeldRoute.Path(underPanel.X, underPanel.Y - .1f, exitGoal, underPanel.Floor, false,
+                  [], layout: recess).Count > 0, "Back away from a recessed panel before routing to the next console");
+        Check(PrivateMatchClient.RejoinFloor(underPanel, [], new()) == null &&
+              PrivateMatchClient.RejoinFloor(underPanel with { Axes = 2, Lengths = 192 }, [], new(), finished) == null &&
+              PrivateMatchClient.RejoinFloor(underPanel, [mouth], new(), finished) == null &&
+              PrivateMatchClient.RejoinFloor(underPanel, [mouth - 1], new(), finished) == null &&
+              PrivateMatchClient.RejoinFloor(underPanel with { Queue = 3 }, [], new(), finished) == null &&
+              PrivateMatchClient.RejoinFloor(underPanel, [], new(), finished with { X = -1.97f }) == null,
+              "Only the just-visited panel, a clear step and a connected aisle allow a retreat");
         Check(PrivateMatchClient.ConsoleApproach(byConsole, station) == (StepHeading.Up, 5) &&
             PrivateMatchClient.ConsoleApproach(byConsole with { Approach = 0 }, station) == null &&
             PrivateMatchClient.ConsoleApproach(byConsole with { Approach = 0xf000 }, station) == null &&
@@ -544,6 +1454,25 @@ internal static partial class SelfTests
                 tail with { Sequence = 12 }, 1680) == 0,
             "One stop packet only and no arrival on the pre-stop sequence, even through wraparound");
         var atTable = rolling.From with { Axes = 0, Lengths = 0x20, Separating = 2 };
+        var spawn = atTable with { Grid = DeckGrid.Original, Floor = "sample" };
+        var away = new LocalSkeldRoute.Place(-10, 0);
+        Check(PrivateMatchClient.ContactExit(spawn, away, [], new()) == (StepHeading.Right, 2) &&
+              PrivateMatchClient.ContactExit(spawn with { Separating = 3, Lengths = 0x22 }, away,
+                  [], new()) == (StepHeading.Left, 2),
+            "A surveyed outward step can go around a spawn obstacle even when the goal is behind it");
+        Check(PrivateMatchClient.ContactExit(spawn with { Restricted = new(-1, 1, 0, 1) }, away, [], new()) == null &&
+              PrivateMatchClient.ContactExit(spawn with { Floor = "" }, away, [], new()) == null &&
+              PrivateMatchClient.ContactExit(spawn with { Stable = 2 }, away, [], new()) == null &&
+              PrivateMatchClient.ContactExit(spawn with { Separating = 1 }, away, [], new()) == null &&
+              PrivateMatchClient.ContactExit(spawn with { Lengths = 0x30, Axes = 2 }, away, [], new()) == null &&
+              PrivateMatchClient.ContactExit(spawn with { Lengths = 0, Axes = 2 }, away, [], new()) == null,
+            "A missing, restricted, moving or overlong contact cast cannot grant a step");
+        var visited = new Queue<(float X, float Y)>();
+        visited.Enqueue((.2f, 0));
+        Check(PrivateMatchClient.ContactExit(spawn, away, [DeckGrid.Original.Cell(.2f, 0)], new()) == null &&
+              PrivateMatchClient.ContactExit(spawn, away, [], visited) == null &&
+              PrivateMatchClient.ContactExit(spawn with { X = DeckGrid.Original.X(167) }, away, [], new()) == null,
+            "Contact recovery cannot go outside the ship survey or bounce to a prior obstacle");
         var aisle = rolling.From with { Axes = 15, Lengths = 0xcccc, Floor = "sample" };
         var paused = aisle with { Stable = 13, DurationMs = 330 };
         Check(PrivateMatchClient.SameWall(aisle, paused) &&
@@ -851,6 +1780,23 @@ internal static partial class SelfTests
             }
             throw new InvalidOperationException($"Local panel {type} stage {stage} at tempo {speed} did not accept its inputs.");
         }
+        int subPanels = 0;
+        foreach (int id in Enumerable.Range(128, 24).Where(i => i != 138))
+        {
+            var assignment = new Duty(0, 4, id, 3, 1, false, [], [], Map: 6, Submerged: true);
+            for (int i = 0; i < DeckStations.Stages(assignment); ++i)
+                if (DeckPuzzle.Handles(id) && PanelTime(id, i, 135, 773 + id) > 1600) ++subPanels;
+        }
+        foreach (int shots in new[] { 6, 20, 24, int.MaxValue })
+        {
+            var charges = new DeckPuzzle(136, 0, new Random(987), shots);
+            int required = shots == int.MaxValue ? 20 : shots;
+            int used = 1;
+            while (used < 25 && !charges.Apply(charges.Choose(), 450)) ++used;
+            Check(used == required, "One depth charge input per assigned shot with bounded fallback");
+        }
+        Check(subPanels == 33 && !DeckPuzzle.Handles(138) && !DeckPuzzle.Handles(152),
+            "23 Submerged activities and 33 stages exclude the oxygen emergency");
         int panels = 0;
         foreach (int type in new[] { 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20,21,60 })
         {
@@ -908,15 +1854,24 @@ internal static partial class SelfTests
             try { copy(); return false; }
             catch (ArgumentException) { return true; }
         }
+        var profile = DisabledHazelTransport.MatchIngress();
+        Check(profile.MaximumDatagramBytes == TransportLimits.MaxPrivateDatagramBytes &&
+            profile.MaximumDatagramBytes == 1206 && new ClientIngressLimits().Capacity == 64 &&
+            profile.Capacity == TransportLimits.MatchQueueCapacity && profile.Capacity == 512,
+            "Only the Local match queue accepts longer bursts at unchanged packet size");
+        int cap = profile.MaximumDatagramBytes;
+        var batch = new byte[cap];
+        Check(OwnedInbound.CopyPrivate(batch, 3, 0, cap-3, DeliveryKind.Reliable).Length == cap-3 &&
+            OwnedInbound.CopyPrivate(batch, 1, 0, cap-1, DeliveryKind.Unreliable).Length == cap-1,
+            "Both delivery types accept a complete Local batch up to the exact cap");
         var test = new byte[new ClientIngressLimits().MaximumDatagramBytes];
-        Check(test.Length == TransportLimits.MaxPrivateDatagramBytes, "Private socket and reader share a datagram limit");
         var result = OwnedInbound.CopyPrivate(test, 3, 0, 1203, DeliveryKind.Reliable);
         test[3] = 42;
         Check(result.Length == 1203 && result.CopyBody()[0] == 0 &&
             OwnedInbound.CopyPrivate(test, 1, 0, 1205, DeliveryKind.Unreliable).Length == 1205,
             "Private receive accounts for each header and never borrows a callback buffer");
-        Check(Invalid(() => OwnedInbound.CopyPrivate(new byte[1207], 3, 0, 1204, DeliveryKind.Reliable)) &&
-            Invalid(() => OwnedInbound.CopyPrivate(new byte[1207], 1, 0, 1206, DeliveryKind.Unreliable)) &&
+        Check(Invalid(() => OwnedInbound.CopyPrivate(new byte[cap+1], 3, 0, cap-2, DeliveryKind.Reliable)) &&
+            Invalid(() => OwnedInbound.CopyPrivate(new byte[cap+1], 1, 0, cap, DeliveryKind.Unreliable)) &&
             Invalid(() => OwnedInbound.CopyPrivate(test, 3, 0, 1203, DeliveryKind.Unreliable)) &&
             Invalid(() => OwnedInbound.CopyPrivate(test, 1, 0, 1205, DeliveryKind.Reliable)) &&
             Invalid(() => OwnedInbound.CopyPrivate(test, 3, 0, 1202, DeliveryKind.Reliable)) &&
@@ -927,7 +1882,7 @@ internal static partial class SelfTests
             Invalid(() => new OwnedInbound(summary, DeliveryKind.Reliable)),
             "Reject over-limit, empty, partial and mismatched readers without expanding probe limits");
         var transport = new UdpClientConnection(new IPEndPoint(IPAddress.Loopback, 1), new ReplayReaders(),
-            replay, new ReplayClock(), new ClientIngressLimits(64, 1206));
+            replay, new ReplayClock(), profile);
         transport.KeepAliveInterval = Timeout.Infinite;
         var guestMatch = new PrivateMatchClient(run, pid, 0, new("127.0.0.1", 22023, true, true),
             _ => DisabledHazelTransport.CreateForMatchReplay(transport), _ => true);
@@ -938,28 +1893,44 @@ internal static partial class SelfTests
             bool asked = false;
             long firstComplete = 0, announced = 0;
             Dictionary<string, object?> frame = new();
-            await Until(() =>
+            // Admission requires 3.5 seconds of continuous observations.
+            // A contested sample may restart that interval. Let the client
+            // enforce its normal admission timeout, with one extra second
+            // for observing the result. The chat check has its own clock.
+            Room PublishLobby()
             {
                 var room = RoomAt(launched ? RoomPhase.Intro : RoomPhase.Lobby);
                 if (replay.ApplicationSends >= 5 && firstComplete == 0) firstComplete = room.Tick;
                 map.Publish(room);
-                if (replay.ApplicationSends >= 3)
-                    map.Publish(0, new Pose(map.Requested(0), room.Tick,
+                // The heartbeat may renew the registration between
+                // publishing the room and acknowledging the guest. The
+                // sample must follow the request, never predate it.
+                if (replay.ApplicationSends >= 3 && map.Requested(0) is { Match: 1 } application)
+                    map.Publish(0, new Pose(application, Environment.TickCount64,
                         replay.ApplicationSends < 5 ? -2 : 0, 0, 0, 0, launched ? 0 : Pose.TalkInLobby, 0, 0,
                         Motion: replay.LobbyChatSends == 1 && !launched
                             ? default(MotionSample) with { Revision = Pose.LineTag(ReplayWire.VoiceFixture), Life = 1 }
                             : default));
                 frame = guestMatch.Inspect("bot");
+                return room;
+            }
+            await Until(() =>
+            {
+                var room = PublishLobby();
+                if (frame["status"] is not "lobby") return guestMatch.Completion.IsCompleted;
+                Check(replay.ApplicationSends == 5 && firstComplete > 0 && room.Tick - firstComplete >= 3480,
+                    "A stable, complete lobby outlasts the three-second EHR welcome before another admission");
+                announced = room.Tick;
+                replay.OfferBody(ReplayWire.PrivateRoomNotice());
+                return true;
+            }, () => $"Waiting for lobby binding {frame["status"]} {frame["fault"]}, writes {replay.ApplicationSends}.",
+                timeoutMs: PrivateMatchClient.AdmissionTimeoutMs + 1000);
+            Check(announced != 0 && frame["owned"] is true, "The refresh follows a confirmed participant");
+            await Until(() =>
+            {
+                var room = PublishLobby();
                 if (!launched && frame["status"] is "lobby")
                 {
-                    if (announced == 0)
-                    {
-                        Check(replay.ApplicationSends == 5 && firstComplete > 0 && room.Tick - firstComplete >= 3480,
-                            "A stable, complete lobby outlasts the three-second EHR welcome before another admission");
-                        announced = room.Tick;
-                        replay.OfferBody(ReplayWire.PrivateRoomNotice());
-                        return false;
-                    }
                     if (room.Tick - announced < 175) return false;
                     if (!asked)
                     {
@@ -991,12 +1962,13 @@ internal static partial class SelfTests
                         "One text receipt with no rejoin, promotion or repeated appearance");
                     launched = true;
                     replay.OfferBody(summary);
+                    replay.OfferBody(summary);
                     replay.OfferBody(ReplayWire.PrivateFrame(ReplayWire.Start()));
                     replay.OfferBody(ReplayWire.PrivateFrame(ReplayWire.Ship(false)));
                 }
                 return guestMatch.Completion.IsCompleted || replay.ReadySends == 1 && frame["owned"] is true;
             }, () => $"Match binding {frame["status"]} {frame["fault"]}, writes {replay.ApplicationSends}, " +
-                $"owned {frame["owned"]}, sent refresh {announced != 0}, launched {launched}.");
+                $"owned {frame["owned"]}, chat queued {asked}, chat sends {replay.LobbyChatSends}, launched {launched}.");
             Check(replay.ReadySends == 1 && frame["owned"] is true && frame["generation"] is 1,
                 $"Match binding {frame["status"]} {frame["fault"]}, writes {replay.ApplicationSends}");
             var held = RoomAt(RoomPhase.Intro);
@@ -1004,7 +1976,34 @@ internal static partial class SelfTests
                 !guestMatch.BoundFor(held with { Members = RoomMembers.From([1, 5, 7]) }) &&
                 !guestMatch.BoundFor(held with { Session = held.Session + 1 }),
                 "A guest must confirm this session and exactly these members");
+            async Task Prompt(int id, int serial, int expected)
+            {
+                long since = Environment.TickCount64;
+                await Until(() =>
+                {
+                    var room = RoomAt(RoomPhase.Intro) with { Map = id, Mode = id == 1 ? 12 : 1 };
+                    map.Publish(room);
+                    map.Publish(0, new Pose(map.Requested(0), Environment.TickCount64, 0, 0, 0, 0, 0, 0, 0, Boarding: serial));
+                    return guestMatch.Completion.IsCompleted || replay.BoardingSends > expected ||
+                        room.Tick - since >= 125 && replay.BoardingSends == expected;
+                });
+                Check(!guestMatch.Completion.IsCompleted && replay.BoardingSends == expected,
+                    "Only a current Submerged prompt receives one own system update");
+            }
+            await Prompt(1, 1, 0);
+            var settings = (System.Text.Json.JsonElement)guestMatch.Inspect("bot")["room"]!;
+            Check(settings.GetProperty("map").GetInt32() == 1 && settings.GetProperty("mode").GetInt32() == 12 &&
+                settings.GetProperty("capacity").GetInt32() == held.Capacity &&
+                settings.GetProperty("occupied").GetInt32() == held.Occupied,
+                "The public map and mode reach the guest before role assignment");
+            await Prompt(6, 1, 1);
+            settings = (System.Text.Json.JsonElement)guestMatch.Inspect("bot")["room"]!;
+            Check(settings.GetProperty("map").GetInt32() == 6 && settings.GetProperty("mode").GetInt32() == 1,
+                "Changing the map and mode replaces both public settings");
+            await Prompt(6, -2, 2);
+            await Prompt(6, 1, 2);
             guestMatch.Pause(true);
+            await Prompt(6, 3, 2);
             Check(guestMatch.Inspect("bot")["permission"] == null, "Pause revokes the current match offer");
         }
         finally

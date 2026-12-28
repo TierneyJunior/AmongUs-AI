@@ -13,7 +13,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RELEASE = '1.0.0'
+RELEASE = '1.1.0'
 PREFIX = 'EHR-AI-' + RELEASE
 SOURCE_NAME = PREFIX + '-source.zip'
 PLAY_NAME = PREFIX + '-private.zip'
@@ -182,9 +182,9 @@ def check_play(play, source):
     manifest = json.loads(play['build/candidate.json'])
     require(kit['release'] == RELEASE and kit['publicReleaseAdmitted'] is False
             and kit['profile'] == manifest['target'] == 'PC 2026.12.1 / EHR 8.1.2'
-            and kit['privateMatch'] == manifest['privateMatch'] == 5
+            and kit['privateMatch'] == manifest['privateMatch'] == 6
             and manifest['baseCommit'] == s['revision'] and manifest['sdk'] == '8.0.428'
-            and len(manifest['offlineChecks']) == 9
+            and len(manifest['offlineChecks']) == 10 and 'maps' in manifest['offlineChecks']
             and kit['files'] == inventory({n: v for n, v in play.items() if n != 'kit.json'}), 'Kit identity')
     helper = 'build/helper/EHRAI.PrivateHost.dll'
     require(sha(play[helper]).upper() == manifest['helper'], 'Invalid host helper')

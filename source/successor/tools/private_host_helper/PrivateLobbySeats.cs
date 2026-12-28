@@ -26,7 +26,7 @@ public sealed partial class PrivateHostPlugin
         var options = new List<IGameOptions>(3);
         foreach (var opt in new[] { current, host, applied })
         {
-            if (opt.GameMode != GameModes.Normal || opt.MapId != 0) return null;
+            if (opt.GameMode != GameModes.Normal || opt.MapId != current.MapId) return null;
             if (!options.Exists(x => x.Pointer == opt.Pointer)) options.Add(opt);
         }
         return options.ToArray();

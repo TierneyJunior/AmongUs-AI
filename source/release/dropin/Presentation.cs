@@ -70,6 +70,7 @@ public sealed partial class PrivateHostPlugin
         private void Landing(Action<int, string, bool, Color32> show, Action<int, string> set)
         {
             int state = System.Threading.Volatile.Read(ref launch);
+            bool available = MapClients.Blocker.Length == 0;
             bool choice = phase == RoomPhase.Lobby && state is Idle or Finished or Attention;
             bool profiles = choice && page == Page.Profiles;
             bool guide = choice && page == Page.Guide;
@@ -147,7 +148,7 @@ public sealed partial class PrivateHostPlugin
                 text[11] = "3   Wait for guests to join before pressing Start.";
                 text[9] = "<color=#B7D6F1>Silent bots play without chat or a language model.</color>";
                 text[10] = "<color=#B7D6F1>My Ollama uses models you already have.</color>";
-                show(58, "Start built-in AI", true, On);
+                show(58, "Start built-in AI", available, On);
                 show(42, "Back", true, Accent);
             }
             else if (front)
@@ -157,10 +158,16 @@ public sealed partial class PrivateHostPlugin
                     state == Finished && returnSeconds == -3 ? "Low memory or disk space" :
                     state == Finished && returnSeconds == -4 ? "Session time reached" :
                     state == Finished && returnSeconds == -2 ? "Play Again timed out" : localStep;
-                text[8] = state == Idle ? "Qwen runs on this PC. No setup or account needed." : localHint;
-                show(44, "Start built-in AI", true, On);
-                show(45, "Silent bots", true, Accent);
-                show(46, "My Ollama", true, Off);
+                text[8] = state == Idle ? ModeNotice(displayedMap, displayedMode) is { Length: > 0 } note
+                    ? note : $"{MapLabel(displayedMap)}   /   {ModeLabel(displayedMode)}   /   Local" : localHint;
+                if (!available)
+                {
+                    text[7] = "Map check";
+                    text[8] = MapClients.Blocker;
+                }
+                show(44, "Start built-in AI", available, On);
+                show(45, "Silent bots", available, Accent);
+                show(46, "My Ollama", available, Off);
                 show(47, "Crew profiles", true, Accent);
                 show(57, "How to play", true, Off);
                 text[2] = state == Attention ? "Choose a crew to try again." : "Tell everyone before adding AI guests.";
@@ -180,7 +187,7 @@ public sealed partial class PrivateHostPlugin
                     text[9] = $"<color=#7CF4D8>{elapsed/60:00}:{elapsed%60:00}</color>   elapsed";
                 }
                 text[2] = waiting ? "It is safe to close this menu." :
-                    "Use Play, Local, then Classic on The Skeld.";
+                    "Use Play, then Local, then Classic.";
             }
             for (int i=0; i<text.Length; i++) set(i, text[i] ?? "");
         }
@@ -223,6 +230,14 @@ public sealed partial class PrivateHostPlugin
         private string LobbyTip(bool empty, long step)
         {
             const string tip = "<color=#FFB07A><b>TIP</b></color>    ";
+            if (ModeNotice(displayedMap, displayedMode) is { Length: > 0 } note) return note;
+            if (!RegularVote)
+            {
+                if (!empty && free == 0 && step % 5 == 1) return "Room full. Remove a guest to make space.";
+                if (step % 3 == 0 && ModeTip(displayedMode) is { Length: > 0 } hint) return tip + hint;
+                if (step % 3 == 1) return MapLabel(displayedMap) + "   /   " + ModeLabel(displayedMode);
+                return tip + (empty ? ReadyTips[0] : PlayTips[2]);
+            }
             // The extra ballot needs a solo host. Surface it when a busy
             // room benefits most and leave the choice with the host.
             string votes = SeatDisplay.VoteTip(active, occupied, model != 0,

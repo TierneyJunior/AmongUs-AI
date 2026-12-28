@@ -27,8 +27,17 @@ internal sealed partial class PrivateMatchClient
         internal readonly HashSet<int> Obstacles = [];
         internal List<Place> Path = [];
         internal int At, Steps, Retries;
-        internal bool Surveyed, Escape, TriedApproach;
-        internal long Wait;
+        internal bool Surveyed, Escape, TriedApproach, TriedContact, TriedRejoin;
+        internal long Wait, GateAt, GateHeld;
+        internal (int System, int Command) Gate;
+        internal int GateUses;
+        internal TransferStop? Riding;
+        internal long RideAt, WaitAtPanel, ExitClosedAt;
+        internal bool? GhostDeck;
+        internal float ArrivalX, ArrivalY;
+        internal int Transfers;
+        internal DoorPanel? LastPress;
+        internal float GateSide;
         internal WalkSurface? WaitingAt;
         internal readonly Queue<(float X, float Y)> Recent = new();
     }
@@ -36,16 +45,17 @@ internal sealed partial class PrivateMatchClient
     internal sealed record Stride(long Action, WalkSurface From, StepHeading Heading, int Hundredths, long At,
         int StreamSamples = 0, float LastTravel = 0, int LastFrame = 0,
         StepHeading Entry = 0, int PreviousHundredths = 0, int Arc = 0, int Bends = 0,
-        StepHeading Across = 0, bool FromDiagonal = false, int Diagonals = 0, int RestSamples = 0)
+        StepHeading Across = 0, bool FromDiagonal = false, int Diagonals = 0, int RestSamples = 0,
+        ConsoleLanding? Lip = null)
     {
         private (float X, float Y) Dir => PeerCodec.WalkDirection(Heading, Across);
         internal float Length => Hundredths * .01f;
-        internal bool Approach => StreamSamples == 0 && Hundredths is >= 2 and <= 9;
+        internal bool Approach => Lip != null || StreamSamples == 0 && Hundredths is >= 2 and <= 9;
         internal bool LeavingContact => LastFrame == 0 && (From.Separating & (int)Heading) != 0;
         // Keep the existing receipt units. Never use the rounded label for navigation.
         internal int ReportTenths => (PreviousHundredths + Hundredths + 5) / 10;
-        internal float EndX => From.X + Dir.X * Length;
-        internal float EndY => From.Y + Dir.Y * Length;
+        internal float EndX => Lip?.X ?? From.X + Dir.X * Length;
+        internal float EndY => Lip?.Y ?? From.Y + Dir.Y * Length;
         internal float Error(WalkSurface s) => Math.Max(Math.Abs(EndX - s.X), Math.Abs(EndY - s.Y));
         internal int Samples => StreamSamples > 0 ? StreamSamples :
             PeerCodec.WalkSamples(Hundredths, From.Speed, From.FixedSeconds,
@@ -56,7 +66,16 @@ internal sealed partial class PrivateMatchClient
     private static bool Stopped(WalkSurface s) => s.Stable >= 6 && s.DurationMs >= 150 &&
         (s.Parked ? s.Queue is >= 2 and <= MotionSample.RefillWindow : s.Queue is 0 or 1) &&
         s.Sequence is >= 0 and <= ushort.MaxValue && s.FixedSeconds is >= .005f and <= .06f &&
-        s.Speed is > 0 and <= 20 && s.X is > -23 and < 19 && s.Y is > -19 and < 7;
+        s.Speed is > 0 and <= 20 && DeckGrid.InWorld(s.X, s.Y);
+
+    // After the cab changes deck it can take several seconds for the
+    // exit cells to open. Recheck this walk without sending a new request
+    // for every frame. Keep the original journey deadline and target.
+    internal static bool WaitForExit(ref long first, long now, long deadline)
+    {
+        if (first == 0) first = now;
+        return now >= first && now - first < 4000 && now + 250 < deadline;
+    }
 
     private void EndJourney(string outcome, string detail)
     {
@@ -107,6 +126,12 @@ internal sealed partial class PrivateMatchClient
             {
                 flight = null;
                 ++confirmedMoves;
+                if (route is { LastPress: { } door } crossing && crossing.Request.Id == s.Action &&
+                    CrossedDoor(door, crossing.GateSide, s.From.X, s.From.Y, w.X, w.Y))
+                {
+                    crossing.LastPress = null;
+                    ResultFor(s.Action, "door", "confirmed", door.System == 16 ? "manual-crossed" : "decon-crossed");
+                }
                 if (departures < 2) ++departures;
                 ResultFor(s.Action, "move", "confirmed", s.From.Parked ? "resumed-walk" :
                     s.RestSamples > 0 ? "settled-tail" : s.Approach ? "console-approach" :
@@ -126,7 +151,7 @@ internal sealed partial class PrivateMatchClient
                     "-q" + w.Queue + "-axes" + w.Axes;
                 ResultFor(s.Action, "move", "unknown", why);
                 if (w != null && Stopped(w) && s.Correct(w.Sequence))
-                    route?.Obstacles.Add(FloorGrid.Cell(s.EndX, s.EndY));
+                    route?.Obstacles.Add((s.From.Grid ?? DeckGrid.Original).Cell(s.EndX, s.EndY));
                 // Discard the old path. A settled stop on two later observations
                 // can start an alternative, never retroactively confirm this move.
                 if (w == null || !s.Correct(w.Sequence)) EndJourney("cancelled", why);
@@ -157,7 +182,9 @@ internal sealed partial class PrivateMatchClient
     partial void Activity(ref object? activity)
     {
         Work? current = route == null ? null : new Work(route.Request.Kind, route.Request.Target,
-            route.Request.Number, flight == null ? "route" : "moving", route.Deadline);
+            route.Request.Number, route.Riding != null || route.GhostDeck.HasValue ? "interacting" :
+                flight == null ? "route" : "moving",
+            route.Deadline);
         object? details = null;
         WorkStatus(ref current, ref details);
         activity = new { Current = current, Details = details, Moving = flight != null, Confirmed = confirmedMoves,
@@ -177,9 +204,19 @@ internal sealed partial class PrivateMatchClient
 
     private Place? Goal(Input cmd, MatchView v)
     {
+        if (v.Field is { Mode: "Deathrace" } race &&
+            (race.Cue?.Goals is not { Length: 1 } gates ||
+             cmd.Grant.Snapshot.Field?.Cue?.Goals is not { Length: 1 } issued ||
+             gates[0].Place != issued[0].Place ||
+             cmd.Kind == "roam" && gates[0].Place != cmd.Target)) return null;
         switch (cmd.Kind)
         {
-            case "roam": return LocalSkeldRoute.Area(cmd.Target);
+            case "roam":
+                if (v.Field == null || v.Field.Skeld && v.Field.Mode == "Standard" && cmd.Target < 64)
+                    return LocalSkeldRoute.Area(cmd.Target);
+                var point = v.Field.Places.FirstOrDefault(q => q.Id == cmd.Target);
+                return point != null && cmd.Grant.Snapshot.Field?.Places.Any(q => q == point) == true
+                    ? new(point.X, point.Y, point.Radius) : null;
             case "to_cams":
                 if (cmd.Target == -1 && cmd.Number == 0 && CameraGoal(cmd.Grant.Snapshot, v) is { } monitor)
                     return Place.At(monitor);
@@ -204,7 +241,7 @@ internal sealed partial class PrivateMatchClient
                     // Check on every refill as well as at the panel. Finish the
                     // short measured buffer, then let this guest plan the other side.
                     reactorClue?.InUse(alarm, alarm.Stops[cmd.Number]) != true)
-                    return Place.At(alarm.Stops[cmd.Number]);
+                    return TaskDestination(alarm.Stops[cmd.Number], false);
                 break;
             case "to_task":
                 Place? task = null;
@@ -242,7 +279,7 @@ internal sealed partial class PrivateMatchClient
         if (cmd.Kind is "roam" or "follow" or "to_task" or "to_button" or "to_body" or "to_vent" or "to_alarm" or "to_cams")
         {
             if (v.InVent || v.Meeting != null || v.Phase != (int)RoomPhase.Playing || cmd.Text.Length > 0 ||
-                IsBusy() || Goal(cmd, v) is not { } dest || dest.X is <= -23 or >= 19 || dest.Y is <= -19 or >= 7)
+                IsBusy() || Goal(cmd, v) is not { } dest || !DeckGrid.InWorld(dest.X, dest.Y))
                 return;
             EndJourney("cancelled", "changed");
             route = new Journey(cmd, dest, now);
@@ -321,7 +358,10 @@ internal sealed partial class PrivateMatchClient
             j.WaitingAt = null;
             j.At = 0;
         }
-        if (j.Goal.Near(w.X, w.Y))
+        if (j.Riding != null && AwaitTransfer(j, w, now)) return;
+        if (v.Dead && v.Field is { Map: 6, Provider: "Submerged" } &&
+            SwitchGhostDeck(j, v, w, now, ref send)) return;
+        if (j.Goal.Near(w.X, w.Y) || j.Request.Kind is "to_task" or "to_alarm")
         {
             bool reachable = j.Request.Kind switch
             {
@@ -339,7 +379,30 @@ internal sealed partial class PrivateMatchClient
         // A single measured correction may put a console in reach. Never
         // infer success from an estimated destination or repeat the nudge.
         if (j.TriedApproach) { EndJourney("blocked", "console-out-of-reach"); return; }
-        if (j.Request.Kind is "to_task" or "to_cams" && !v.Dead && ConsoleApproach(w, j.Goal) is { } last)
+        if (j.Request.Kind == "to_task" && !v.Dead && peer.FineSteps &&
+            v.Field is { Map: 4, Provider: "Stock", Mode: "Standard" } &&
+            v.Field.Cue?.StopAxes is not > 0 && OwnTask(j.Request, v) is { Type: 7 } upload &&
+            CurrentStop(upload) is { Lip: { } edge } panelStop && PanelSpan(w, panelStop) is > 0 and var span)
+        {
+            if (w.Parked && !CanRestart(w, span, v)) return;
+            if (map.ReadMatch(slot)?.Revision != v.Revision || incoming.Reader.TryPeek(out _)) return;
+            send = new Send(peer.PanelStep(unchecked((ushort)(w.Sequence + 1)), w.X, w.Y,
+                edge.X - w.X, edge.Y - w.Y, span, w.Speed, w.FixedSeconds,
+                w.Parked ? WalkPart.Restart : WalkPart.Step), DeliveryKind.Unreliable);
+            flight = new(j.Request.Id, w, StepHeading.Up, span, now, Lip: edge);
+            j.TriedApproach = true;
+            ++j.Steps;
+            ResultFor(j.Request.Id, "move", "sent", "panel-edge");
+            return;
+        }
+        // Landing is an approach point, not the console's usable circle.
+        // At the edge of a recess a few measured centimetres can still be
+        // needed even when the planned waypoint has already been reached.
+        var panel = j.Goal;
+        if (!v.Dead && w.Approach != 0 && j.Request.Kind == "to_task" && panel.Near(w.X, w.Y) &&
+            OwnTask(j.Request, v) is { } task && CurrentStop(task) is { Landing: not null } device)
+            panel = Place.At(device);
+        if (j.Request.Kind is "to_task" or "to_cams" && !v.Dead && ConsoleApproach(w, panel) is { } last)
         {
             if (w.Parked && !CanRestart(w, last.Hundredths, v)) return;
             if (map.ReadMatch(slot)?.Revision != v.Revision || incoming.Reader.TryPeek(out _)) return;
@@ -352,23 +415,90 @@ internal sealed partial class PrivateMatchClient
             ResultFor(j.Request.Id, "move", "sent", "console-approach");
             return;
         }
+        if (!v.Dead && v.Field?.Cue?.StopAxes is not > 0 && PinnedAt(w) is { } hatch)
+        {
+            // Same local CanUse, dwell, cooldown and retry rules as an
+            // ordinary crossing. No motion until a live cast clears it.
+            float unusedX = w.X, unusedY = w.Y;
+            if (OperateDoor(j, v, w, now, hatch, ref send, ref unusedX, ref unusedY, pinned: true)) return;
+        }
         if (j.Path.Count == 0 || !j.Surveyed && w.Floor.Length != 0)
         {
             var visible = j.Request.Kind is "roam" or "to_task" or "to_cams" ? v.Nearby : null;
             j.Path = LocalSkeldRoute.Path(w.X, w.Y, j.Goal, w.Floor, v.Dead, j.Obstacles, w.Restricted,
                 visible, visible == null ? null : horizontalFirst,
-                spreadOut: j.Request.Kind == "roam" && j.Retries == 0 && !j.Escape);
+                spreadOut: j.Request.Kind == "roam" && j.Retries == 0 && !j.Escape, layout: w.Grid,
+                transfers: v.Dead ? null : AvailableTransfers(w, now), strict: v.Field?.Mode == "Deathrace",
+                slopes: v.Dead ? null : w.Slopes);
+            if (j.Path.Count == 0)
+            {
+                if (w.Floor.Length == 0 && now < j.Deadline - 88000) return;
+                // A spawn can touch a prop in a cell with no surveyed
+                // neighbour. Only a fresh outward cast can get us clear.
+                if (!j.TriedContact && !v.Dead && v.Field?.Mode != "Deathrace" &&
+                    v.Field?.Cue?.StopAxes is not > 0 &&
+                    ContactExit(w, j.Goal, j.Obstacles, j.Recent) is { } step)
+                {
+                    SendStride(j, v, w, now, step.Heading, step.Tenths, true, ref send, contact: true);
+                    return;
+                }
+                if (!j.TriedRejoin && !v.Dead && v.Field?.Mode != "Deathrace" &&
+                    v.Field?.Cue?.StopAxes is not > 0 &&
+                    RejoinFloor(w, j.Obstacles, j.Recent, DownloadPanel(v)) is { } back)
+                {
+                    SendStride(j, v, w, now, back.Heading, back.Tenths, true, ref send);
+                    if (send != null) j.TriedRejoin = true;
+                    return;
+                }
+                string detail = "no-floor-route";
+                if (w.Lengths == 0 && w.Axes == 0 && !v.Dead && w.Doors is { Length: > 0 } doors &&
+                    doors.Any(d => d.System is 18 or 26 or 47))
+                    detail = doors.Any(d => d.Ready) ? "airlock-approach" : "airlock-panel";
+                if (v.Field is { Provider: "Submerged", Map: 6 } && w.Grid is { } grid && w.Floor.Length != 0)
+                {
+                    var bits = Convert.FromBase64String(w.Floor);
+                    int at = grid.Cell(w.X, w.Y);
+                    if (!grid.Open(bits, at) && !grid.Open(bits, at - 1) && !grid.Open(bits, at + 1) &&
+                        !grid.Open(bits, at - grid.Width) && !grid.Open(bits, at + grid.Width))
+                    {
+                        if (WaitForExit(ref j.ExitClosedAt, now, j.Deadline))
+                        {
+                            nextStride = now + 250;
+                            return;
+                        }
+                        nextStride = now + 500;
+                        detail = "no-floor-exit";
+                    }
+                    else if ((w.Y > -6.19f) != (j.Goal.Y > -6.19f)) detail = "no-deck-route";
+                    else if (!grid.Open(bits, grid.Cell(j.Goal.X, j.Goal.Y))) detail = "no-floor-landing";
+                }
+                EndJourney("blocked", detail);
+                return;
+            }
+            j.ExitClosedAt = 0;
             j.At = 0;
             j.Surveyed = w.Floor.Length != 0;
         }
         while (j.At < j.Path.Count - 1 && j.Path[j.At].Near(w.X, w.Y)) ++j.At;
+        if (!v.Dead && j.Path[^1].Transfer is { } stop && ApproachTransfer(j, v, w, stop, now, ref send))
+            return;
         var target = j.Path[j.At];
         float tx = target.X, ty = target.Y - (target.Below ? Math.Min(.24f, target.Radius * .6f) : 0);
+        if (!v.Dead && HandleDoor(j, v, w, now, ref send, ref tx, ref ty)) return;
         var choice = ChooseStride(j, w, tx, ty, v.Dead ? 2 : departures);
         bool side = choice == null && j.Escape;
         if (side) choice = Alternatives(j, w);
         if (choice == null)
         {
+            // A traffic signal is temporary. Keep this exact waypoint and
+            // never turn the red direction into a permanent obstacle.
+            if (!v.Dead && v.Field is { Mode: "StopAndGo", Cue: { StopAxes: > 0 } light } &&
+                WaitingForLight(light.StopAxes, tx - w.X, ty - w.Y))
+            {
+                j.Wait = 0;
+                j.WaitingAt = null;
+                return;
+            }
             if (j.Wait == 0) { j.Wait = now; j.WaitingAt = w; return; }
             bool sameWall = j.Surveyed && !v.Dead && j.Request.Kind != "follow" &&
                 SameWall(j.WaitingAt, w);
@@ -377,7 +507,8 @@ internal sealed partial class PrivateMatchClient
             {
                 if (Limit(w, h) > 0) continue;
                 var (ux, uy) = h.Unit();
-                j.Obstacles.Add(FloorGrid.Cell(w.X + ux * FloorGrid.Unit, w.Y + uy * FloorGrid.Unit));
+                var grid = w.Grid ?? DeckGrid.Original;
+                j.Obstacles.Add(grid.Cell(w.X + ux * grid.Unit, w.Y + uy * grid.Unit));
             }
             if (j.Retries == 2)
             {
@@ -398,6 +529,12 @@ internal sealed partial class PrivateMatchClient
                                    Math.Abs(p.Y - (w.Y + uy * .2f)) < .065f))
                 (heading, tenths) = (exit, 2);
         }
+        SendStride(j, v, w, now, heading, tenths, side, ref send);
+    }
+
+    private void SendStride(Journey j, MatchView v, WalkSurface w, long now, StepHeading heading,
+        int tenths, bool side, ref Send? send, bool contact = false)
+    {
         int opening = side || w.Parked ? 0 : Opening(w, heading, tenths);
         var part = w.Parked ? WalkPart.Restart : opening > 0 ? WalkPart.Begin : WalkPart.Step;
         int hundredths = 10 * (opening > 0 ? opening : tenths);
@@ -418,7 +555,102 @@ internal sealed partial class PrivateMatchClient
         j.Recent.Enqueue((w.X, w.Y));
         if (j.Recent.Count > 10) j.Recent.Dequeue();
         ++j.Steps;
-        ResultFor(j.Request.Id, "move", "sent", side ? "sidestep" : "");
+        if (contact) j.TriedContact = true;
+        ResultFor(j.Request.Id, "move", "sent", contact ? "contact-exit" : side ? "sidestep" : "");
+    }
+
+    // Unlike a normal detour this can only use headings for which the
+    // host measured increasing clearance along the entire contact edge.
+    // Never extend the cast or chain a second step before observing rest.
+    internal static (StepHeading Heading, int Tenths)? ContactExit(WalkSurface w, Place goal,
+        HashSet<int> blocked, Queue<(float X, float Y)> recent)
+    {
+        if (!Stopped(w) || w.Restricted != null || w.Separating == 0 || w.Lengths == 0 ||
+            w.Floor.Length == 0 || w.Grid is not { Valid: true } grid ||
+            !DeckGrid.InWorld(goal.X, goal.Y)) return null;
+        (StepHeading, int)? result = null;
+        float score = float.PositiveInfinity;
+        foreach (StepHeading h in Enum.GetValues<StepHeading>())
+        {
+            if ((w.Separating & (int)h) == 0 || w.Clear((int)h) is not (1 or 2)) continue;
+            int n = Limit(w, h);
+            if (n == 0) continue;
+            if (w.Parked) n = 1;
+            var (ux, uy) = h.Unit();
+            float x = w.X + ux * .1f * n, y = w.Y + uy * .1f * n;
+            if (!DeckGrid.InWorld(x, y) || x < grid.Left || x > grid.X(grid.Cells - 1) ||
+                y < grid.Bottom || y > grid.Y(grid.Cells - 1) || blocked.Contains(grid.Cell(x, y)) ||
+                recent.Any(p => Math.Abs(p.X - x) < .065f && Math.Abs(p.Y - y) < .065f)) continue;
+            float gap = goal.Gap(x, y);
+            if (gap >= score) continue;
+            result = (h, n);
+            score = gap;
+        }
+        return result;
+    }
+
+    private Station? DownloadPanel(MatchView v)
+    {
+        if (v.Field is not { Map: 4, Provider: "Stock", Mode: "Standard" }) return null;
+        foreach (var duty in v.Tasks)
+            if (duty is { Map: 4, Type: 7, Done: false, Submerged: false } &&
+                board.Assigned(duty, v.Tick) && OwnProgress(duty).Stage == 1 &&
+                DeckStations.Select(duty, 0) is >= 0 and var index)
+                return duty.Stops[index];
+        return null;
+    }
+
+    // A door can close as we cross the edge of the surveyed floor. Take
+    // at most one short step back toward a connected cell with live clearance.
+    internal static (StepHeading Heading, int Tenths)? RejoinFloor(WalkSurface w, HashSet<int> blocked,
+        Queue<(float X, float Y)> recent, Station? downloaded = null)
+    {
+        if (!Stopped(w) || w.Restricted != null || w.Separating != 0 || w.Lengths == 0 ||
+            w.Grid is not { Valid: true, Unit: .25f } g || w.Floor.Length != (g.Cells / 8 + 2) / 3 * 4)
+            return null;
+        var bits = new byte[g.Cells / 8];
+        if (!Convert.TryFromBase64String(w.Floor, bits, out int size) || size != bits.Length) return null;
+        int Neighbors(int k) =>
+            (k % g.Width > 0 && g.Open(bits, k - 1) ? 1 : 0) +
+            (k % g.Width < g.Width - 1 && g.Open(bits, k + 1) ? 1 : 0) +
+            (g.Open(bits, k - g.Width) ? 1 : 0) + (g.Open(bits, k + g.Width) ? 1 : 0);
+        if (Neighbors(g.Cell(w.X, w.Y)) != 0) return null;
+        (StepHeading, int)? best = null;
+        int quality = 0;
+        foreach (StepHeading h in Enum.GetValues<StepHeading>())
+        {
+            var (ux, uy) = h.Unit();
+            int limit = Math.Min(w.Parked ? 1 : 5, Limit(w, h));
+            for (int n = 1; n <= limit; ++n)
+            {
+                float x = w.X + ux * n * .1f, y = w.Y + uy * n * .1f;
+                int k = g.Cell(x, y);
+                if (x < g.Left || x > g.X(g.Cells - 1) || y < g.Bottom || y > g.Y(g.Cells - 1) ||
+                    blocked.Contains(k)) break;
+                if (!g.Open(bits, k) ||
+                    recent.Any(p => Math.Abs(p.X - x) < .065f && Math.Abs(p.Y - y) < .065f)) continue;
+                int score = 6 * Neighbors(k) - n;
+                if (score <= quality) continue;
+                best = (h, n);
+                quality = score;
+            }
+        }
+        // At the Brig download the first surveyed cell can be diagonally
+        // below the panel. Back off one live-cleared step, then replan from
+        // observed feet. Never walk diagonally through the unsurveyed corner.
+        if (best == null && downloaded is { Landing: null } panel &&
+            ConsoleLanding.LowerEdge(panel.X, panel.Y, panel.Range) is { } edge &&
+            Math.Abs(edge.X - w.X) < .002f && Math.Abs(edge.Y - w.Y) < .002f &&
+            Limit(w, StepHeading.Down) >= 1 && w.Y - .1f >= g.Bottom &&
+            !recent.Any(p => Math.Abs(p.X - w.X) < .065f && Math.Abs(p.Y - (w.Y - .1f)) < .065f))
+        {
+            int at = g.Cell(w.X, w.Y - .1f);
+            bool Connected(int k) => !blocked.Contains(k) && g.Open(bits, k) && Neighbors(k) > 0;
+            if (!blocked.Contains(at) && (at % g.Width > 0 && Connected(at - 1) ||
+                at % g.Width < g.Width - 1 && Connected(at + 1)))
+                return (StepHeading.Down, 1);
+        }
+        return best;
     }
 
     private static int Limit(WalkSurface w, StepHeading h)
@@ -440,8 +672,8 @@ internal sealed partial class PrivateMatchClient
             if (n < 1) continue;
             var (ux, uy) = h.Unit();
             float x = w.X + ux * .1f * n, y = w.Y + uy * .1f * n;
-            if (x is <= -23 or >= 19 || y is <= -19 or >= 7 ||
-                route.Obstacles.Contains(FloorGrid.Cell(x, y)) ||
+            if (!DeckGrid.InWorld(x, y) ||
+                route.Obstacles.Contains((w.Grid ?? DeckGrid.Original).Cell(x, y)) ||
                 route.Recent.Any(p => Math.Abs(p.X - x) < .14f && Math.Abs(p.Y - y) < .14f)) continue;
             float cost = route.Goal.Gap(x, y);
             if (cost >= score) continue;
@@ -478,11 +710,15 @@ internal sealed partial class PrivateMatchClient
         else return null;
         var (ux, uy) = exit.Unit();
         float x = w.X + ux * .2f, y = w.Y + uy * .2f;
-        if (x is <= -23 or >= 19 || y is <= -19 or >= 7 ||
+        if (!DeckGrid.InWorld(x, y) ||
             !corner.Near(x, y) || next.Gap(x, y) >= next.Gap(w.X, w.Y) ||
             Opening(w, exit, 2) != 2) return null;
         return exit;
     }
+
+    internal static bool WaitingForLight(int stop, float dx, float dy) =>
+        dx < -.045f && (stop & 1) != 0 || dx > .045f && (stop & 2) != 0 ||
+        dy < -.045f && (stop & 4) != 0 || dy > .045f && (stop & 8) != 0;
 
     // Do not fill the receiver's position queue just as the game releases
     // players around the meeting table. Require two actual settled endpoints
@@ -504,7 +740,7 @@ internal sealed partial class PrivateMatchClient
             if (towards < .05) continue;
             int n = Math.Clamp((int)Math.Round(towards * 10), 1, limit);
             float x = w.X + ux * .1f * n, y = w.Y + uy * .1f * n;
-            if (x is <= -23 or >= 19 || y is <= -19 or >= 7 ||
+            if (!DeckGrid.InWorld(x, y) ||
                 route.Recent.Any(old => Math.Abs(old.X - x) < .065f && Math.Abs(old.Y - y) < .065f)) continue;
             float gap = MathF.Sqrt((x - tx) * (x - tx) + (y - ty) * (y - ty));
             if (gap >= distance) continue;

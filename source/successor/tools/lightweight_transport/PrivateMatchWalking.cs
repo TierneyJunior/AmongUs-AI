@@ -23,10 +23,25 @@ internal sealed partial class PrivateMatchClient
             if (n == 0) continue;
             var (ux, uy) = dir.Unit();
             float x = feet.X + ux * .01f * n, y = feet.Y + uy * .01f * n;
-            if (x is > -23 and < 19 && y is > -19 and < 7 && goal.Near(x, y) &&
+            if (DeckGrid.InWorld(x, y) && goal.Near(x, y) &&
                 goal.Gap(x, y) <= goal.Radius - .005f) return (dir, n);
         }
         return null;
+    }
+
+    internal static int PanelSpan(WalkSurface w, Station stop)
+    {
+        if (stop is not { Lip: { } point, Landing: null, Reachable: false } ||
+            !Stopped(w) || w.Restricted != null || w.Separating != 0 ||
+            !DeckGrid.InWorld(point.X, point.Y) || !(stop.Range is >= .1f and <= 5f) ||
+            !Place.At(stop).Near(point.X, point.Y) || Place.At(stop).Near(w.X, w.Y) ||
+            point.Y <= w.Y || point != ConsoleLanding.LowerEdge(stop.X, stop.Y, stop.Range)) return 0;
+        float dx = point.X - w.X, dy = point.Y - w.Y;
+        float square = dx * dx + dy * dy;
+        int span = square <= .0001f * 100 ? 10 : 20;
+        if (!(square >= .000025f && square <= .0001f * span * span)) return 0;
+        return PeerCodec.WalkSamples(span, w.Speed, w.FixedSeconds,
+            w.Parked ? WalkPart.Restart : WalkPart.Step) > 0 ? span : 0;
     }
 
     // The first packet starts a walk from rest. Prefer seven or eight evenly
@@ -172,7 +187,7 @@ internal sealed partial class PrivateMatchClient
             // disk. Checking only the exit would cut corners beside a table.
             if ((turning || entering || arc > 0 && travel < arc - .009f) && (!Inside(m, x, y) || !Inside(m, s.EndX, s.EndY) ||
                 entering && !Inside(m, s.From.X, s.From.Y))) continue;
-            if (x is > -23 and < 19 && y is > -19 and < 7 && ContinuationSamples(m, n) > 0) return n;
+            if (DeckGrid.InWorld(x, y) && ContinuationSamples(m, n) > 0) return n;
         }
         return 0;
     }
@@ -214,7 +229,7 @@ internal sealed partial class PrivateMatchClient
                 (m.Queue + count) * m.FixedSeconds > .42f) continue;
             float cx = s.EndX + ux * r, cy = s.EndY + uy * r;
             float ex = cx + nx * r, ey = cy + ny * r;
-            if (ex is > -23 and < 19 && ey is > -19 and < 7 && Inside(m, s.EndX, s.EndY) &&
+            if (DeckGrid.InWorld(ex, ey) && Inside(m, s.EndX, s.EndY) &&
                 Inside(m, cx, cy) && Inside(m, ex, ey))
             {
                 exit = turn;
@@ -259,7 +274,7 @@ internal sealed partial class PrivateMatchClient
             tail.Sequence != m.Sequence || !s.Correct(m.Sequence) ||
             m.FixedSeconds != s.From.FixedSeconds || !(m.FixedSeconds is >= .005f and <= .0525f) ||
             m.Speed != s.From.Speed || !(m.Speed is > 0 and <= 20) ||
-            !(tail.X is > -23 and < 19 && tail.Y is > -19 and < 7) ||
+            !(DeckGrid.InWorld(tail.X, tail.Y)) ||
             !(Math.Abs(tail.X - s.EndX) <= .002f && Math.Abs(tail.Y - s.EndY) <= .002f) ||
             !(Math.Abs(m.X - tail.X) <= .105f * (tail.Count - 1) + .01f &&
               Math.Abs(m.Y - tail.Y) <= .105f * (tail.Count - 1) + .01f)) return 0;

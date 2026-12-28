@@ -202,12 +202,26 @@ def smoke():
         assert actor.sabotaged == 1
         actor.now = 72000
         assert actor.divert().target == 7
+        original = v.get('field')
+        v['field'] = dict(map=6, provider='Submerged')
+        assert actor.divert().target == 8
+        actor.details['sabotages'] &= ~(1 << 8)
+        assert actor.divert().target == 7
+        actor.details['sabotages'] |= 1 << 8
+        v['field'] = original
         actor.sabotaged, actor.last_disruption = 2, 7
         assert actor.divert().target == 8
         v['x'] = 4.
         assert actor.divert().target == 3
         actor.last_disruption = 3
         assert actor.divert().target == 8
+        for critical in (3, 21, 58):
+            actor.previous_disruption, actor.last_disruption = 14, critical
+            alternate = 57 if critical == 3 else 7
+            actor.details['sabotages'] = sum(1 << i for i in (critical, alternate, 14))
+            assert actor.divert().target == alternate
+            actor.details['sabotages'] = 1 << critical
+            assert actor.divert().target == critical
         actor.details['sabotages'] = 0
         assert actor.divert() is None
         room, crew = sample('Crewmate'), Player('b', desk)
@@ -246,6 +260,31 @@ def smoke():
         crew.s['restricted'] = 3
         assert crew.repair() is None
         crew.s['restricted'] = 0
+        # Local keypad completion applies to that console id, not to
+        # its position in the fixture array or a hidden teammate.
+        for system in (14, 58):
+            v.update(alarms=[dict(system=system, stops=[one, two], remaining=44,
+                                  keypad=True, solved_here=-1)])
+            v.update(tick=v['tick'] + 200, revision=v['revision'] + 1)
+            crew.step(room)
+            assert crew.repair().kind == 'repair' and crew.repair().number == 0
+            v['alarms'][0]['solved_here'] = 1
+            assert crew.repair().kind == 'to_alarm' and crew.repair().number == 1
+            assert not crew._watching_keypad()  # bystander
+            crew._keypad_watch = system, 0, crew.now + 12000
+            assert crew._watching_keypad()
+            v['alarms'][0]['solved_here'] = -1
+            assert not crew._watching_keypad() and crew.repair().kind == 'repair'
+            v['alarms'][0]['solved_here'] = 1
+            crew._keypad_watch = system, 0, crew.now
+            assert not crew._watching_keypad()
+            crew._keypad_watch = system, 0, crew.now + 12000
+            one['reachable'] = False
+            assert not crew._watching_keypad()
+            one['reachable'] = True
+        v.update(alarms=[dict(system=57, stops=[], remaining=0)])
+        assert crew.repair() is None
+        print('PASS paired keypads use local result, no repair for mushroom timer')
         near = dict(x=3., y=0., room=6, reachable=False)
         far = dict(x=6., y=0., room=8, reachable=False)
         v.update(player=1, nearby=[], alarms=[dict(system=8, stops=[near, far], remaining=26)])
@@ -279,6 +318,13 @@ def smoke():
             assert route.kind == 'to_alarm' and route.target == system
             assert observe(19500, []) is None
             assert observe(22000, [alert]) is None
+            if system == 14:
+                alert['keypad'] = True
+                alert['stops'][0]['id'] = 1
+                alert['stops'].append(dict(room=6, id=0, x=15., y=2., reachable=False))
+                assert observe(24924, [alert]) is None
+                assert observe(24925, [alert]).kind == 'to_alarm'
+                alert['stops'].pop()
             crew.s['restricted'] = system
             assert observe(37000, [alert]) is None
             crew.s['restricted'] = 0
