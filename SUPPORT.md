@@ -35,6 +35,8 @@ If you still need help, check `BepInEx\LogOutput.log` in that copy for **EHR AI 
 
 Install the map separately in a game copy with Among Us PC 7784 and EHR 8.1.2. Follow the map maker’s instructions for everyone joining. The AI download doesn’t include any maps.
 
+**Switched map mods and the lobby still shows the last map?** Game copies can share a Windows profile. In our test, a LevelImposter lobby opened with Submerged still selected. We saw repeated `UpdateMapImage` errors until we picked LevelImposter. Before adding guests, open **Edit → Game Settings** and choose an installed map. Close Edit, check the name on the lobby board and reopen Edit. If you’re switching game copies, you can also pick The Skeld before leaving the first one.
+
 Choose your map in **Edit → Game Settings**. Close Edit, then open it again to refresh **Game Modes**. EHR can keep the previous map’s buttons until you do this. Check the name on the lobby board and in the helmet before you add guests. On one setup the check mark sat on The Fungle even though the name correctly said Submerged.
 
 | Playing on Submerged | Playing on LevelImposter |

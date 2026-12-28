@@ -90,7 +90,9 @@ We installed the same ZIP in a separate Windows 11 game copy for each setup. The
 | Submerged · Standard · 7 guests | Five guests started upstairs and two downstairs. They took eight elevator rides and cleared the ballast alarm. All seven grabbed oxygen masks within 16 seconds. The host stayed behind without one and died when time ran out. |
 | LevelImposter · Relay Six · 7 guests | All seven reached Workshop within eight seconds in the first Room Rush race. All seven came back for Stop and Go and finished 19 tasks between them. Blue won when the short timer ran out. |
 
-The logs recorded errors in `GameStartManager.Start`, `GameStartManager.UpdateMapImage` and `GameOptionsMenu.ValueChanged` during these checks. We saw them when calling a meeting or changing settings. We haven’t isolated their cause. The matches still finished and all guests received their results.
+When we switched from Submerged to a copy with LevelImposter, the lobby opened on the previous map. The log showed 1,931 `UpdateMapImage` errors while that map was selected. [Choosing the installed map](SUPPORT.md#custom-maps) stopped them before the first guest joined. Neither custom round logged another one.
+
+We also saw isolated errors in `GameOptionsMapPicker.SelectMap`, `GameOptionsMenu.ValueChanged` and `GameStartManager.Start` during setup or when calling a meeting. We haven’t isolated their cause. All four matches finished and every guest received the result.
 
 ### Can a full crew win on tasks?
 
